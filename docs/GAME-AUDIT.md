@@ -228,3 +228,63 @@ viewports): the five acceptance criteria in §2 are each visibly fixed;
 `npm run build`, all 21 `tools/check-*.mjs`, `e2e/smoke.mjs` and
 `e2e/audit-shots.mjs` green; performance no worse than `check-budget`
 budgets; every new asset in `LICENSES.json`.
+
+---
+
+# Phase 5 — after-shots & re-audit (2026-11-28)
+
+**Build:** commit at Phase 5 on `arena/40b813ab-telugustates`.
+**Method:** same three viewports; new gates
+`node e2e/slices.mjs` (10/10), `node e2e/a11y.mjs` (6/6),
+`e2e/smoke.mjs` (PASS), `tools/run-all.mjs` (ALL CHECKS PASS).
+Shots refreshed in `docs/audit/` (11 files, including
+`10-settings-character-412x915.png`).
+
+## 1. The five complaints — status
+
+| # | Complaint (Phase 0) | Status | Evidence |
+|---|---|---|---|
+| 1 | Buggy enter/sit/exit | **Fixed (Phase 3)** | `06-vehicle-rider` — camera springs behind the buggy, character hidden, seated pose, wheels spin; `slices` step 3 enters, drives (speed chip), exits |
+| 2 | Website UI (modals, Go pills, monospace, emoji) | **Fixed (Phases 1+4)** | `03-market`, `09-inventory`, `10-settings` — full-height screens with **bottom tab bar**, dark-green sheets, gold-on-green chips; a11y check asserts body font is not monospace; no emoji anywhere in game chrome |
+| 3 | Primitive placeholder art | **Fixed (Phase 2+4)** | baked GLB models + item icons (52 models), Quaternius characters (21 GLBs), market stall + vendor; `check-assets` green |
+| 4 | Home page instead of a title screen | **Fixed (Phase 1)** | `00-title-game` — logo, loading bar, Play, settings/credits/language over the live 3D world |
+| 5 | Not fun (no feedback/sound/quests) | **Fixed (Phases 1+4)** | toasts, quest banner, haptics, engine audio + dust, pickups, guided tutorial (`02-hud-walk` shows STEP 1/5 coach mark), trend-arrow market |
+
+## 2. User redirect items — status
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Entire UI in Android-game style | **Done** | after-shots: bottom tabs, fullscreen sheet, HUD chips, hotbar gold active slot, gradient actions |
+| Settings → edit character, next/previous over men & women | **Done** | `10-settings-character` — CHARACTER stage with gold ◀ ▶ arrows over 21 pack characters + classic man/woman; `slices` step 6 swaps skins |
+| Quaternius Ultimate Modular Characters/Women | **Done (CC0)** | 21 GLBs + icons, LICENSES.json entries, importer in `tools/import-characters.mjs` |
+| CGTrader Cars-41 / Farm-160 / Farm-330 per licence | **Pending download** | licence verified + recorded in `MISSING-ASSETS.md`; downloads require an account the sandbox cannot create |
+| Proximity action buttons (Enter near car, …) | **Done** | contextual `#farm-act` + action rail; drive flow in `slices` step 3 |
+| On enter: character hidden, camera on car, proper controls | **Done** | `06-vehicle-rider` + slices (speed chip, drive input, exit restores walker) |
+| Visible character performs the matching action | **Done** | `avatar-skins` plays the Interact clip at sow/water/harvest/fish/chop hooks |
+
+## 3. New gates & measurements
+
+- **`e2e/slices.mjs` — 10/10:** farming sow→water→grow→harvest (ragi ×5),
+  fishing cast→bite→reel (carp 1.4 kg), vehicle spawn→enter→drive→exit,
+  build ghost→confirm, market offers + bottom tabs, carousel swap,
+  tutorial advance, credits 244 rows / 6 licence groups, Android
+  geometry, **service-worker offline reload boots the world**.
+- **`e2e/a11y.mjs` — 6/6:** lang/title/manifest, 15 controls named,
+  alt text, live regions, tablist + aria-modal, 12 targets ≥44 px,
+  labelled selects/slider, reduced-motion + focus-visible, toast
+  aria-live=polite.
+- **Perf (`?perf=1`, tier 0):** village 95 draws / 175 k tris (p50
+  333 ms under SwiftShader), river 46 / 85 k, coast 36 / 106 k —
+  within the tier-0 budget; software-GL fps (2–3) is a harness
+  artefact, not a device number (`e2e/artifacts/perf-report.json`).
+- **PWA:** `manifest.webmanifest` + `sw.js` (stale-while-revalidate,
+  same-origin only) registered from `entry.js` — closes Phase-0 finding
+  14's offline half; `slices` proves an offline reload.
+
+## 4. Known gaps carried forward
+
+1. CGTrader packs await an account-gated download (see MISSING-ASSETS).
+2. `npm run typecheck` remains red on pre-existing core modules
+   (`ai/economy/physics/…`) — untouched by this branch, filed as debt.
+3. On-device (real mid-range phone) fps still to be measured; harness
+   budgets (draws/tris) stand in until then.

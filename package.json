@@ -15,7 +15,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "test:checks": "node Hugo-Project/tools/run-all.mjs",
     "test:e2e": "node e2e/smoke.mjs",
-    "test": "npm run typecheck && npm run test:checks && npm run test:e2e"
+    "test": "npm run typecheck && npm run test:checks && npm run test:e2e",
+    "test:slices": "node e2e/slices.mjs",
+    "test:a11y": "node e2e/a11y.mjs",
+    "audit:shots": "node e2e/audit-shots.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

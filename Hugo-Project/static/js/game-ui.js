@@ -114,6 +114,18 @@ export function initGameUI(host) {
          <nav class="gs-tabs" role="tablist"></nav>
          <div class="gs-body" id="gs-body"></div>
        </div>
+     </div>
+     <div id="credits-screen" hidden>
+       <div class="cs-card" role="dialog" aria-modal="true" aria-label="${t("game.credits")}">
+         <header class="cs-head">
+           <b>${t("game.credits")}</b>
+           <button type="button" id="cs-close" class="gs-x" aria-label="${t("hud.closeMenu")}">${ico("close")}</button>
+         </header>
+         <div class="cs-body">
+           <p class="cs-note" id="cs-note"></p>
+           <div id="cs-list"><p class="gs-empty">${t("credits.loading")}</p></div>
+         </div>
+       </div>
      </div>`,
   );
 
@@ -433,11 +445,7 @@ export function initGameUI(host) {
     dismissTitle();
     setTimeout(() => q0("#world-menu")?.click(), 350);
   });
-  $("#ts-credits")?.addEventListener("click", () => {
-    const credits = document.querySelector('[data-open="credits"]');
-    if (credits) credits.click();
-    else window.open(url("library/CREDITS.html"), "_blank", "noopener");
-  });
+  $("#ts-credits")?.addEventListener("click", () => openCredits());
   $("#ts-lang")?.addEventListener("click", () => {
     document.querySelector("[data-lang]")?.click();
   });
@@ -944,8 +952,73 @@ export function initGameUI(host) {
     el.hidden = false;
     el.querySelector("b").textContent = sig;
   };
+  // ---- Credits screen (rendered from static/assets/LICENSES.json) ------
+  const creditsEl = /** @type {HTMLElement|null} */ ($("#credits-screen"));
+  let creditsLoaded = false;
+  const renderCredits = async () => {
+    if (!creditsEl || creditsLoaded) return;
+    const list = /** @type {HTMLElement} */ ($("#cs-list"));
+    const note = /** @type {HTMLElement|null} */ ($("#cs-note"));
+    try {
+      const res = await fetch(new URL("assets/LICENSES.json", document.baseURI));
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (note) note.textContent = data.scope || "";
+      const files = Array.isArray(data.files) ? data.files : [];
+      const groups = new Map();
+      for (const f of files) {
+        const key = f.license || "see file";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(f);
+      }
+      const esc = (v) =>
+        String(v ?? "").replace(/[&<>"]/g, (c) =>
+          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      let html = "";
+      for (const [license, items] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
+        html += '<div class="cs-group"><h3>' + esc(license) + " <i>" + items.length + "</i></h3><ul>";
+        for (const f of items) {
+          html +=
+            "<li><b>" +
+            esc(f.name || f.file) +
+            "</b>" +
+            (f.author ? "<span>" + esc(f.author) + "</span>" : "") +
+            (f.source ? "<small>" + esc(f.source) + "</small>" : "") +
+            "</li>";
+        }
+        html += "</ul></div>";
+      }
+      list.innerHTML = html || '<p class="gs-empty">' + t("credits.none") + "</p>";
+      creditsLoaded = true;
+    } catch (err) {
+      list.innerHTML = '<p class="gs-empty">' + t("credits.none") + "</p>";
+      console.warn("[credits]", err);
+    }
+  };
+  const openCredits = () => {
+    if (!creditsEl) return;
+    creditsEl.hidden = false;
+    host.classList.add("ui-modal");
+    renderCredits();
+    navigator.vibrate?.(8);
+  };
+  const closeCredits = () => {
+    if (!creditsEl) return;
+    creditsEl.hidden = true;
+    host.classList.remove("ui-modal");
+  };
+  $("#cs-close")?.addEventListener("click", closeCredits);
+  creditsEl?.addEventListener("click", (e) => {
+    if (e.target === creditsEl) closeCredits();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && creditsEl && !creditsEl.hidden) closeCredits();
+  });
+
   const api = {
     openScreen,
+    openCredits,
     closeScreens,
     placeUI,
     tutEvent,
@@ -1211,6 +1284,22 @@ const CSS = `
 #tut-card .tut-skip:active{transform:scale(.95)}
 .tut-pulse{outline:3px solid #f0c36a!important;outline-offset:4px;animation:tut-glow 1.1s ease-in-out infinite;border-radius:14px}
 @keyframes tut-glow{50%{outline-color:#f0c36a00;filter:brightness(1.25)}}
+/* Credits screen (LICENSES.json) ------------------------------------ */
+#credits-screen{position:absolute;inset:0;z-index:16;display:grid;place-items:center;background:#07150dcc;padding:3vh 12px}
+#credits-screen .cs-card{width:min(560px,100%);max-height:94dvh;display:flex;flex-direction:column;background:linear-gradient(165deg,#164027f7,#0e2516fb);border:2px solid #f0c36a85;border-radius:22px;color:#f3efe0;box-shadow:0 26px 64px #00000099;overflow:hidden;animation:gs-up .22s ease}
+#credits-screen .cs-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:linear-gradient(135deg,#1d4a2c,#143322);border-bottom:2px solid #f0c36a66}
+#credits-screen .cs-head b{font:800 20px var(--head);letter-spacing:.02em;color:#fdf6e3}
+#credits-screen .cs-body{overflow-y:auto;overscroll-behavior:contain;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+#credits-screen .cs-note{font:600 13px/1.55 var(--body);color:#d9e2d4;opacity:.92;margin:0 0 12px}
+#credits-screen .cs-group{margin:0 0 14px}
+#credits-screen .cs-group h3{margin:0 0 6px;font:800 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:#f0c36a;display:flex;justify-content:space-between;gap:8px}
+#credits-screen .cs-group h3 i{font-style:normal;opacity:.75}
+#credits-screen .cs-group ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+#credits-screen .cs-group li{background:#ffffff10;border:1px solid #ffffff1f;border-radius:10px;padding:7px 10px}
+#credits-screen .cs-group li b{font:700 13px var(--body);color:#fdf6e3}
+#credits-screen .cs-group li span{display:block;font:600 12px var(--body);color:#bcd2c0}
+#credits-screen .cs-group li small{display:block;font:500 11px var(--body);color:#9fb8a6;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* Character preview faces the camera; sheet sits above world chrome ---- */
 #gs-character .cc-stage canvas,
 .char-carousel .cc-stage canvas{transform:rotateY(180deg)}

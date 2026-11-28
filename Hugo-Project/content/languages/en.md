@@ -64,6 +64,8 @@ code: en
  "game.buyPen": "Buy pen",
  "game.cast": "Cast",
  "game.credits": "Credits",
+ "credits.loading": "Reading the licence ledger…",
+ "credits.none": "No licence entries yet.",
  "game.drive": "Drive",
  "game.driving": "Driving — joystick to move",
  "game.emptyInv": "Nothing here yet.",

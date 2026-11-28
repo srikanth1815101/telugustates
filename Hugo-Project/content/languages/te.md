@@ -64,6 +64,8 @@ code: te
  "game.buyPen": "పెంకట్ట కొనండి",
  "game.cast": "వేయండి",
  "game.credits": "క్రెడిట్స్",
+ "credits.loading": "లైసెన్స్ జాబితా చదువుతోంది…",
+ "credits.none": "లైసెన్స్ నమోదులు లేవు.",
  "game.drive": "నడపండి",
  "game.driving": "నడుపుతున్నాం — జాయ్‌స్టిక్",
  "game.emptyInv": "ఇంకా ఏమీ లేదు.",
