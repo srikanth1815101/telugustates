@@ -1197,10 +1197,43 @@ const CSS = `
 #world .pace-panel button[aria-pressed=true]{background:linear-gradient(180deg,#2f7d46,#1b4f29);border-color:#f0c36a;color:#fdf6e3}
 #world .pace-panel #farm-act i{font-style:normal}
 
-/* Joystick ------------------------------------------------------------ */
-#world .joystick{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#ffffff20,#0e251652);border:2px solid #ffffff45;box-shadow:inset 0 2px 10px #00000050,0 6px 18px #0e251644;backdrop-filter:blur(3px)}
-#world .joystick b{width:56px;height:56px;background:radial-gradient(circle at 35% 30%,#fdf6e3,#cfc3a2);border:2px solid #ffffffcc;box-shadow:0 4px 12px #00000066}
-@media (max-height:490px){#world .joystick{width:104px;height:104px}#world .joystick b{width:46px;height:46px}}
+/* Joystick ------------------------------------------------------------
+   atlas.css pins #world.walk-view .joystick at (1,2,0) — our rules must
+   match that specificity or the 64px base wins and the hotbar ends up
+   sitting on top of the stick (the Phase-5 playability bug). */
+#world .joystick,#world.walk-view .joystick{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#ffffff20,#0e251652);border:2px solid #ffffff45;box-shadow:inset 0 2px 10px #00000050,0 6px 18px #0e251644;backdrop-filter:blur(3px);z-index:6;touch-action:none}
+#world.left-handed .joystick{left:auto;right:calc(var(--pad-r,12px) + 16px)}
+#world .joystick b,#world.walk-view .joystick b{width:56px;height:56px;background:radial-gradient(circle at 35% 30%,#fdf6e3,#cfc3a2);border:2px solid #ffffffcc;box-shadow:0 4px 12px #00000066}
+@media (max-height:490px){#world .joystick,#world.walk-view .joystick{width:104px;height:104px}#world .joystick b,#world.walk-view .joystick b{width:46px;height:46px}}
+
+/* Portrait thumb lanes — nothing interactive may cover the stick.
+   lane 1 (bottom):  joystick (left, pad+16 → pad+148) + action stack (right)
+   lane 2:            3×2 hotbar        pad+160 … pad+288
+   lane 3:            toasts / walk-tip / place-bar   pad+294 …
+   lane 4:            coach-mark         pad+370 …
+   Landscape (max-height:490) keeps the compact row: the stick sits
+   bottom-left at 104px and the hotbar starts at left:172px — clear. */
+@media (min-height:491px){
+  #world.left-handed .pace-panel{left:calc(var(--pad-l,12px) + 8px);right:auto;flex-direction:column;align-items:flex-start}
+  #hotbar{bottom:calc(var(--pad-b,12px) + 160px);display:grid;grid-template-columns:repeat(3,auto);gap:6px 8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px);border-radius:22px}
+  #world #use-door{bottom:calc(var(--pad-b,12px) + 294px)}
+  #toast-stack{bottom:calc(var(--pad-b,12px) + 294px)}
+  #place-bar{bottom:calc(var(--pad-b,12px) + 294px)}
+  #world #tut-card{bottom:calc(var(--pad-b,12px) + 370px)}
+  #world .walk-tip{bottom:calc(var(--pad-b,12px) + 294px)}
+}
+@media (max-height:490px){
+  #world #use-door{bottom:calc(var(--pad-b,8px) + 132px)}
+  #world .walk-tip{bottom:calc(var(--pad-b,8px) + 128px)}
+  #world.left-handed .pace-panel{left:calc(var(--pad-l,8px) + 6px);right:auto;flex-direction:row-reverse}
+  #world.left-handed #hotbar{left:auto;right:172px}
+  #hotbar{display:flex;grid-template-columns:none;width:auto;gap:6px}
+}
+/* Narrow phones (360 px): keep the six-slot bar fully on-screen. */
+@media (max-width:380px){
+  #hotbar{gap:4px;padding:5px}
+  #hotbar .hb-slot{width:42px;height:42px}
+}
 
 /* Screens: full game page with a bottom tab bar ----------------------- */
 #game-screens .gs-panel{width:min(560px,100%);max-height:94dvh;height:94dvh;border-radius:22px 22px 0 0;border:1.5px solid #ffffff30;border-bottom:0;background:#f7f2e2;overflow:hidden}

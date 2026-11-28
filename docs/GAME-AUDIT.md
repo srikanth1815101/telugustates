@@ -288,3 +288,21 @@ Shots refreshed in `docs/audit/` (11 files, including
    (`ai/economy/physics/…`) — untouched by this branch, filed as debt.
 3. On-device (real mid-range phone) fps still to be measured; harness
    budgets (draws/tris) stand in until then.
+
+## Joystick playability follow-up (2026-11-28)
+
+A phone hit-test reproduced the reported issue: the 68 px stick sat beneath
+and intersected the hotbar, so its centre hit a tool instead of the joystick.
+The HUD now uses a larger joystick and separate portrait lanes, with a compact
+landscape row. The mirrored layout and the contextual door action also have
+separate positions; the portrait tool bar is a 3×2 grid to avoid the action
+buttons. The updated screenshots in `docs/audit/` show the resulting HUD.
+
+`npm run test:play` adds 14 automated checks: joystick and all visible main
+control hit targets at 412×915, 360×800 and 800×360, the same layouts mirrored,
+and the contextual door and placement controls at those sizes. A Chromium touch-pointer drag
+checks stick input, character movement, release/reset and tutorial progress;
+other checks exercise tool selection and sprint. The final battery passed:
+build, all checks, smoke, slices (10/10), accessibility (6/6), playability
+(14/14), and screenshot capture. `npm run typecheck` remains red (227 existing
+errors); actual on-device playability and frame rate have not been measured.
