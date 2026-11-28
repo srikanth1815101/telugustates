@@ -55,6 +55,8 @@ export function loadGameModel(name) {
       try {
         const gltf = await loader.loadAsync(url(`assets/models/${name}.glb`));
         gltf.scene.updateMatrixWorld(true);
+        // Convention: Group.animations carries the clips (avatar-skins).
+        gltf.scene.animations = gltf.animations || [];
         result = gltf.scene;
       } catch (e) {
         console.warn("[models]", name, "failed:", e && e.message);

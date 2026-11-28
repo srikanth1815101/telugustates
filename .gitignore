@@ -11,3 +11,7 @@
 node_modules/
 Hugo-Project/static/dist/
 e2e/artifacts/
+
+# Cloned third-party sources used by tools/import-characters.mjs (re-cloned on demand).
+Hugo-Project/tools/_quaternius/
+Hugo-Project/tools/_ducz/

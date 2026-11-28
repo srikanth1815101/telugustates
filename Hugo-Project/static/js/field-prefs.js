@@ -20,6 +20,7 @@ export const PREF_DEFAULTS = Object.freeze({
   life: false,
   motion: false,
   walker: "woman",
+  skin: "",
   left: false,
   hideMini: false,
   hideCompact: false,
@@ -32,6 +33,7 @@ export const PREF_DEFAULTS = Object.freeze({
 
 const ENUMS = {
   walker: ["woman", "man"],
+  skin: [], // free-form id validated at apply time (classic-* | char_*)
   weather: ["auto", "Clear", "Cloudy", "Light rain", "Rain", "Heavy rain"],
   season: ["auto", "retreat", "monsoon", "winter", "summer"],
   time: ["shared4", "shared2", "shared6", "golden", "day", "dusk", "live"],
@@ -61,6 +63,7 @@ export function loadPrefs(a) {
     const p = JSON.parse(localStorage.getItem(KEY) || "{}");
     for (const [k, set] of Object.entries(ENUMS))
       if (set.includes(p[k])) prefs[k] = p[k];
+    if (typeof p.skin === "string" && p.skin.length <= 40) prefs.skin = p.skin;
     if (typeof p.third !== "boolean") {
       const old = readPosition(a);
       if (typeof old?.third === "boolean") prefs.third = old.third;

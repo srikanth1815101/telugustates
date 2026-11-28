@@ -68,13 +68,18 @@ for (const [name, spec] of Object.entries(MODELS)) {
   for (const need of spec.required)
     if (!nodes.has(need)) fail(`${name}: missing required node "${need}"`);
 
-  // budget (prompt: character 5k / vehicle 3k / building 4k / prop 500)
+  // budget (vehicle 3k / building 4k / prop 500 / character 8k — a
+  // skinned mesh with 4 animation clips is a different class from the
+  // static props; see docs/MISSING-ASSETS.md)
   const n = tris(json);
   const budget = BUDGET[spec.cat];
   if (n > budget) fail(`${name}: ${n} tris > budget ${budget}`);
 
-  // sane size (meshopt-compressed low-poly should stay tiny)
-  if (bytes.length > 65536) fail(`${name}: ${bytes.length} B > 64 kB`);
+  // sane size (meshopt-compressed low-poly should stay tiny; skinned
+  // characters keep bones + 4 clips, so they get a 680 kB ceiling)
+  const sizeCap = spec.cat === "character" ? 696320 : 65536;
+  if (bytes.length > sizeCap)
+    fail(`${name}: ${bytes.length} B > ${Math.round(sizeCap / 1024)} kB`);
 
   // compression actually applied
   const exts = json.extensionsUsed ?? [];

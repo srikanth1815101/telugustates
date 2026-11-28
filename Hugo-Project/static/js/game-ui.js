@@ -6,7 +6,7 @@
 // @ts-check
 import { url } from "./grid.js";
 import { msg } from "./messages.js";
-import { KIND_MODEL } from "../../tools/model-spec.mjs";
+import { KIND_MODEL, CHARACTERS } from "../../tools/model-spec.mjs";
 
 const SPRITE = url("icons/sprite.svg");
 const ico = (id, cls = "ico") =>
@@ -86,6 +86,7 @@ export function initGameUI(host) {
     `<div id="game-status" hidden>
        <span class="gs-chip" id="hud-rupees" title="${t("hud.rupees")}">${ico("rupee")}<b>0</b></span>
        <span class="gs-chip" id="hud-day">${ico("calendar")}<b>—</b></span>
+       <span class="gs-chip" id="hud-speed" hidden title="km/h">${ico("gauge")}<b>0</b><i>km/h</i></span>
      </div>
      <div id="hotbar" hidden role="toolbar" aria-label="${t("hud.tools")}"></div>
      <div id="toast-stack" aria-live="polite"></div>
@@ -152,6 +153,239 @@ export function initGameUI(host) {
     else setTool(btn.dataset.tool);
   });
   setTool("seeds");
+
+  // ---- placement bar (build ghost) ---------------------------------------
+  const placeBar = document.createElement("div");
+  placeBar.id = "place-bar";
+  placeBar.hidden = true;
+  placeBar.innerHTML = `<b></b>
+    <button type="button" data-pr="-1" aria-label="${t("game.rotL")}" title="${t("game.rotL")}">${ico("rotate")}</button>
+    <button type="button" data-pr="1" class="pb-cw" aria-label="${t("game.rotR")}" title="${t("game.rotR")}">${ico("rotate")}</button>
+    <button type="button" data-pok class="pb-ok" aria-label="${t("game.placeOk")}">${ico("check")}</button>
+    <button type="button" data-pno class="pb-no" aria-label="${t("game.placeNo")}">${ico("close")}</button>`;
+  host.append(placeBar);
+  placeBar.addEventListener("click", async (e) => {
+    const btn = /** @type {HTMLElement|null} */ (
+      e.target.closest("button")
+    );
+    if (!btn) return;
+    const L = globalThis.atlasLife;
+    if (!L) return;
+    if (btn.dataset.pr) {
+      L._placeRotate?.(Number(btn.dataset.pr) * (Math.PI / 12));
+      navigator.vibrate?.(6);
+      return;
+    }
+    if (btn.hasAttribute("data-pno")) {
+      L._placeEnd?.();
+      return;
+    }
+    if (btn.hasAttribute("data-pok")) {
+      const type = L._placing?.type ?? "";
+      const r = L._placeConfirm?.() ?? { ok: false, why: "unavailable" };
+      toast(
+        r.ok
+          ? t("game.built", { what: t("game.st." + type) })
+          : t("game.buildFail", { why: r.why }),
+        "build",
+      );
+      if (r.ok) {
+        L._placeEnd?.();
+        await L.persist();
+      }
+    }
+  });
+  const PLACE_WHY = {
+    "too-steep": "game.steep",
+    overlap: "game.overlap",
+    "cannot-afford": "game.poor",
+    cap: "game.cap",
+  };
+  /** @param {{type: string, valid: boolean, why: string}|null} state */
+  const placeUI = (state) => {
+    if (!state) {
+      placeBar.hidden = true;
+      delete placeBar.dataset.rendered;
+      return;
+    }
+    const sig = `${state.type}:${state.valid}:${state.why}`;
+    if (placeBar.dataset.rendered === sig) return;
+    placeBar.dataset.rendered = sig;
+    placeBar.hidden = false;
+    placeBar.querySelector("b").textContent = state.valid
+      ? t("game.placing", { what: t("game.st." + state.type) })
+      : t(PLACE_WHY[state.why] ?? "game.buildFail", {
+          why: state.why,
+        });
+    const ok = /** @type {HTMLElement} */ (placeBar.querySelector("[data-pok]"));
+    ok.disabled = !state.valid;
+    placeBar.classList.toggle("pb-bad", !state.valid);
+  };
+
+  // ---- character carousel (Settings → edit character) --------------------
+  const SKINS = [
+    { id: "", label: t("game.classicW"), icon: null },
+    { id: "classic-man", label: t("game.classicM"), icon: null },
+    ...Object.keys(CHARACTERS).map((k) => {
+      const role = k.startsWith("char_m_")
+        ? k.slice(7)
+        : k.startsWith("char_f_")
+          ? k.slice(7)
+          : k.slice(5);
+      const who = k.startsWith("char_m_") ? t("game.whoM") : t("game.whoW");
+      return {
+        id: k,
+        label: `${who} · ${t("game.ch." + role)}`,
+        icon: url(`assets/icons/${k}.png`),
+      };
+    }),
+  ];
+  let skinIdx = 0;
+  const sheetEl = /** @type {HTMLElement|null} */ ($(".world-sheet"));
+  if (sheetEl) {
+    const sec = document.createElement("section");
+    sec.className = "walk-settings char-edit";
+    sec.innerHTML = `
+      <div class="eyebrow">${t("menu.character")}</div>
+      <div class="char-carousel">
+        <button type="button" class="cc-arrow" data-cc="-1" aria-label="${t("game.prevChar")}">${ico("next")}</button>
+        <div class="cc-stage"><span class="cc-fig">${ico("walk")}</span><img alt="" width="160" height="160"><b></b></div>
+        <button type="button" class="cc-arrow" data-cc="1" aria-label="${t("game.nextChar")}">${ico("next")}</button>
+      </div>
+      <div class="cc-dots" aria-hidden="true"></div>`;
+    sheetEl.insertBefore(sec, sheetEl.querySelector(".detail-note"));
+    const img = /** @type {HTMLImageElement} */ (sec.querySelector("img"));
+    const nameEl = /** @type {HTMLElement} */ (sec.querySelector("b"));
+    const dots = sec.querySelector(".cc-dots");
+    const renderSkin = () => {
+      const it = SKINS[skinIdx];
+      nameEl.textContent = it.label;
+      const fig = sec.querySelector(".cc-fig");
+      if (it.icon) {
+        img.src = it.icon;
+        img.hidden = false;
+        if (fig) fig.hidden = true;
+      } else {
+        img.removeAttribute("src");
+        img.hidden = true;
+        if (fig) fig.hidden = false;
+      }
+      if (dots) {
+        const want = `${skinIdx}/${SKINS.length - 1}`;
+        if (dots.dataset.sig !== want) {
+          dots.dataset.sig = want;
+          dots.textContent = `${skinIdx + 1} / ${SKINS.length}`;
+        }
+      }
+    };
+    renderSkin();
+    sec.addEventListener("click", async (e) => {
+      const btn = /** @type {HTMLElement|null} */ (
+        e.target.closest("[data-cc]")
+      );
+      if (!btn) return;
+      skinIdx =
+        (skinIdx + Number(btn.dataset.cc) + SKINS.length) % SKINS.length;
+      renderSkin();
+      navigator.vibrate?.(8);
+      const L = globalThis.atlasLife;
+      const ok = await L?.setAvatar?.(SKINS[skinIdx].id);
+      toast(ok === false ? t("game.skinFail") : t("game.skinOk"), "walk");
+    });
+    // Sync the dots to whatever is equipped once life is up.
+    Promise.resolve(globalThis.atlasLife?.ready?.()).then(() => {
+      const av = globalThis.atlasLife?.getAvatar?.();
+      if (!av) return;
+      const wantId =
+        av.skin || (av.walker === "man" ? "classic-man" : "classic-woman");
+      const i = SKINS.findIndex((x) => x.id === wantId);
+      if (i >= 0 && i !== skinIdx) {
+        skinIdx = i;
+        renderSkin();
+      }
+    });
+  }
+
+  // ---- guided tutorial (first run coach marks) ---------------------------
+  const TUT_KEY = "atlas-tutorial-seen";
+  const TUT_STEPS = [
+    { ev: "move", sel: ".joystick", k: "tut.1" },
+    { ev: "tool", sel: "#hotbar", k: "tut.2" },
+    { ev: "action", sel: "#farm-act", k: "tut.3" },
+    { ev: "drive", sel: "#farm-act", k: "tut.4" },
+    { ev: "done", sel: null, k: "tut.5" },
+  ];
+  const tutCard = document.createElement("div");
+  tutCard.id = "tut-card";
+  tutCard.hidden = true;
+  tutCard.innerHTML = `<b></b><p></p><button type="button" class="tut-skip">${t("tut.skip")}</button>`;
+  host.append(tutCard);
+  let tutI = -1;
+  let tutPulse = null;
+  const tutClearPulse = () => {
+    tutPulse?.classList.remove("tut-pulse");
+    tutPulse = null;
+  };
+  const tutShow = (i) => {
+    tutClearPulse();
+    if (i >= TUT_STEPS.length) {
+      tutCard.hidden = true;
+      tutI = -1;
+      try {
+        localStorage.setItem(TUT_KEY, "1");
+      } catch {}
+      toast(t("tut.done"), "check");
+      return;
+    }
+    tutI = i;
+    const step = TUT_STEPS[i];
+    tutCard.hidden = false;
+    tutCard.querySelector("b").textContent = t("tut.head", { n: i + 1, all: TUT_STEPS.length });
+    tutCard.querySelector("p").textContent = t(step.k);
+    if (step.sel) {
+      const el = document.querySelector(step.sel);
+      if (el) {
+        tutPulse = el;
+        el.classList.add("tut-pulse");
+      }
+    }
+  };
+  tutCard.querySelector(".tut-skip").addEventListener("click", () => {
+    tutClearPulse();
+    tutCard.hidden = true;
+    tutI = -1;
+    try {
+      localStorage.setItem(TUT_KEY, "1");
+    } catch {}
+  });
+  /** World/game events advance the active step (same event names). */
+  const tutEvent = (ev) => {
+    if (tutI < 0) return;
+    if (TUT_STEPS[tutI].ev === ev) tutShow(tutI + 1);
+  };
+  // joystick + hotbar are local; the world reports action/drive.
+  $(".joystick")?.addEventListener("pointerdown", () => tutEvent("move"), {
+    once: false,
+  });
+  hotbar.addEventListener("click", () => tutEvent("tool"));
+  const tutMaybeStart = () => {
+    try {
+      if (localStorage.getItem(TUT_KEY)) return;
+    } catch {
+      return;
+    }
+    if (!title.hidden) {
+      setTimeout(tutMaybeStart, 1500);
+      return;
+    }
+    const snapMode = globalThis.atlasWalk?.snapshot?.()?.mode;
+    if (snapMode !== "ground") {
+      setTimeout(tutMaybeStart, 1500);
+      return;
+    }
+    setTimeout(() => tutShow(0), 900);
+  };
+  setTimeout(tutMaybeStart, 2500);
 
   // ---- tab bar -----------------------------------------------------------
   tabsEl.innerHTML = TABS.map(
@@ -229,6 +463,11 @@ export function initGameUI(host) {
     open = name;
     screens.hidden = false;
     host.classList.add("ui-modal");
+    // full screens own the bottom edge: park the hotbar + action rail
+    const hb = document.getElementById("hotbar");
+    if (hb) hb.hidden = true;
+    const rail = document.getElementById("act-rail");
+    if (rail) rail.hidden = true;
     for (const el of tabsEl.querySelectorAll("[data-tab]"))
       el.setAttribute(
         "aria-selected",
@@ -245,6 +484,10 @@ export function initGameUI(host) {
     open = null;
     screens.hidden = true;
     host.classList.remove("ui-modal");
+    const hb = document.getElementById("hotbar");
+    if (hb) hb.hidden = false;
+    const rail = document.getElementById("act-rail");
+    if (rail) rail.hidden = false;
   }
 
   tabsEl.addEventListener("click", (e) => {
@@ -409,16 +652,12 @@ export function initGameUI(host) {
         );
         if (r.ok) await L.persist();
       } else if (btn.dataset.build) {
-        const g = L._grade(at.x, at.y);
-        if (Math.hypot(g[0], g[1]) > 0.84) return toast(t("game.steep"), "info");
-        const r = L.building.place(btn.dataset.build, at.x, at.y, 0);
-        toast(
-          r.ok
-            ? t("game.built", { what: t("game.st." + btn.dataset.build) })
-            : t("game.buildFail", { why: r.why }),
-          "build",
-        );
-        if (r.ok) await L.persist();
+        // Phase 4: walk-and-rotate ghost instead of an instant place.
+        closeScreens();
+        const ok = await L._placeBegin?.(btn.dataset.build);
+        if (!ok)
+          return toast(t("game.buildFail", { why: "unavailable" }), "info");
+        toast(t("game.placingHint"), "build");
       } else if (btn.dataset.herd) {
         if (!L.economy.spend(30, "pen").ok) return toast(t("game.poor"), "info");
         const p = 0.14;
@@ -438,6 +677,7 @@ export function initGameUI(host) {
       } else if (btn.dataset.drive != null) {
         if (L._drive) L.exitVehicle?.();
         else if (!L.enterVehicle?.()) return toast(t("game.tooFar"));
+        else api.tutEvent("drive");
         toast(L._drive ? t("game.driving") : t("game.hopped"), "buggy");
       } else return;
       renderBody();
@@ -461,6 +701,7 @@ export function initGameUI(host) {
   const farmBtn = /** @type {HTMLElement|null} */ ($("#farm-act"));
   const modeIcon = {
     drive: "buggy",
+    market: "store",
     sow: "sow",
     water: "water",
     harvest: "harvest",
@@ -688,9 +929,27 @@ export function initGameUI(host) {
     { capture: true },
   );
 
+  let speedSig = "";
+  /** Drive HUD: km/h chip; null hides it. */
+  const setSpeed = (kmh) => {
+    const el = /** @type {HTMLElement|null} */ ($("#hud-speed"));
+    if (!el) return;
+    const sig = kmh == null ? "" : String(Math.max(0, Math.round(kmh)));
+    if (sig === speedSig) return;
+    speedSig = sig;
+    if (sig === "") {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.querySelector("b").textContent = sig;
+  };
   const api = {
     openScreen,
     closeScreens,
+    placeUI,
+    tutEvent,
+    setSpeed,
     setTool: (/** @type {string} */ id) => setTool(id),
     toast,
     dismissTitle,
@@ -825,6 +1084,138 @@ const CSS = `
 #world{overscroll-behavior:none;-webkit-touch-callout:none;user-select:none}
 #game-screens,#title-screen{user-select:none;touch-action:pan-y}
 #game-screens button,#title-screen button{touch-action:manipulation}
+#place-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--pad-b,12px) + 78px);z-index:9;display:flex;gap:8px;align-items:center;background:#173b22f7;border:1px solid #ffffff33;border-radius:999px;padding:8px 12px;box-shadow:0 8px 22px #0e251655;max-width:92vw}
+#place-bar b{color:#f6f1e3;font:700 13px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+#place-bar button{width:40px;height:40px;border-radius:50%;border:1.5px solid #ffffff66;background:#fdf7e9;color:#194328;display:grid;place-items:center;transition:transform .12s ease}
+#place-bar button:active:not(:disabled){transform:scale(.92)}
+#place-bar button:disabled{opacity:.4}
+#place-bar .ico{width:20px;height:20px}
+#place-bar .pb-cw{transform:scaleX(-1)}
+#place-bar .pb-cw:active:not(:disabled){transform:scaleX(-1) scale(.92)}
+#place-bar .pb-ok{background:#2f7d46;color:#fdf7e9;border-color:#9fe0b4}
+#place-bar .pb-no{background:#8a3b2f;color:#fdf7e9;border-color:#eab7ad}
+#place-bar.pb-bad b{color:#ffb4a8}
+/* ===== Android game-style chrome =====================================
+   Phase 4: the HUD, buttons, screens and settings read as a mobile game
+   (chunky rounded panels, gold accents, press feedback) rather than a
+   website. Higher-specificity #world / #game-* selectors override the
+   site chrome in atlas.css without touching layout logic. */
+
+/* HUD status chips ---------------------------------------------------- */
+#game-status .gs-chip{background:linear-gradient(180deg,#1d4a2cf2,#143322f2);border:1.5px solid #f0c36a77;color:#fdf6e3;box-shadow:0 4px 14px #0e251670,inset 0 1px 0 #ffffff1f;font:800 15px var(--body);padding:7px 13px;letter-spacing:.02em}
+#game-status .gs-chip .ico{width:18px;height:18px;color:#f0c36a}
+#hud-speed{background:linear-gradient(180deg,#7a3218f2,#5d2510f2);border-color:#ffb27a99}
+#hud-speed .ico{color:#ffb27a}
+#hud-speed i{font:800 11px var(--body);font-style:normal;opacity:.85}
+
+/* Hotbar -------------------------------------------------------------- */
+#hotbar{background:linear-gradient(180deg,#143322f0,#0e2516f0);border:1.5px solid #ffffff2e;box-shadow:0 8px 24px #0e251680,inset 0 1px 0 #ffffff17;padding:8px;gap:8px;backdrop-filter:blur(6px)}
+#hotbar .hb-slot{width:52px;height:52px;border-width:2px;border-color:#ffffff38;background:#fdf7e9f2;box-shadow:0 3px 10px #00000040}
+#hotbar .hb-slot .ico{width:26px;height:26px}
+#hotbar .hb-slot[aria-pressed=true]{background:linear-gradient(180deg,#2f7d46,#1b4f29);color:#fdf6e3;transform:translateY(-6px) scale(1.06);border-color:#f0c36a;box-shadow:0 8px 18px #0e2516a0,0 0 0 3px #f0c36a4d}
+@media (max-height:490px){#hotbar .hb-slot{width:44px;height:44px}}
+
+/* Contextual action + pace buttons ------------------------------------ */
+#world .pace-panel #farm-act{min-height:56px;min-width:86px;font:800 15px var(--body);background:linear-gradient(180deg,#c76a2b,#9c3f13);border:2px solid #ffd9a0;color:#fff8ec;box-shadow:0 8px 20px #0e251680,inset 0 1px 0 #ffffff40;letter-spacing:.01em}
+#world .pace-panel #farm-act:active:not(:disabled){transform:scale(.94)}
+#world .pace-panel #farm-act:disabled{filter:grayscale(.5);opacity:.6}
+#world .pace-panel #farm-act.gs-fish{background:linear-gradient(180deg,#3d7ea6,#274d66);border-color:#a8dcf5}
+#world .pace-panel button{border-radius:999px;border:1.5px solid #ffffff6e;background:#143322e8;color:#fdf6e3;font:800 13px var(--body);box-shadow:0 4px 12px #0e251670}
+#world .pace-panel button[aria-pressed=true]{background:linear-gradient(180deg,#2f7d46,#1b4f29);border-color:#f0c36a;color:#fdf6e3}
+#world .pace-panel #farm-act i{font-style:normal}
+
+/* Joystick ------------------------------------------------------------ */
+#world .joystick{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#ffffff20,#0e251652);border:2px solid #ffffff45;box-shadow:inset 0 2px 10px #00000050,0 6px 18px #0e251644;backdrop-filter:blur(3px)}
+#world .joystick b{width:56px;height:56px;background:radial-gradient(circle at 35% 30%,#fdf6e3,#cfc3a2);border:2px solid #ffffffcc;box-shadow:0 4px 12px #00000066}
+@media (max-height:490px){#world .joystick{width:104px;height:104px}#world .joystick b{width:46px;height:46px}}
+
+/* Screens: full game page with a bottom tab bar ----------------------- */
+#game-screens .gs-panel{width:min(560px,100%);max-height:94dvh;height:94dvh;border-radius:22px 22px 0 0;border:1.5px solid #ffffff30;border-bottom:0;background:#f7f2e2;overflow:hidden}
+.gs-head{order:0;background:linear-gradient(135deg,#1d4a2c,#143322);border-bottom:2px solid #f0c36a66;padding:15px 18px;border-radius:20px 20px 0 0}
+.gs-head b{color:#fdf6e3;font:800 20px var(--head);letter-spacing:.02em}
+.gs-x{background:#ffffff24;color:#fdf6e3;width:44px;height:44px;border:1.5px solid #ffffff3d}
+.gs-body{order:2;flex:1;padding:14px 14px 20px}
+.gs-tabs{order:3;gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1.5px solid #d9e2d4;border-bottom:0;background:linear-gradient(180deg,#fdf9ee,#f1ecdb);box-shadow:0 -6px 18px #0e25161a}
+.gs-tabs button{font:800 11px var(--body);min-height:58px;border-radius:14px;color:#3c5a45;gap:4px;border:1.5px solid transparent}
+.gs-tabs button .ico{width:24px;height:24px}
+.gs-tabs button[aria-selected=true]{background:linear-gradient(180deg,#2f7d46,#1b4f29);color:#fdf6e3;border-color:#f0c36a;box-shadow:0 4px 12px #1b4f2955}
+
+/* Cards / offers / actions -------------------------------------------- */
+.gs-slot{border:1.5px solid #d8d0b8;border-radius:16px;background:linear-gradient(180deg,#fffdf4,#f2eddd);box-shadow:0 2px 6px #15372117;min-height:84px;font:700 12px var(--body)}
+.gs-offer{border:1.5px solid #e6ddc2;border-radius:16px;background:linear-gradient(180deg,#fffdf4,#f5f0e0);box-shadow:0 2px 8px #15372117}
+.gs-act{min-height:48px;font:800 14px var(--body);background:linear-gradient(180deg,#c76a2b,#a34413);border:1.5px solid #ffd9a0;box-shadow:0 6px 16px #ad481759}
+.gs-act:active{transform:scale(.95)}
+.gs-money{font:800 17px var(--body)}
+.gs-tabs button,.gs-act,.gs-x,.gs-slot{touch-action:manipulation}
+
+/* Toasts --------------------------------------------------------------- */
+.toast{border-radius:14px;border:1.5px solid #ffffff2b;font:700 13.5px var(--body);box-shadow:0 8px 22px #0e251680;background:linear-gradient(180deg,#1d4a2cf5,#143322f5);color:#f6f1e3}
+.toast .ico{color:#f0c36a}
+
+/* Quest banner ---------------------------------------------------------- */
+#quest-banner{background:linear-gradient(135deg,#e0862f,#ad4817);border:1.5px solid #ffd9a0;box-shadow:0 10px 26px #0e251680;font:800 14.5px var(--body)}
+
+/* World chrome: top bar, HUD panel, chart switch ------------------------ */
+#world .world-top .world-back,#world .world-top .world-id,#world #world-menu,#world .chart-switch button{background:#143322e8;color:#f3efe0;border:1.5px solid #ffffff2e;box-shadow:0 4px 12px #0e251655;border-radius:14px}
+#world .chart-switch button[aria-pressed=true]{background:linear-gradient(180deg,#2f7d46,#1b4f29);color:#fdf6e3;border-color:#f0c36a}
+#world .world-hud{background:#143322e8;color:#f3efe0;border:1.5px solid #ffffff2e;box-shadow:0 4px 12px #0e251655;border-radius:14px}
+#world .world-hud .eyebrow{color:#f0c36a}
+#world .world-hud .conditions b{color:#f0c36a}
+#world .world-hud #copy-gps{background:#ffffff1f;color:#f3efe0;border-radius:8px;border:1px solid #ffffff2e}
+
+/* Title screen ---------------------------------------------------------- */
+#title-screen .ts-card{background:linear-gradient(165deg,#164027f5,#0e2516f7);border:2px solid #f0c36a85;color:#f3efe0;box-shadow:0 26px 64px #00000099}
+#title-screen .ts-mark span{color:#fdf6e3}
+#title-screen .ts-sub{color:#d4e0c6}
+#title-screen .ts-load{background:#ffffff1f;border:1px solid #ffffff2e}
+#title-screen #ts-bar{background:linear-gradient(90deg,#f0c36a,#e0862f)}
+#title-screen .ts-tip{color:#c9d6ba}
+#title-screen .ts-icon,#title-screen .ts-lang{background:#ffffff1c;color:#f6f1e3;border:1.5px solid #ffffff38}
+
+/* Settings sheet → full-screen game menu ------------------------------- */
+#world .world-sheet{position:absolute;inset:0;z-index:14;width:auto;max-width:none;border-radius:0;border:0;background:linear-gradient(180deg,#102b1bf7,#0e2516fb);color:#f3efe0;box-shadow:none;backdrop-filter:blur(8px);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+#world .world-sheet .sheet-head{position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#1d4a2c,#143322);border-bottom:2px solid #f0c36a66;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;margin:0;border-radius:0}
+#world .world-sheet .sheet-head strong{color:#fdf6e3;font:800 20px var(--head);letter-spacing:.02em}
+#world .world-sheet .icon-btn{background:#ffffff20;color:#fdf6e3;border:1.5px solid #ffffff3d}
+#world .world-sheet .walk-settings{padding:18px 18px 6px}
+#world .world-sheet .eyebrow{color:#f0c36a;font:800 12px var(--body);letter-spacing:.1em;text-transform:uppercase}
+#world .world-sheet label{color:#e8eede;font:700 14px var(--body)}
+#world .world-sheet select{background:#143322;color:#fdf6e3;border:1.5px solid #ffffff38;border-radius:12px;padding:10px 12px;font:700 14px var(--body);min-height:44px}
+#world .world-sheet .field-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#world .world-sheet .field-pair label{display:flex;flex-direction:column;gap:6px}
+#world .world-sheet .detail-note,#world .world-sheet .generated-note{color:#b9c6ab;font:600 13px var(--body);padding:6px 18px}
+#world .world-sheet .sheet-foot{display:flex;gap:10px;padding:14px 18px;flex-wrap:wrap}
+#world .world-sheet .sheet-foot .lang,#world .world-sheet .sheet-foot .sub-link{background:linear-gradient(180deg,#2f7d46,#1b4f29);color:#fdf6e3;border:1.5px solid #f0c36a;border-radius:999px;padding:12px 20px;font:800 14px var(--body);min-height:48px}
+#world .world-sheet .creditline{color:#93a68b;font:600 12px var(--body);padding:8px 18px calc(20px + env(safe-area-inset-bottom))}
+#world .world-sheet .creditline a{color:#f0c36a}
+
+/* Character carousel ---------------------------------------------------- */
+.char-edit{border-top:1px solid #ffffff1c;margin-top:8px}
+.char-carousel{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.cc-stage{width:172px;height:212px;border-radius:20px;background:radial-gradient(circle at 50% 28%,#2f6a47,#123021 78%);border:2px solid #f0c36a70;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:10px;box-shadow:inset 0 0 34px #00000060,0 8px 20px #0e251670;position:relative;overflow:hidden}
+.cc-stage img{width:150px;height:172px;object-fit:contain;filter:drop-shadow(0 10px 14px #00000070)}
+.cc-stage .cc-fig{position:absolute;top:34px;color:#f0c36a}
+.cc-stage .cc-fig .ico{width:74px;height:74px}
+.cc-stage b{color:#fdf6e3;font:800 14.5px var(--body);text-align:center;line-height:1.2;min-height:2.4em}
+.cc-arrow{width:54px;height:54px;border-radius:50%;background:linear-gradient(180deg,#2f7d46,#1b4f29);border:2px solid #f0c36a;color:#fdf6e3;display:grid;place-items:center;box-shadow:0 6px 14px #0e251680;flex:none;transition:transform .12s ease}
+.cc-arrow:active{transform:scale(.9)}
+.cc-arrow .ico{width:24px;height:24px}
+.cc-arrow[data-cc="-1"] .ico{transform:rotate(180deg)}
+.cc-dots{color:#f0c36a;font:800 12.5px var(--body);text-align:center;margin-top:8px;letter-spacing:.12em}
+
+/* Guided tutorial ------------------------------------------------------- */
+#tut-card{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--pad-b,12px) + 158px);z-index:13;width:min(348px,90vw);background:linear-gradient(160deg,#1d4a2cf7,#122f1ef7);border:2px solid #f0c36a;border-radius:18px;padding:14px 16px;color:#f3efe0;box-shadow:0 14px 34px #0e2516b3;animation:gs-slide .4s ease;pointer-events:auto}
+#tut-card b{display:block;font:800 12px var(--body);color:#f0c36a;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+#tut-card p{font:700 15.5px var(--body);line-height:1.42;margin:0 0 12px}
+#tut-card .tut-skip{background:#ffffff1c;color:#f6f1e3;border:1.5px solid #ffffff3d;border-radius:999px;padding:9px 20px;font:800 13px var(--body);min-height:40px;float:right}
+#tut-card .tut-skip:active{transform:scale(.95)}
+.tut-pulse{outline:3px solid #f0c36a!important;outline-offset:4px;animation:tut-glow 1.1s ease-in-out infinite;border-radius:14px}
+@keyframes tut-glow{50%{outline-color:#f0c36a00;filter:brightness(1.25)}}
+/* Character preview faces the camera; sheet sits above world chrome ---- */
+#gs-character .cc-stage canvas,
+.char-carousel .cc-stage canvas{transform:rotateY(180deg)}
+#world .world-sheet{z-index:30}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }

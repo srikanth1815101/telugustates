@@ -5,6 +5,7 @@
 
 /** cat → triangle budget per model (master prompt Phase 2 budgets). */
 export const BUDGET = {
+  character: 8000, // skinned + animated (Quaternius CC0) — see CHARACTERS
   vehicle: 3000,
   building: 4000,
   prop: 500,
@@ -12,6 +13,37 @@ export const BUDGET = {
   tool: 300,
   item: 360,
   crop: 800, // four growth stages share one GLB (≈4 props)
+};
+
+/**
+ * Imported character skins (Quaternius Ultimate Modular Men/Women, CC0).
+ * key → source GLB inside the mirror checkout (tools/import-characters.mjs
+ * clones github.com/LuanDucate/Ducz.CharacterCreator when missing).
+ * The importer keeps {Idle, Walk, Run, Interact, Wave}, meshopt-compresses
+ * and bakes a portrait icon for each.
+ */
+export const CHARACTERS = {
+  char_m_adventurer: { src: "Male/Adventurer.glb", pack: "Ultimate Modular Men" },
+  char_m_beach: { src: "Male/Beach.glb", pack: "Ultimate Modular Men" },
+  char_m_casual: { src: "Male/Casual_2.glb", pack: "Ultimate Modular Men" },
+  char_m_hoodie: { src: "Male/Casual_Hoodie.glb", pack: "Ultimate Modular Men" },
+  char_m_farmer: { src: "Male/Farmer.glb", pack: "Ultimate Modular Men" },
+  char_m_king: { src: "Male/King.glb", pack: "Ultimate Modular Men" },
+  char_m_punk: { src: "Male/Punk.glb", pack: "Ultimate Modular Men" },
+  char_m_spacesuit: { src: "Male/Spacesuit.glb", pack: "Ultimate Modular Men" },
+  char_m_suit: { src: "Male/Suit.glb", pack: "Ultimate Modular Men" },
+  char_m_swat: { src: "Male/Swat.glb", pack: "Ultimate Modular Men" },
+  char_m_worker: { src: "Male/Worker.glb", pack: "Ultimate Modular Men" },
+  char_f_adventurer: { src: "Female/Adventurer.glb", pack: "Ultimate Modular Women" },
+  char_f_casual: { src: "Female/Casual.glb", pack: "Ultimate Modular Women" },
+  char_f_formal: { src: "Female/Formal.glb", pack: "Ultimate Modular Women" },
+  char_f_medieval: { src: "Female/Medieval.glb", pack: "Ultimate Modular Women" },
+  char_f_punk: { src: "Female/Punk.glb", pack: "Ultimate Modular Women" },
+  char_f_scifi: { src: "Female/SciFi.glb", pack: "Ultimate Modular Women" },
+  char_f_soldier: { src: "Female/Soldier.glb", pack: "Ultimate Modular Women" },
+  char_f_suit: { src: "Female/Suit.glb", pack: "Ultimate Modular Women" },
+  char_f_witch: { src: "Female/Witch.glb", pack: "Ultimate Modular Women" },
+  char_f_worker: { src: "Female/Worker.glb", pack: "Ultimate Modular Women" },
 };
 
 /**
@@ -62,6 +94,27 @@ export const MODELS = {
     required: ["stage0", "stage1", "stage2", "stage3"],
   },
   crop_cotton: { cat: "crop", required: ["stage0", "stage1", "stage2", "stage3"] },
+  char_m_adventurer: { cat: "character", required: ["CharacterArmature"] },
+  char_m_beach: { cat: "character", required: ["CharacterArmature"] },
+  char_m_casual: { cat: "character", required: ["CharacterArmature"] },
+  char_m_hoodie: { cat: "character", required: ["CharacterArmature"] },
+  char_m_farmer: { cat: "character", required: ["CharacterArmature"] },
+  char_m_king: { cat: "character", required: ["CharacterArmature"] },
+  char_m_punk: { cat: "character", required: ["CharacterArmature"] },
+  char_m_spacesuit: { cat: "character", required: ["CharacterArmature"] },
+  char_m_suit: { cat: "character", required: ["CharacterArmature"] },
+  char_m_swat: { cat: "character", required: ["CharacterArmature"] },
+  char_m_worker: { cat: "character", required: ["CharacterArmature"] },
+  char_f_adventurer: { cat: "character", required: ["CharacterArmature"] },
+  char_f_casual: { cat: "character", required: ["CharacterArmature"] },
+  char_f_formal: { cat: "character", required: ["CharacterArmature"] },
+  char_f_medieval: { cat: "character", required: ["CharacterArmature"] },
+  char_f_punk: { cat: "character", required: ["CharacterArmature"] },
+  char_f_scifi: { cat: "character", required: ["CharacterArmature"] },
+  char_f_soldier: { cat: "character", required: ["CharacterArmature"] },
+  char_f_suit: { cat: "character", required: ["CharacterArmature"] },
+  char_f_witch: { cat: "character", required: ["CharacterArmature"] },
+  char_f_worker: { cat: "character", required: ["CharacterArmature"] },
   // marketable items — these double as the baked inventory icons
   item_paddy: { cat: "item", required: ["item_paddy"] },
   item_rice: { cat: "item", required: ["item_rice"] },

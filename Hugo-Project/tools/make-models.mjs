@@ -352,6 +352,7 @@ function b64(buf) {
 }
 const out = [];
 for (const [name, spec] of Object.entries(SPEC)) {
+  if (spec.cat === "character") continue; // imported by import-characters.mjs
   const build = BUILDERS[name];
   if (!build) { out.push({ name, error: "no builder" }); continue; }
   const obj = build();
@@ -460,8 +461,14 @@ async function main() {
   const REGEN = new Set(["icons/sprite.svg", "vendor/GLTFExporter.js",
     "vendor/jsm/loaders/GLTFLoader.js", "vendor/jsm/utils/BufferGeometryUtils.js", "vendor/jsm/utils/SkeletonUtils.js",
     "vendor/jsm/libs/meshopt_decoder.module.js"]);
-  const keep = lic.files.filter((e) => !String(e.file).startsWith("assets/models/")
-    && !String(e.file).startsWith("assets/icons/") && !REGEN.has(e.file));
+  const keep = lic.files.filter((e) => {
+    const f = String(e.file);
+    // character GLBs + portrait icons are owned by import-characters.mjs
+    if (f.startsWith("assets/models/char_") || f.startsWith("assets/icons/char_"))
+      return true;
+    return !f.startsWith("assets/models/") && !f.startsWith("assets/icons/")
+      && !REGEN.has(f);
+  });
   const date = today;
   for (const rec of records) {
     keep.push({ file: rec.file,

@@ -51,6 +51,7 @@ import { acreEntry, fenceAt } from "./acre-edge.js";
 import { FootCover, surfaceName } from "./foot-cover.js";
 import { loadPeople } from "./art-library.js";
 import { traveller } from "./traveller.js";
+import { createAvatarSkins } from "./avatar-skins.js";
 import { WalkMotor } from "./walk-motor.js";
 import { loadSurvey, regional, Annotations, horizon } from "./survey.js";
 import { atmosphere, trueNorth, smooth } from "./sky.js";
@@ -362,6 +363,15 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     portrait = false;
   avatar.add(walker.group);
   scene.add(avatar);
+  // Pack character skins (Quaternius CC0) replace the walker when chosen
+  // in Settings; "" keeps the classic procedural traveller.
+  const avatarSkins = createAvatarSkins(scene, T);
+  globalThis.__avatarSkins = avatarSkins; // e2e hook
+  if (prefs.skin) {
+    avatarSkins.set(prefs.skin).then((ok) => {
+      if (ok) walker.group.visible = !avatarSkins.active;
+    });
+  }
   avatar.visible = false;
   // An inexpensive soft contact shadow, including on Low; disappears beneath the swimmer.
   const floorShade = new T.Mesh(
@@ -2315,6 +2325,185 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       lifeRef._scene3d = scene;
       lifeRef._T = T;
 
+      // --- placement ghost (Phase 4): walk-and-rotate preview before
+      // committing a build. All state lives on lifeRef so game-ui can
+      // drive it through the same provider pattern as _face/_place.
+      lifeRef._placeBegin = async (type) => {
+        if (!lifeRef.building?.structures?.[type]) return false;
+        if (lifeRef._ghost && lifeRef._ghostType !== type) {
+          scene.remove(lifeRef._ghost);
+          lifeRef._ghost = null;
+        }
+        lifeRef._ghostType = type;
+        lifeRef._placing = { type, yaw: motor.yaw ?? 0, valid: false, why: "" };
+        if (!lifeRef._ghost) {
+          try {
+            const { loadGameModel } = await import("./game-models.js");
+            const g = await loadGameModel(type);
+            if (g) {
+              g.traverse((o) => {
+                if (o.isMesh && o.material) {
+                  o.material = o.material.clone();
+                  o.material.transparent = true;
+                  o.material.opacity = 0.55;
+                  o.material.depthWrite = false;
+                }
+              });
+              lifeRef._ghost = g;
+              scene.add(g);
+            }
+          } catch (e) {
+            console.warn("ghost model", e);
+          }
+          if (!lifeRef._ghost) {
+            const box = new T.Mesh(
+              new T.BoxGeometry(1.6, 1.2, 1.6),
+              new T.MeshStandardMaterial({
+                transparent: true,
+                opacity: 0.5,
+                depthWrite: false,
+              }),
+            );
+            lifeRef._ghost = box;
+            scene.add(box);
+          }
+        }
+        lifeRef._ghost.visible = true;
+        return true;
+      };
+      lifeRef._placeRotate = (d) => {
+        if (lifeRef._placing)
+          lifeRef._placing.yaw =
+            (lifeRef._placing.yaw + d + Math.PI * 4) % (Math.PI * 2);
+      };
+      lifeRef._placeEnd = () => {
+        lifeRef._placing = null;
+        if (lifeRef._ghost) lifeRef._ghost.visible = false;
+        window.__gameUI?.placeUI?.(null);
+      };
+      lifeRef._placeConfirm = () => {
+        const pl = lifeRef._placing;
+        if (!pl) return { ok: false, why: "nothing" };
+        const yaw = motor.yaw ?? 0;
+        const gx = motor.x - Math.sin(yaw) * 2.6;
+        const gz = motor.y - Math.cos(yaw) * 2.6;
+        return lifeRef.building.place(pl.type, gx, gz, pl.yaw);
+      };
+
+      // --- fishing viz (Phase 4): a bobber + line where the cast landed
+      if (!lifeRef._viz)
+        lifeRef._viz = { bob: null, line: null, on: false, x: 0, y: 0, z: 0 };
+      lifeRef._vizCast = () => {
+        const vz = lifeRef._viz;
+        const vyaw = motor.yaw ?? 0;
+        const vdx = -Math.sin(vyaw),
+          vdz = -Math.cos(vyaw);
+        let vhit = null;
+        for (let d = 2; d <= 16; d += 1) {
+          const gx = motor.x + vdx * d,
+            gz = motor.y + vdz * d;
+          const f = lifeRef._face(gx, gz);
+          if ((f.depth ?? 0) >= 0.5) {
+            vhit = { gx, gz, f };
+            break;
+          }
+        }
+        if (!vhit) {
+          const f = lifeRef._face(motor.x, motor.y);
+          if ((f.depth ?? 0) < 0.5) return;
+          vhit = { gx: motor.x, gz: motor.y, f };
+        }
+        const surf = Number.isFinite(vhit.f.line)
+          ? vhit.f.line
+          : S.ground(vhit.gx, vhit.gz);
+        const [vsx, vsy, vsz] = S.worldXYZ(vhit.gx, vhit.gz, surf);
+        if (!vz.bob) {
+          const g = new T.Group();
+          const body = new T.Mesh(
+            new T.SphereGeometry(0.09, 10, 8),
+            new T.MeshStandardMaterial({ color: 0xe23b2e, roughness: 0.55 }),
+          );
+          const tip = new T.Mesh(
+            new T.CylinderGeometry(0.02, 0.02, 0.16, 6),
+            new T.MeshStandardMaterial({ color: 0xf5f0e6 }),
+          );
+          tip.position.y = 0.11;
+          g.add(body, tip);
+          g.visible = false;
+          g.frustumCulled = false;
+          scene.add(g);
+          vz.bob = g;
+          const geo = new T.BufferGeometry().setFromPoints([
+            new T.Vector3(),
+            new T.Vector3(),
+          ]);
+          const line = new T.Line(
+            geo,
+            new T.LineBasicMaterial({
+              color: 0xf5f0e6,
+              transparent: true,
+              opacity: 0.9,
+            }),
+          );
+          line.frustumCulled = false;
+          line.visible = false;
+          scene.add(line);
+          vz.line = line;
+        }
+        vz.x = vsx;
+        vz.y = vsy;
+        vz.z = vsz;
+        vz.on = true;
+        vz.bob.visible = true;
+        vz.line.visible = true;
+        vz.bob.position.set(vsx, vsy, vsz);
+      };
+
+      // --- market stall + vendor NPC (Phase 4): a physical landmark the
+      // walker can approach; tapping Trade opens the market screen.
+      if (!lifeRef._stallInit) {
+        lifeRef._stallInit = true;
+        (async () => {
+          try {
+            const sy0 = motor.yaw ?? 0;
+            const sfx = -Math.sin(sy0),
+              sfz = -Math.cos(sy0);
+            // ~6 m ahead and 3 m to the side of where the walker spawns.
+            const sgx = motor.x + sfx * 6 - sfz * 3;
+            const sgz = motor.y + sfz * 6 + sfx * 3;
+            const sgy = S.ground(sgx, sgz);
+            const [ssx, ssy, ssz] = S.worldXYZ(sgx, sgz, sgy);
+            const stallYaw = Math.atan2(-sfx, -sfz);
+            const { loadGameModel } = await import("./game-models.js");
+            const st = await loadGameModel("stall");
+            if (st) {
+              st.position.set(ssx, ssy, ssz);
+              st.rotation.y = stallYaw;
+              scene.add(st);
+            }
+            const { loadPeople } = await import("./art-library.js");
+            await loadPeople();
+            const { traveller } = await import("./traveller.js");
+            const npc = traveller(prefs.walker === "man" ? "woman" : "man");
+            const ngx = sgx - sfx * 1.7,
+              ngz = sgz - sfz * 1.7;
+            const ngy = S.ground(ngx, ngz);
+            const [nsx, nsy, nsz] = S.worldXYZ(ngx, ngz, ngy);
+            npc.group.position.set(nsx, nsy, nsz);
+            npc.group.rotation.y = stallYaw;
+            scene.add(npc.group);
+            lifeRef._stall = {
+              scene: [ssx, ssy, ssz],
+              npcScene: [nsx, nsy, nsz],
+              npc,
+              yaw: stallYaw,
+            };
+          } catch (e) {
+            console.warn("stall", e);
+          }
+        })();
+      }
+
       // --- vehicle: inputs, physics step, mesh, optional ride ---
       if (lifeRef._vehicle) {
         const rig = lifeRef._vehicle.rig;
@@ -2383,6 +2572,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
             t,
             0.1,
           );
+          window.__gameUI?.setSpeed?.(lifeRef._drive ? spd * 3.6 : null);
+        } else {
+          window.__gameUI?.setSpeed?.(null);
         }
         if (lifeRef._drive && spd > 2.4) {
           dustClock += h;
@@ -2439,8 +2631,68 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         }
       }
 
+      // --- placement ghost: follow 2.6 m ahead of the walker, tint by
+      // validity, and mirror state into the game-ui placement bar ---
+      if (lifeRef._placing && lifeRef.building) {
+        const pl = lifeRef._placing;
+        const pyaw = motor.yaw ?? 0;
+        const pgx = motor.x - Math.sin(pyaw) * 2.6;
+        const pgz = motor.y - Math.cos(pyaw) * 2.6;
+        const pv = lifeRef.building.validate(pl.type, pgx, pgz);
+        pl.valid = pv.ok;
+        pl.why = pv.why ?? "";
+        const [psx, psy, psz] = S.worldXYZ(pgx, pgz, S.ground(pgx, pgz));
+        if (lifeRef._ghost) {
+          lifeRef._ghost.position.set(psx, psy, psz);
+          lifeRef._ghost.rotation.y = pl.yaw;
+          const tint = pv.ok ? 0x58c470 : 0xe0524a;
+          lifeRef._ghost.traverse((o) => {
+            if (o.isMesh && o.material?.color) o.material.color.setHex(tint);
+          });
+        }
+        window.__gameUI?.placeUI?.({
+          type: pl.type,
+          valid: pl.valid,
+          why: pl.why,
+        });
+      }
+
       // --- fishing: advance the cast FSM every frame ---
       lifeRef.fishing?.tick(h);
+      // bobber + line visuals ride along with the cast state
+      {
+        const vz = lifeRef._viz;
+        const fphase = lifeRef.fishing?.phase ?? "idle";
+        if (vz?.on && vz.bob && (fphase === "waiting" || fphase === "bite")) {
+          const tt = now * 0.001;
+          const dip =
+            fphase === "bite"
+              ? -0.15 + Math.sin(tt * 16) * 0.05
+              : Math.sin(tt * 2.3) * 0.05;
+          vz.bob.position.set(vz.x, vz.y + dip, vz.z);
+          vz.bob.rotation.z = fphase === "bite" ? Math.sin(tt * 9) * 0.3 : 0;
+          vz.bob.visible = true;
+          vz.line.visible = true;
+          const pyaw = motor.yaw ?? 0;
+          const [px, , pz] = S.worldXYZ(motor.x, motor.y, 0);
+          const tipX = px - Math.sin(pyaw) * 0.45;
+          const tipY = (motor.touch?.z ?? motor.root ?? 0) + 1.32;
+          const tipZ = pz - Math.cos(pyaw) * 0.45;
+          const pos = vz.line.geometry.attributes.position;
+          pos.setXYZ(0, tipX, tipY, tipZ);
+          pos.setXYZ(
+            1,
+            vz.bob.position.x,
+            vz.bob.position.y + 0.1,
+            vz.bob.position.z,
+          );
+          pos.needsUpdate = true;
+        } else if (vz?.on) {
+          vz.on = false;
+          if (vz.bob) vz.bob.visible = false;
+          if (vz.line) vz.line.visible = false;
+        }
+      }
 
       // --- livestock: steering + production + meshes ---
       if (lifeRef.livestock) {
@@ -2504,6 +2756,15 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
             mode = { kind: "drive", op: "enter" };
             key = "game.drive";
             uiMode = "drive";
+          }
+        }
+        if (!key && lifeRef._stall) {
+          const [ssx, , ssz] = lifeRef._stall.scene;
+          const sp2 = S.worldXYZ(motor.x, motor.y);
+          if (Math.hypot(ssx - sp2[0], ssz - sp2[2]) < 3.4) {
+            mode = { kind: "stall", op: "trade" };
+            key = "game.trade";
+            uiMode = "market";
           }
         }
         if (!key && fish && (fish.phase === "waiting" || fish.phase === "bite")) {
@@ -2705,6 +2966,34 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           (poi.y ?? poi[1]) - motor.y,
         ) - motor.yaw
       : 0;
+    // Pack skin locomotion: Idle/Walk/Run follow the motor, hidden while
+    // driving (the camera rides the car) or in first person.
+    if (avatarSkins?.active) {
+      avatarSkins.update(h, {
+        x: avatar.position.x,
+        y: avatar.position.y,
+        z: avatar.position.z,
+        yaw: avatar.rotation.y,
+        speed: motor.speed,
+        hidden: !avatar.visible || !!lifeRef._drive,
+      });
+    }
+    // Vendor: idle stand with a slow ground-aware pose (same rig path
+    // as the walker, speed 0 → the stand clip).
+    if (lifeRef._stall?.npc) {
+      const sn = lifeRef._stall;
+      sn.npc.pose({
+        dt: h,
+        vel: 0,
+        ground: ([X, Z]) => S.floor(O.x + X / U, O.y - Z / U).z,
+        root: sn.npcScene[1],
+        at: [sn.npcScene[0], sn.npcScene[2]],
+        yaw: sn.yaw,
+        arrive: false,
+        idleTime: now * 0.001,
+        reduced: true,
+      });
+    }
     walker.pose({
       dt: h,
       vel: motor.speed,
@@ -3879,13 +4168,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     if (e.code === "Space") motor.releaseJump();
   });
   on(window, "blur", neutral);
+  const sheetChrome = (open) => {
+    const hb = document.getElementById("hotbar");
+    if (hb) hb.hidden = open;
+    const rail = document.getElementById("act-rail");
+    if (rail) rail.hidden = open;
+  };
   q("#world-menu").onclick = () => {
     menus(false);
     sheet.hidden = !sheet.hidden;
+    sheetChrome(!sheet.hidden);
     ui.close();
     neutral();
   };
-  q("#hide-sheet").onclick = () => (sheet.hidden = true);
+  q("#hide-sheet").onclick = () => {
+    sheet.hidden = true;
+    sheetChrome(false);
+  };
   q("#camera-mode").onclick = () => {
     third = prefs.third = !third;
     save();
@@ -3902,6 +4201,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       walker = traveller(prefs.walker);
       walker.restoreWeather(fabric);
       avatar.add(walker.group);
+      walker.group.visible = !avatarSkins.active;
       once = true;
       language();
     };
@@ -4516,9 +4816,18 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         const ok =
           farmAct.op === "enter" ? L.enterVehicle?.() : L.exitVehicle?.();
         if (farmAct.op === "enter" && !ok) return toast(msg("game.tooFar"));
+        if (farmAct.op === "enter" && ok)
+          window.__gameUI?.tutEvent?.("drive");
         return toast(msg(farmAct.op === "enter" ? "game.driving" : "game.hopped"));
       }
+      if (farmAct.kind === "stall") {
+        avatarSkins?.playAction();
+        window.__gameUI?.openScreen?.("market");
+        window.__gameUI?.tutEvent?.("action");
+        return toast(msg("game.tradeHi"));
+      }
       if (farmAct.kind === "fish") {
+        avatarSkins?.playAction();
         const r =
           farmAct.op === "cast" ? await L.fish() : await L.reelFish();
         toast(
@@ -4535,6 +4844,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         if (r.ok && farmAct.op === "reel") await L.persist();
         return;
       }
+      window.__gameUI?.tutEvent?.("action");
+      avatarSkins?.playAction();
       if (!L.farming) return;
       const act = farmAct.act;
       if (act.mode === "sow") {
@@ -4650,12 +4961,53 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
       return s.bus.emit(type, payload);
     },
+    /** Settings carousel reads this: current skin + classic walker. */
+    getAvatar() {
+      return { skin: prefs.skin || "", walker: prefs.walker };
+    },
+    /**
+     * Settings carousel applies a pick: "classic-man" / "classic-woman"
+     * rebuild the procedural walker, anything else is a pack skin id.
+     */
+    async setAvatar(id) {
+      await this.ready();
+      if (id === "classic-man" || id === "classic-woman") {
+        const style = id === "classic-man" ? "man" : "woman";
+        const ok = await this.setSkin("");
+        if (prefs.walker !== style) {
+          const fabric = walker.metrics().clothing;
+          walker.dispose();
+          walker = traveller(style);
+          prefs.walker = style;
+          savePrefs(prefs);
+          walker.restoreWeather(fabric);
+          avatar.add(walker.group);
+          walker.group.visible = !avatarSkins.active;
+          once = true;
+        }
+        return ok;
+      }
+      return this.setSkin(id);
+    },
+    /** Apply a character skin from Settings ("" = classic walker). */
+    async setSkin(id) {
+      await this.ready();
+      if (!avatarSkins) return false;
+      const ok = await avatarSkins.set(String(id || ""));
+      if (!ok) return false;
+      walker.group.visible = !avatarSkins.active;
+      prefs.skin = avatarSkins.id;
+      savePrefs(prefs);
+      return true;
+    },
     /** Cast into the water under the walker; returns the cast result. */
     async fish() {
       const s = await this.ready();
       const at = s._motor?.() ?? { x: 0, y: 0 };
       const face = s._face?.(at.x, at.y) ?? { depth: 0 };
-      return s.fishing.cast(face.depth ?? 0);
+      const r = s.fishing.cast(face.depth ?? 0);
+      if (r.ok) s._vizCast?.();
+      return r;
     },
     /** Reel during a bite window; a catch lands in the inventory. */
     async reelFish() {

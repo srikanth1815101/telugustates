@@ -49,6 +49,33 @@ what should replace what.
 | Hand/tool models for the avatar | hotbar uses sprite icons | Tools GLBs exist for baked art; attaching to the hand needs a grip node + Phase 3 animation | |
 | Sound packs (engine, birds) | WebAudio-synthesised placeholders | Freesound CC0 / Kenney audio (CC0) | Verify each file's licence before adding to LICENSES.json. |
 
+## Phase 4 — character packs (added) and vehicle/farm packs (pending)
+
+- **Added: Quaternius “Ultimate Modular Men” + “Ultimate Modular Women”**
+  (11 + 10 characters, **CC0-1.0**, quaternius.com). The sandbox cannot
+  reach quaternius.com, so the packs came from the GitHub mirror
+  `github.com/LuanDucate/Ducz.CharacterCreator` (README badge: models
+  CC0). `tools/import-characters.mjs` keeps {Idle, Walk, Run, Interact},
+  meshopt-compresses, bakes a 192px portrait and records both files per
+  character in LICENSES.json (21 GLBs + 21 icons; budgets: character
+  8000 tris / 680 kB — skinned + animated, documented in
+  tools/check-assets.mjs). Runtime: `static/js/avatar-skins.js`
+  (AnimationMixer locomotion + action clips), Settings → Character
+  carousel (prev/next over 23 looks: 2 classic + 21 pack characters).
+- **Still missing: CGTrader “Cars Pack – 41 objects” (ilkhom23) and
+  “Low Poly Farm Set 160 / 330” mega packs.** Licence verified on the
+  product pages: *Royalty Free, free for personal and commercial use,
+  no AI* — approved for use by the project owner (attribution + no
+  source-file redistribution; will be credited in Credits). Downloads
+  require a CGTrader account/session and the host is outside the
+  sandbox allowlist (github/npm/pypi only), and no GitHub mirror of
+  these exact packs exists (code search checked). Until a network path
+  exists, the in-game buggy and farm structures stay the CC0
+  procedural GLBs from make-models.mjs. Replacing them later: download
+  the FBX/OBJ packs, convert through `tools/import-characters.mjs`’s
+  meshopt step (or a make-models-style harness), re-bake icons, and
+  update LICENSES.json — the CI gate will enforce size/licence then.
+
 ## Explicitly rejected sources
 
 - **Mixamo** — licence forbids redistribution; needs owner approval.

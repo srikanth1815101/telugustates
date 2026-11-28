@@ -1846,6 +1846,384 @@
    "license": "MIT",
    "sha256": "d428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19",
    "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_adventurer.glb",
+   "name": "char_m_adventurer",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "fdb2dc078e9eb75de91da970379fb4adec32c155e20c8c064326313f076b418c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_adventurer.png",
+   "name": "char_m_adventurer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "b6baf91c87572a53eafeea310e332fb80f5d2fc06280214d073a0d0a431f9cfb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_beach.glb",
+   "name": "char_m_beach",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "19aff496cf0fb8c2701c6aa6f1d086a148ee70b1983401abd0d8a26f15a16c1f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_beach.png",
+   "name": "char_m_beach.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "9400f573b4e6f4003d4519ec7da45c248ced5dcf0d311a64744c58d167b6de60",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_casual.glb",
+   "name": "char_m_casual",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "04e18b10ae247f311201caa804fc7c9017f03f94605220dee05e8fa75cd34a1c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_casual.png",
+   "name": "char_m_casual.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "2d31050c816379294be0c4b96727c181c92dfc0d5d0d0c73fa3264e219587129",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_hoodie.glb",
+   "name": "char_m_hoodie",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "51ce227fac6c22c79529a88ead8faab46278f767b338435ed3bd57c9cbbe4423",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_hoodie.png",
+   "name": "char_m_hoodie.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "47a91ee1bcd757dee390de539b27ffbf1f35bd939121d38f650c63a2c5e43934",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_farmer.glb",
+   "name": "char_m_farmer",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "63ca0f07ed6306d8f9de3075672e4577a86050af16d3a26d407638fabb7473af",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_farmer.png",
+   "name": "char_m_farmer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "a3427c84a76bbfb1ce65f2f948205b0b4ece39b386c9dc103a8a72f38cd76907",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_king.glb",
+   "name": "char_m_king",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "eda39f47e5484e1aae9f1041dddea065734994bf31031bbf1a6a4bf3f690e1ba",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_king.png",
+   "name": "char_m_king.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "224037c75f200c00c27c06e610792db57a8cd313fa78bbb39ffe628bc59dffa9",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_punk.glb",
+   "name": "char_m_punk",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "6f920f94680366b5ea50bf5bd6e392ab6fd90ef23408da1e428a9e39b79fc35d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_punk.png",
+   "name": "char_m_punk.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "8b674ff17f7554f8deae6bbba947fb2ec5a4c327eb6c69c7ebaa880c769b397e",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_spacesuit.glb",
+   "name": "char_m_spacesuit",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "06feda6e6eeff4a609e6ae4ab830c593dd4e3a2c701659a208924f49ce9248fa",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_spacesuit.png",
+   "name": "char_m_spacesuit.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "3a1ffbb132ef2a3bb7e41fab2c2c5c794275b542c27f1b4d0746e8d809c3ceaa",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_suit.glb",
+   "name": "char_m_suit",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "483065b9bd16e610c011efb38fe1e966b6975a8781cacb636a8ae524e497aa7a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_suit.png",
+   "name": "char_m_suit.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "a695419551eb62170fef79766da742ff980acd5ee090ff3ce747fdc030d7cc03",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_swat.glb",
+   "name": "char_m_swat",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "096a2216a1f3173661a8da1ccdf535cb69cb5c3fb236bab45c266d58bb441672",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_swat.png",
+   "name": "char_m_swat.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "34e32bcc615655a12d0eb1b689ea6c1a3aa98d6982bba50313c503079cdc8872",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_worker.glb",
+   "name": "char_m_worker",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "95a8a5c4d6f27173fc76637df61284f1cd53fd3ded8e92ea841b7c0533d510d7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_worker.png",
+   "name": "char_m_worker.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "0eb0904eef959baefbeb46f5e303039b5fad07465a03508d56ce2a5028fb593b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_adventurer.glb",
+   "name": "char_f_adventurer",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "a4f4128bd219237207bf72c83e35e88b0f78734c312cea6cd0c45815a52a8705",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_adventurer.png",
+   "name": "char_f_adventurer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "c851c6ba36c8d1a018aea567eb49a4df95723f038db5b5ec9f908d119cc587b0",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_casual.glb",
+   "name": "char_f_casual",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "4ea81406c6694fdf021f4c6b3b7d058d73932e8d7608c89d48f1fd150e4d2a67",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_casual.png",
+   "name": "char_f_casual.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "887d4efedceb8abaff9658a95ad3e8745dc57fcbbdbe4953dca95461e3eddf5d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_formal.glb",
+   "name": "char_f_formal",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "f2fc26fbbe6ed4484c94992025f3b490548df2c903112defe92b0e6779794854",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_formal.png",
+   "name": "char_f_formal.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "3195a87cea8dcec403fcfbde588e554030853ed594d567a86b55734a956829ae",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_medieval.glb",
+   "name": "char_f_medieval",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "0b1061d7b84226358fbfb84a84883ee5fc73704ec0b49847f849037a4425ae23",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_medieval.png",
+   "name": "char_f_medieval.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "18b1f8896a7bb897dd20bf92103a41ab8d14fee798656c32c6eb84ffd692c580",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_punk.glb",
+   "name": "char_f_punk",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "1b44f741dd273e37c553f50a11288ca855bef4eebbf76cb071c20c2c38e2468f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_punk.png",
+   "name": "char_f_punk.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "a5220d808aad40810a28937ee42a4a2d965271197d6614be2ba8429a4a922543",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_scifi.glb",
+   "name": "char_f_scifi",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "318af4049db5aa8d9c22c2d690101bffbb7e9329d5e1a8c437566507a8e344a6",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_scifi.png",
+   "name": "char_f_scifi.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "358c81861e27be1f323491da3ddee65b60b72605b47b497059153f7f5a6dfb1c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_soldier.glb",
+   "name": "char_f_soldier",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "e57f9f4a8db2a0cfd1e3f429ff12bcd922d7c78b94a04f50bda3fe6c14d0abf7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_soldier.png",
+   "name": "char_f_soldier.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "f5bc42d3fafe2d6de5c496c4f013587b58c6a0afd717d0825cfc498e506d0d32",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_suit.glb",
+   "name": "char_f_suit",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "f344cc4d3922b23bae76abb55d09899aaae2deb25bafa0fca4f589194614b9a4",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_suit.png",
+   "name": "char_f_suit.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "0483ad912e4f6876eb479433b34ade728db84d018dea0ce010fed4df2129ea5a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_witch.glb",
+   "name": "char_f_witch",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "c03b068d817c71ec27a69f1ae4e66e08588f9fc839679f427871796e39d91fac",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_witch.png",
+   "name": "char_f_witch.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "77d5e127387a9879b205ea9dd8df498a3ae1b9f056b5887a4099865bfd4e34e0",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_worker.glb",
+   "name": "char_f_worker",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "6d8168deeedb42c7b07a42df9ee9de06dbc16ea9378c9104959d59125df5a414",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_worker.png",
+   "name": "char_f_worker.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "3511603a87ed0c7d2adf313c9db1e901f4929a3e504babf33e410148f88f0be1",
+   "verified_on": "2026-11-28"
   }
  ]
 }

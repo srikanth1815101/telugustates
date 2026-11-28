@@ -102,6 +102,16 @@ const problems = [];
 const note = (m) => console.log(`  · ${m}`);
 
 const page = await browser.newPage();
+// Boot the audit with a pack character equipped (Quaternius CC0 farmer)
+// so the walking shots exercise avatar-skins.js, not the classic walker.
+await page.evaluateOnNewDocument(() => {
+  try {
+    localStorage.setItem(
+      "atlas-field-v5",
+      JSON.stringify({ skin: "char_m_farmer" }),
+    );
+  } catch {}
+});
 await page.setUserAgent(
   "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
 );
@@ -155,6 +165,13 @@ await page.evaluate(() => {
 await shot("00-title-game-412x915.png");
 await page.evaluate(() => document.getElementById("title-play")?.click());
 await sleep(700);
+// wait for the chosen skin GLB to finish loading (falls back silently)
+await page
+  .waitForFunction(() => window.__avatarSkins?.active === true, {
+    timeout: 30_000,
+    polling: 500,
+  })
+  .catch(() => problems.push("avatar skin never became active"));
 await sleep(2500); // let the first frames settle
 await shot("02-hud-walk-412x915.png");
 
@@ -165,6 +182,14 @@ await sleep(600);
 await shot("03-market-screen-412x915.png");
 await page.evaluate(() => window.__gameUI?.closeScreens());
 await sleep(300);
+
+// --- 3b. Settings sheet with the character carousel ------------------------
+console.log("\n== settings character carousel");
+await page.evaluate(() => document.getElementById("world-menu")?.click());
+await sleep(900);
+await shot("10-settings-character-412x915.png");
+await page.evaluate(() => document.getElementById("hide-sheet")?.click());
+await sleep(400);
 
 // --- 4. sowing context (plot at the walker's feet) -------------------------
 console.log("\n== sow context");

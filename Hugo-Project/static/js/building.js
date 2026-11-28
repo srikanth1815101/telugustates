@@ -30,36 +30,41 @@ export function createBuilding(opts) {
     structures: STRUCTURES,
     placed: () => placed.slice(),
     /**
-     * Validate + commit a placement. y is snapped to groundY; slope and
-     * overlap are checked BEFORE spending so a rejection costs nothing.
+     * Every check EXCEPT cost — lets the placement ghost preview a spot
+     * (green/red) without spending rupees.
      */
-    place(type, x, z, yaw = 0) {
+    validate(type, x, z) {
       const def = STRUCTURES[type];
       if (!def) return { ok: false, why: "unknown-type" };
       if (placed.length >= maxPlaced) return { ok: false, why: "cap" };
       if (!Number.isFinite(x) || !Number.isFinite(z))
         return { ok: false, why: "bad-coords" };
-
-      // Slope check (world grade, degrees-ish via vector magnitude).
       if (opts.gradeAt) {
         const [gx, gz] = opts.gradeAt(x, z);
         if (Math.hypot(gx, gz) > MAX_SLOPE)
           return { ok: false, why: "too-steep" };
       }
-
-      // Footprint overlap against existing placements.
       for (const p of placed) {
         const other = STRUCTURES[p.type];
         const d = Math.hypot(p.x - x, p.z - z);
         if (d < def.radius + other.radius - 0.35)
           return { ok: false, why: "overlap", near: p.type };
       }
-
+      if (!Number.isFinite(opts.groundY(x, z)))
+        return { ok: false, why: "no-ground" };
+      return { ok: true, why: "" };
+    },
+    /**
+     * Validate + commit a placement. y is snapped to groundY; slope and
+     * overlap are checked BEFORE spending so a rejection costs nothing.
+     */
+    place(type, x, z, yaw = 0) {
+      const def = STRUCTURES[type];
+      const v = this.validate(type, x, z);
+      if (!v.ok) return v;
       // Cost — spend only after every other check passes.
       if (!opts.spend(def.cost)) return { ok: false, why: "cannot-afford" };
-
       const y = opts.groundY(x, z);
-      if (!Number.isFinite(y)) return { ok: false, why: "no-ground" };
       placed.push({ type, x, y, z, yaw });
       return { ok: true, cost: def.cost, at: { x, y, z } };
     },
