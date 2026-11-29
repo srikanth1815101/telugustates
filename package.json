@@ -23,7 +23,8 @@
     "test:lobby": "node e2e/lobby.mjs",
     "test:sw": "node e2e/sw-updates.mjs",
     "test:farm-mode": "node e2e/farm-mode.mjs",
-    "test:car-mode": "node e2e/car-mode.mjs"
+    "test:car-mode": "node e2e/car-mode.mjs",
+    "test:vehicles": "node e2e/vehicle-catalog.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

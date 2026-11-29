@@ -27,3 +27,9 @@ const stopped=rig.position().z;
 for(let i=0;i<180;i++) {rig.input(-1,0,0);phys.step(1/120,dt=>rig.step(dt));}
 assert.ok(rig.position().z<stopped-1,'vehicle cannot reverse after impact');
 phys.world.free(); console.log('check-vehicle-contacts PASS Rapier stop and reverse');
+const smallRock=Object.assign([0,-5/ACRE,.5/ACRE,.3],{kind:'rock'});
+const largeRock=Object.assign([0,-5/ACRE,.5/ACRE,1.2],{kind:'rock'});
+assert.equal(vehicleCanTravel(p(0,0),p(0,8),origin,[smallRock],[]),true,'low rock should not be a wall');
+assert.equal(vehicleCanTravel(p(0,0),p(0,8),origin,[largeRock],[]),false,'large rock must block');
+assert.equal(vehicleCanTravel(p(0,0),p(0,8),origin,[Object.assign([...smallRock],{kind:'tree'})],[]),false,'only rocks may be traversed');
+console.log('check-vehicle-contacts PASS rock clearance');

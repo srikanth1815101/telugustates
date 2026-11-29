@@ -177,9 +177,13 @@ await step("game chrome: every control has an accessible name", async () => {
     const liveRegions = document.querySelectorAll(
       '[aria-live="polite"], [role="status"], [role="alert"]',
     ).length;
-    return { checked, missing, imgsNoAlt, liveRegions };
+    const required = ["#world-menu", "#world-lobby", "#hop", "#pace", ".joystick"]
+      .filter(sel => { const el=document.querySelector(sel); return !el || el.hidden || !nameOf(el); });
+    return { checked, missing, imgsNoAlt, liveRegions, required };
   });
-  assert(r.checked >= 10, `only ${r.checked} controls checked`);
+  // A guest has no farm, inventory or vehicle actions; test the mandatory
+  // walking controls rather than requiring a fixed count of optional actions.
+  assert(r.checked >= 8 && r.required.length === 0, `missing walking controls: ${JSON.stringify(r)}`);
   assert(r.missing.length === 0, `unnamed: ${r.missing.join(" | ")}`);
   assert(r.imgsNoAlt === 0, `${r.imgsNoAlt} imgs without alt`);
   assert(r.liveRegions >= 1, "no live region for toasts/status");

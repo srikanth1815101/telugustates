@@ -14,8 +14,9 @@ const dist = path.join(root, "Hugo-Project/static/dist");
 const vendor = path.join(root, "Hugo-Project/static/vendor");
 
 // Dynamic-import chunks only: engine wasm, the fx stack and the opt-in
-// perf harness never load on the default path.
-const LAZY = /rapier|postprocessing|postfx|perf-harness/i;
+// perf harness never load on the default path. Vehicle data is imported
+// only when a selected resident approaches a parked vehicle.
+const LAZY = /rapier|postprocessing|postfx|perf-harness|drive-vehicle-data/i;
 const EAGER_GZIP_CAP = 1_200_000; // bytes
 const VENDOR_CAP = 9_000_000; // bytes (everything in static/vendor)
 const ENTRY_RAW_CAP = 64_000;

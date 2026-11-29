@@ -7,6 +7,7 @@
 import { url } from "./grid.js";
 import { msg } from "./messages.js";
 import { KIND_MODEL, CHARACTERS } from "../../tools/model-spec.mjs";
+import { VEHICLES } from "./vehicle-catalog.js";
 
 const SPRITE = url("icons/sprite.svg");
 const ico = (id, cls = "ico") =>
@@ -654,7 +655,13 @@ export function initGameUI(host) {
     if (!L) return;
     const fuel = Math.max(0, Math.min(100, Math.round(L.vehicleFuel || 0)));
     const te = document.documentElement.lang === "te";
-    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'నా వాహనం' : 'My vehicle'}</h2><div class="garage-selected">${ico("buggy")}<span><b>${t("game.myCar")}</b><small>${te ? 'ఎంచుకున్న వాహనం' : 'Selected vehicle'}</small></span>${ico("check")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url("art/drive-car-preview.png")}" alt=""></section><aside class="garage-details"><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
+    const selected = VEHICLES.find(v => v.id === L.selectedVehicle) || VEHICLES[0];
+    const options = body.querySelector(".garage-options");
+    const scroll = options?.scrollTop || 0, scrollLeft = options?.scrollLeft || 0;
+    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'వాహనాలు' : 'Test vehicles'}</h2><div class="garage-options" role="group" aria-label="Vehicles">${VEHICLES.map(v=>`<button type="button" data-vehicle="${v.id}" aria-pressed="${v.id === selected.id}" ${L._drive ? 'disabled' : ''}><img src="${url(`art/vehicle-previews/${v.id}.png`)}" alt=""><span>${v.label}</span></button>`).join("")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url(`art/vehicle-previews/${selected.id}.png`)}" alt="${selected.label}"></section><aside class="garage-details"><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
+    const list = /** @type {HTMLElement} */ (body.querySelector(".garage-options"));
+    list.scrollTop = scroll;
+    list.scrollLeft = scrollLeft;
   }
 
   function renderInventory() {
@@ -843,6 +850,11 @@ export function initGameUI(host) {
         });
         toast(t("game.penReady"), "cow");
         await L.persist();
+      } else if (btn.dataset.vehicle) {
+        for (const button of body.querySelectorAll("[data-vehicle]")) (/** @type {HTMLButtonElement} */ (button)).disabled = true;
+        await L.selectVehicle(btn.dataset.vehicle);
+        if (open === "garage") renderGarage();
+        return;
       } else if (btn.hasAttribute("data-refuel")) {
         L.refuelVehicle();
         renderGarage();
@@ -1652,12 +1664,16 @@ const CSS = `
    are real saved presets; no decorative controls pretend to change a mesh. */
 #game-screens .gs-lobby{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border:1px solid #f6eab6a0;border-radius:12px;color:#fff9e4;background:#164d35;font:800 12px var(--body);cursor:pointer}
 #game-screens .gs-lobby .ico{width:19px;height:19px}
-#game-screens[data-screen=character],#game-screens[data-screen=garage]{background:#092b20 url('/art/lobby-village.jpg') center/cover no-repeat;padding:0}
-#game-screens[data-screen=character] .gs-panel,#game-screens[data-screen=garage] .gs-panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;background:linear-gradient(#092d2780,transparent 38%,#092d2766);box-shadow:none}
-#game-screens[data-screen=character] .gs-head,#game-screens[data-screen=garage] .gs-head{border-radius:0;background:#0b4038d9;padding:5px 12px;border-bottom:1px solid #e7dc9b80}
-#game-screens[data-screen=character] .gs-tabs,#game-screens[data-screen=garage] .gs-tabs{order:0;border:0;background:#063e36d9;justify-content:flex-start;padding:4px;max-height:62px;overflow-x:auto}
-#game-screens[data-screen=character] .gs-tabs button,#game-screens[data-screen=garage] .gs-tabs button{flex:0 0 90px;min-height:46px}
-#game-screens[data-screen=character] .gs-body,#game-screens[data-screen=garage] .gs-body{order:1;flex:1;min-height:0;background:transparent;padding:10px 18px}
+#game-screens[data-screen=character],#game-screens[data-screen=garage],#game-screens[data-screen=farm]{background:#092b20 url('/art/lobby-village.jpg') center/cover no-repeat;padding:0}
+#game-screens[data-screen=character] .gs-panel,#game-screens[data-screen=garage] .gs-panel,#game-screens[data-screen=farm] .gs-panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;background:linear-gradient(#092d2780,transparent 38%,#092d2766);box-shadow:none}
+#game-screens[data-screen=character] .gs-head,#game-screens[data-screen=garage] .gs-head,#game-screens[data-screen=farm] .gs-head{border-radius:0;background:#0b4038d9;padding:5px 12px;border-bottom:1px solid #e7dc9b80}
+#game-screens[data-screen=character] .gs-tabs,#game-screens[data-screen=garage] .gs-tabs,#game-screens[data-screen=farm] .gs-tabs{order:0;border:0;background:#063e36d9;justify-content:flex-start;padding:4px;max-height:62px;overflow-x:auto}
+#game-screens[data-screen=character] .gs-tabs button,#game-screens[data-screen=garage] .gs-tabs button,#game-screens[data-screen=farm] .gs-tabs button{flex:0 0 90px;min-height:46px}
+#game-screens[data-screen=character] .gs-body,#game-screens[data-screen=garage] .gs-body,#game-screens[data-screen=farm] .gs-body{order:1;flex:1;min-height:0;background:transparent;padding:10px 18px}
+#game-screens[data-screen=farm] .gs-body{overflow:auto}
+#game-screens[data-screen=farm] .game-feature{max-width:760px;margin:0 auto 14px;padding:16px;background:#0b493ceF;border:2px solid #e8ebc3a8;border-radius:18px;color:#fff9e4}
+#game-screens[data-screen=farm] .game-tool-grid{max-width:760px;margin:auto}
+#game-screens[data-screen=farm] .gs-body>.gs-act{display:block;margin:0 auto}
 .character-layout{height:100%;display:grid;grid-template-columns:minmax(180px,1fr) minmax(300px,45%);gap:24px}
 .character-stage{min-height:0;margin:0;padding:0;border:0;background:transparent;display:flex;flex-direction:column;justify-content:end;gap:2px;text-align:center}
 .character-portrait{flex:1;min-height:0;width:100%;height:auto;display:flex;align-items:end;justify-content:center}.character-portrait img{width:auto;max-width:100%;max-height:100%;height:100%;object-fit:contain}.character-caption h2{font-size:16px;margin:1px}.character-caption small{text-shadow:0 2px 4px #000}.character-random{min-height:42px;padding:0 16px;border:2px solid #e9e4ba;border-radius:30px;background:#154d34e8;color:#fff8e5;font-weight:800;cursor:pointer}.character-random .ico{width:20px;height:20px;vertical-align:middle}
@@ -1665,6 +1681,13 @@ const CSS = `
 #game-screens[data-screen=garage] .gs-body{display:flex;flex-direction:column;align-items:center;justify-content:center}.garage-stage{width:min(850px,100%);background:#0d493ccc;min-height:35%;margin-bottom:10px}.garage-stage img{max-height:40dvh}.garage-fuel{width:min(600px,100%)}
 .garage-layout{width:100%;height:100%;display:grid;grid-template-columns:minmax(150px,22%) 1fr minmax(190px,25%);gap:12px;align-items:center}
 .garage-list,.garage-details{padding:14px;background:#0b493ceF;border:2px solid #e8ebc3a8;border-radius:18px;box-shadow:0 6px 18px #092a2288;color:#fff9e4}.garage-list h2,.garage-details h2{font-size:18px;margin:0 0 10px}.garage-details p{font-size:12px;line-height:1.4}.garage-selected{display:flex;align-items:center;gap:9px;padding:10px;border:2px solid #ffe16b;border-radius:12px;background:linear-gradient(#fff0a3,#e9b64d);color:#163922}.garage-selected .ico{width:28px;height:28px}.garage-selected span{flex:1;display:grid;font-size:12px}.garage-selected small{font-size:10px}.garage-details .gs-act{width:100%;margin:4px 0}.garage-stage{height:100%;max-height:100%;display:flex;flex-direction:column-reverse;justify-content:center;text-align:center;background:transparent;border:0;padding:8px}.garage-stage img{width:100%;max-width:520px;max-height:62%;object-fit:contain;filter:drop-shadow(0 14px 6px #001b12aa)}.garage-copy h2{font-size:20px}.garage-copy p{display:none}.garage-details .garage-fuel{padding:8px;margin:10px 0}
+/* All supplied vehicles are selectable; the list scrolls independently. */
+.garage-list{min-height:0;max-height:100%;display:flex;flex-direction:column}
+.garage-options{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain;min-height:0}
+.garage-options button{min-height:52px;display:flex;align-items:center;gap:6px;padding:3px 7px;color:#fff9e4;text-align:left;background:#174c3b;border:1px solid #b9d5a2;border-radius:10px;font:700 12px var(--body);cursor:pointer}
+.garage-options button[aria-pressed=true]{background:linear-gradient(#ffe881,#f4ac1c);color:#173a25;border-color:#ffefa8}
+.garage-options button img{width:60px;height:45px;object-fit:contain}
+@media(max-width:600px) and (orientation:portrait){.garage-options{display:flex;overflow-x:auto;overflow-y:hidden}.garage-options button{flex:0 0 100px;min-height:68px;flex-direction:column;font-size:10px;text-align:center}.garage-options button img{height:42px}.garage-list{max-height:115px}}
 @media(max-width:600px) and (orientation:portrait){#game-screens[data-screen=garage] .gs-body{padding:8px}.garage-layout{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(130px,1fr) auto;gap:7px;align-items:stretch}.garage-list{grid-column:1/-1;padding:8px}.garage-list h2{font-size:14px;margin-bottom:5px}.garage-selected{padding:5px}.garage-stage{grid-column:1/-1;min-height:0;padding:0}.garage-stage img{max-height:90%;height:80%;width:100%}.garage-copy h2{font-size:15px}.garage-copy small{display:none}.garage-details{grid-column:1/-1;padding:9px}.garage-details h2{display:none}.garage-details p{margin:0 0 4px}.garage-details .gs-act{width:auto;min-width:45%}.garage-details .garage-fuel{margin:5px 0}}
 @media(max-height:550px) and (orientation:landscape){.garage-layout{grid-template-columns:22% 1fr 27%;gap:6px}.garage-list,.garage-details{padding:7px}.garage-list h2,.garage-details h2{font-size:14px;margin:0 0 5px}.garage-details p{font-size:10px;margin:2px}.garage-details .gs-act{min-height:38px}.garage-stage{min-height:0}.garage-stage img{max-height:70%}}
 @media(max-width:600px) and (orientation:portrait){#game-screens[data-screen=character] .gs-body{padding:8px}.character-layout{grid-template-columns:1fr;grid-template-rows:minmax(170px,36%) minmax(0,1fr);gap:6px}.character-stage{position:relative;flex-direction:row;align-items:end}.character-portrait{height:100%;width:50%}.character-portrait img{height:100%;max-width:100%}.character-caption{align-self:center;text-align:left}.character-random{position:absolute;right:4px;bottom:4px}.character-picker{padding:10px}.character-choices{grid-template-columns:repeat(3,1fr)}#game-screens[data-screen=character] .gs-tabs button,#game-screens[data-screen=garage] .gs-tabs button{flex-basis:69px}.garage-stage{min-height:190px}}

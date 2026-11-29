@@ -29,4 +29,9 @@ export function animateCarWheels(wheels, controller, steer) {
   }
   for (const key of ['flSteering', 'frSteering'])
     if (wheels[key]) wheels[key].rotation.y=steer;
+  // Extra truck and trailer tyres spin about their own centres. The trailer
+  // is visually attached, so it follows the driven rear-axle distance.
+  const rearRotation = controller.wheelRotation(2) ?? 0;
+  for (const extra of wheels.extra || [])
+    extra.node.rotation.x = -rearRotation * extra.referenceRadius / extra.radius;
 }

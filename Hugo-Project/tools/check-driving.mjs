@@ -62,3 +62,19 @@ for(const fps of [15,30,60,120,144]) {
     `${fps} fps or large map coordinates change travel: ${far.distance} vs ${originRun.distance}`);
 }
 console.log('check-driving PASS local coordinates and 15–144 fps consistency');
+
+// Releasing the accelerator should coast, while the brake should slow it.
+const coastPhysics=await AtlasPhysics.create({heightAt:()=>0,tileSize:100,grid:32});
+coastPhysics.syncTiles(0,0);coastPhysics.flush();
+const coastRig=createVehicleRig({R:coastPhysics.R,world:coastPhysics.world,y:.95});
+const coastTick=(t,b)=>{coastRig.input(t,0,b);coastPhysics.step(1/120,dt=>coastRig.step(dt));};
+for(let i=0;i<240;i++) coastTick(0,1);
+for(let i=0;i<360;i++) coastTick(1,0);
+const beforeCoast=coastRig.speed(), startCoast=coastRig.position();
+for(let i=0;i<120;i++) coastTick(0,0);
+const afterCoast=coastRig.speed(), distanceCoast=coastRig.position().z-startCoast.z;
+assert.ok(beforeCoast>3 && afterCoast>beforeCoast*.45 && distanceCoast>2,`release should coast: ${beforeCoast}, ${afterCoast}, ${distanceCoast}`);
+for(let i=0;i<240;i++) coastTick(0,1);
+assert.ok(coastRig.speed()<1,'brake should stop the vehicle');
+coastPhysics.world.free();
+console.log('check-driving PASS coasting and braking');

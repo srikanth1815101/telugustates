@@ -464,8 +464,35 @@ The inventory screen now renders the actual item/count pairs.
 These are **reference-inspired, not exact replicas**. The reference images are
 concept art, not available 3D scene or modular character assets: the playable
 world remains stylized, there is no reference-matching customizable character,
-and the garage does not implement the additional vehicles, upgrades, or
-condition systems shown in the picture. The full-body lobby figure is a still
+and the garage does not implement the upgrades or condition systems shown in
+the picture. The later vehicle-catalogue follow-up adds the supplied vehicles. The full-body lobby figure is a still
 preview, not a live 3D avatar. Physical Android/Brave performance and visual
 fidelity have not been validated, and a branch push is not proof of a website
 or APK release.
+
+## Vehicle catalogue, coasting and rendering follow-up
+
+Twelve grouped cars, trucks and tractors from the supplied FBX are incorporated
+in one lazy-loaded, meshopt-compressed game module. The garage shows rendered
+previews and saves a device-local selection. A selected resident's vehicle is
+replaced near their home; all variants use their own wheel positions and radii.
+The named window surfaces use a translucent glossy material; brake and turn
+lenses respond to driving input. Extra truck and trailer wheels rotate about
+separate pivots. Attached implements and trailers remain rigid, not articulated,
+and only four raycast wheels physically support each vehicle.
+
+Releasing throttle no longer engages the parked hold or an implicit wheel
+brake. Low rock tops stream into the vehicle physics world; taller rocks and
+houses use the swept footprint collision gate. The driving camera targets the
+whole vehicle and no longer advances the walking motor while seated. Mobile
+rendering has a higher pixel floor and antialiasing. These improve the reported
+issues but have not been measured on a physical Android phone, and the higher
+render resolution may affect frame rate on weak devices. Device-local resident
+selection remains an interim feature, not authenticated ownership.
+
+`npm run test:vehicles` selects and touch-drives every supplied variant in
+Chromium, checks window material and wheel contacts, and checks extra-wheel
+rotation; `check-vehicle-rocks` exercises a real Rapier wheel over a low rock.
+The car browser test samples character visibility, canvas resolution, parked
+camera motion, and the brake/turn lights. These are not a substitute for an
+installed-APK, real-handset, long-distance road and obstacle playtest.

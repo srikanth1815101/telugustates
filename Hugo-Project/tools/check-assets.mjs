@@ -107,20 +107,27 @@ for (const [name, spec] of Object.entries(MODELS)) {
   console.log(`  ${name.padEnd(18)} ${String(n).padStart(4)} tris  ${String(bytes.length).padStart(6)} B`);
 }
 
-// The licensed Drive car is incorporated into the JavaScript bundle rather than
-// published as a standalone model. Validate the embedded glTF and its license.
-const carSource = await readFile(join(staticRoot, "js/game-models.js"), "utf8");
-const encodedCar = carSource.match(/const embeddedDriveCar = "([A-Za-z0-9+/=]+)";/)?.[1];
-if (!encodedCar) fail("embedded Drive car missing");
+// Licensed source models are incorporated into the game module, not
+// published as downloadable GLBs. Validate all catalogue entries and glass.
+const carSource = await readFile(join(staticRoot, "js/drive-vehicle-data.js"), "utf8");
+const embeddedText = carSource.match(/export const embeddedDriveVehicles = (\{[^\n]+\});/)?.[1];
+const {VEHICLES} = await import('../static/js/vehicle-catalog.js');
+if (!embeddedText) fail("embedded Drive vehicles missing");
 else {
-  const bytes = Buffer.from(encodedCar, "base64");
-  const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString("utf8"));
-  for (const name of ["DriveCar", "DriveCar_FrontLeftWheel", "DriveCar_FrontRightWheel", "DriveCar_BackLeftWheel", "DriveCar_BackRightWheel"])
-    if (!json.nodes?.some(n => n.name === name)) fail(`embedded car missing ${name}`);
-  if (!json.materials?.every(m => m.alphaMode !== "MASK" && (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 1))
-    fail("embedded car contains invisible alpha-masked materials");
-  if (licMap.get("js/game-models.js")?.sha256 !== sha256(Buffer.from(carSource)))
-    fail("embedded car license hash missing or stale");
+  const models=JSON.parse(embeddedText);
+  if (Object.keys(models).length !== VEHICLES.length) fail("vehicle catalogue and embedded data disagree");
+  for (const {id} of VEHICLES) {
+    if (!models[id]) { fail(`embedded vehicle missing ${id}`); continue; }
+    const bytes=Buffer.from(models[id],"base64");
+    const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString("utf8"));
+    for (const name of ["DriveCar", "DriveCar_Glass", "DriveCar_FrontLeftWheel", "DriveCar_FrontRightWheel", "DriveCar_BackLeftWheel", "DriveCar_BackRightWheel"])
+      if (!json.nodes?.some(n=>n.name===name)) fail(`${id}: missing ${name}`);
+    const glass=json.materials?.find(m=>m.name==='window glass');
+    if (glass?.alphaMode !== "BLEND" || !(glass.pbrMetallicRoughness?.baseColorFactor?.[3] > 0 && glass.pbrMetallicRoughness.baseColorFactor[3] < 1)) fail(`${id}: glass is not translucent`);
+    const rel=`art/vehicle-previews/${id}.png`, preview=await readFile(join(staticRoot,rel));
+    if (licMap.get(rel)?.sha256 !== sha256(preview)) fail(`${rel}: license hash missing or stale`);
+  }
+  if (licMap.get("js/drive-vehicle-data.js")?.sha256 !== sha256(Buffer.from(carSource))) fail("embedded vehicle license hash missing or stale");
 }
 
 // The realistic CC0 body has KTX2 textures and a separate, retargeted clip

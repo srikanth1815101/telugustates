@@ -77,7 +77,7 @@ export function fieldRatio(w, h, dpr, tier, orbit, pixels) {
       tier === 2
         ? 1.35
         : tier === 1
-          ? Math.min(1.12, Math.sqrt(360000 / area))
+          ? Math.min(1.25, Math.sqrt(600000 / area))
           : orbit
             ? Math.min(1, 750 / Math.max(1, w))
             : Math.min(0.95, Math.sqrt(pixels / area));

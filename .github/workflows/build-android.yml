@@ -95,6 +95,13 @@ jobs:
           run_check node Hugo-Project/tools/check-water.mjs
           run_check node Hugo-Project/tools/check-littoral.mjs
           run_check node Hugo-Project/tools/check-scene-contact.mjs
+          run_check node Hugo-Project/tools/check-driving.mjs
+          run_check node Hugo-Project/tools/check-vehicle-terrain.mjs
+          run_check node Hugo-Project/tools/check-vehicle-contacts.mjs
+          run_check node Hugo-Project/tools/check-vehicle-rocks.mjs
+          run_check node Hugo-Project/tools/check-car-wheels.mjs
+          run_check node Hugo-Project/tools/check-assets.mjs
+          run_check node Hugo-Project/tools/check-budget.mjs
 
       - name: Plan version and detect engine vs. content changes
         id: plan

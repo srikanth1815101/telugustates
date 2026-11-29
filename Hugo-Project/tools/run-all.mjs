@@ -32,6 +32,7 @@ const checks = [
   ["check-driving", false],
   ["check-vehicle-terrain", false],
   ["check-vehicle-contacts", false],
+  ["check-vehicle-rocks", false],
   ["check-car-wheels", false],
   ["check-avatar-direction", false],
   ["check-vehicle-fuel", false],

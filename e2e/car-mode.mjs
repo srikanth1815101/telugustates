@@ -33,7 +33,7 @@ try {
  await page.setUserAgent('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36');
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const record=JSON.parse(await readFile(join(root,'catalog.json'),'utf8')).houses.find(x=>x.court?.gate);
- await page.evaluateOnNewDocument(id=>{localStorage.setItem('atlas-tutorial-seen','1');localStorage.removeItem('atlas-resident-id-v1');localStorage.setItem('atlas-vehicle-fuel-v1:'+id,'0')},record.u);
+ await page.evaluateOnNewDocument(id=>{localStorage.setItem('atlas-tutorial-seen','1');localStorage.removeItem('atlas-resident-id-v1');localStorage.removeItem('atlas-selected-vehicle-v1');localStorage.setItem('atlas-vehicle-fuel-v1:'+id,'0')},record.u);
  await page.goto(`${base}/#/at/${record.lat},${record.lon}`,{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForFunction(()=>window.atlasWalk?.snapshot?.()?.ready && window.atlasLife?._place && window.__gameUI,{timeout:180000});
  await page.evaluate(()=>window.__gameUI.dismissTitle());
@@ -45,13 +45,23 @@ try {
  await page.waitForFunction(()=>window.atlasLife.hasResident && !!window.atlasLife._vehicle,{timeout:120000});
  const info=await page.evaluate(()=>{const L=window.atlasLife,v=L._vehicle,p=v.rig.position();return {kind:v.kind,owner:v.owner,position:L._unscene(p.x,p.z),nodes:[...['DriveCar','DriveCar_FrontLeftWheel','DriveCar_FrontRightWheel','DriveCar_BackLeftWheel','DriveCar_BackRightWheel'].map(n=>!!v.mesh.getObjectByName(n))]}});
  assert.equal(info.kind,'car');assert.equal(info.owner,record.u);assert.ok(info.nodes.every(Boolean),JSON.stringify(info));
- assert.ok(await page.evaluate(()=>{const mats=[];window.atlasLife._vehicle.mesh.traverse(o=>{if(o.isMesh) mats.push(o.material)});return mats.length>0 && mats.every(m=>m.opacity===1 && !m.transparent && m.alphaTest===0)}),'car materials must not be invisible');
+ assert.ok(await page.evaluate(()=>{const glass=window.atlasLife._vehicle.mesh.getObjectByName('DriveCar_Glass');return glass?.material.transparent && glass.material.opacity > 0.2 && glass.material.opacity < 0.8 && glass.material.roughness < 0.3 && !!window.atlasLife._vehicle.mesh.getObjectByName('DriveCar').material.map;}),'vehicle windows must use translucent glossy glass');
  assert.ok(Math.hypot(info.position[0]-record.court.gate[0],info.position[1]-record.court.gate[1])*63.615<29,`car not at house: ${JSON.stringify(info)}`);
  assert.equal(await page.evaluate(()=>window.atlasLife.enterVehicle()),false,'cannot enter car from far away');
  const vp=await page.evaluate(()=>{const L=window.atlasLife,p=L._vehicle.rig.position();return L._unscene(p.x+2,p.z)});
  await place(vp);
  await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.key==='game.drive' && !document.querySelector('#farm-act').hidden,{timeout:30000});
  await new Promise(r=>setTimeout(r,2500));
+ // Character remains present across rendered frames, and the mobile canvas is
+ // no longer reduced to a tiny fraction of the CSS viewport.
+ await page.waitForFunction(()=>window.__avatarSkins?.active && window.__avatarSkins.visible,{timeout:60000});
+ const clarity=await page.evaluate(async()=>{
+   const seen=[];for(let i=0;i<15;i++){await new Promise(requestAnimationFrame);seen.push(window.__avatarSkins.visible);}
+   const c=document.querySelector('.flight-deck canvas'),size=window.atlasWalk.snapshot().canvasSize;
+   return {seen,size,cssWidth:c.clientWidth,antialias:c.getContext('webgl2').getContextAttributes().antialias};
+ });
+ assert.ok(clarity.seen.every(Boolean),`character flickered: ${JSON.stringify(clarity)}`);
+ assert.ok(clarity.size[0]>=clarity.cssWidth*.9 && clarity.antialias,`mobile render too pixelated: ${JSON.stringify(clarity)}`);
  // Compare vehicle heightfield to the same surface used by the game at
  // offsets away from the chassis, and verify wheel steering has its own pivot.
  const terrainProbe=await page.evaluate(()=>{
@@ -88,6 +98,9 @@ try {
  await page.click('#farm-act');await page.waitForFunction(()=>window.atlasLife._drive,{timeout:30000});
  assert.equal(await page.evaluate(()=>window.__avatarSkins.visible),false,'avatar must be hidden while driving');
  await new Promise(r=>setTimeout(r,2500));
+ const cameraSamples=await page.evaluate(async()=>{const samples=[];for(let i=0;i<20;i++){await new Promise(requestAnimationFrame);const L=window.atlasLife,p=L._vehicle.rig.position(),c=window.atlasWalk.snapshot().camera;samples.push({x:c[0]-p.x,y:c[1]-p.y,z:c[2]-p.z,skin:window.__avatarSkins.visible});}return samples;});
+ const yrange=Math.max(...cameraSamples.map(s=>s.y))-Math.min(...cameraSamples.map(s=>s.y));
+ assert.ok(yrange<.35 && cameraSamples.every(s=>!s.skin),`seated camera or actor flicker: ${JSON.stringify(cameraSamples)}`);
  await page.screenshot({path:'docs/audit/22-drive-car-driving.png'});
  for (const [width,height] of [[412,915],[360,800],[800,360]]) for (const mirrored of [false,true]) {
    await page.evaluate(m=>document.querySelector('#world').classList.toggle('left-handed',m),mirrored);
@@ -137,6 +150,7 @@ try {
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:1},{...left,id:2}]});
  await page.waitForFunction(b=>{const p=window.atlasLife._vehicle.rig.position();return (p.x-b.x)*b.fx+(p.z-b.z)*b.fz>.1 && (p.x-b.x)*b.fz-(p.z-b.z)*b.fx>.12;},{timeout:30000},before);
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.steer),-1);
+ await page.waitForFunction(()=>window.atlasLife._vehicle.mesh.userData.lamps.turn[1].emissiveIntensity>2,{timeout:10000});
  assert.ok(await page.evaluate(n=>window.atlasLife.vehicleFuel<n,fuelBefore),'fuel did not decrease');
  // Switch to right steering while maintaining throttle. Measure lateral travel
  // relative to the car's heading at the start of the right turn.
@@ -154,8 +168,10 @@ try {
  const brake=await pedal('[data-pedal=brake]');
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...brake,id:6}]});
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.brake),1,'brake did not engage');
+ await page.waitForFunction(()=>window.atlasLife._vehicle.mesh.userData.lamps.brake.every(m=>m.emissiveIntensity>2),{timeout:10000});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.brake),0,'brake did not release');
+ await page.waitForFunction(()=>window.atlasLife._vehicle.mesh.userData.lamps.brake.every(m=>m.emissiveIntensity<1),{timeout:10000});
  const fuelAtBrake=await page.evaluate(()=>window.atlasLife.vehicleFuel);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:7},{...brake,id:8}]});
  await new Promise(r=>setTimeout(r,800));

@@ -2217,12 +2217,12 @@
    "verified_on": "2026-11-28"
   },
   {
-   "file": "js/game-models.js",
-   "name": "Cars Pack car_a01_002 (incorporated)",
+   "file": "js/drive-vehicle-data.js",
+   "name": "Cars Pack 12 vehicle variants (incorporated)",
    "author": "ilkhom23",
    "source": "User-supplied Cars Pack 41 objects via Google Drive; https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly",
    "license": "CGTrader Royalty Free (no AI)",
-   "sha256": "2fcf5424c50ead94ca9be153883dab9bbfa5836045825bb0eb0b066fb54394c8",
+   "sha256": "c9edf7a90f3a6e64b895a9b6f55652cad48721ebb6e59e0615bf854b6e56eac7",
    "verified_on": "2026-11-28"
   },
   {
@@ -2376,6 +2376,114 @@
    "source": "Original project license",
    "license": "MIT",
    "sha256": "8d078b49fc02bd63c1beaf4ddc629a8b48e4ba6a435415408c8209e2a5c3aacf",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a01_002.png",
+   "name": "Rendered preview of incorporated car_a01_002",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "ce462d6533a93929975d9e2fb91eefd396ce68d6bce3661ea3da913b268a14a4",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a01_003.png",
+   "name": "Rendered preview of incorporated car_a01_003",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "9b3700307f929c80471bf53248422f96b60f9687be1af9feb9057c8416eabd75",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a02_002.png",
+   "name": "Rendered preview of incorporated car_a02_002",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "8f66a8ecb97eabcc910d9df980cd78c7ea58fe6f30e2bdc5bf089b32f41d85cb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a02_003.png",
+   "name": "Rendered preview of incorporated car_a02_003",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "c0f426c84ef934b3382b1a56d478ddbdfb35aa88827c1d4b438c5e6a42a43acb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a03_001.png",
+   "name": "Rendered preview of incorporated car_a03_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "c3e68f4b31606b8849680fb5af40275e2e96d4c5986307c296f6747328704f9e",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/tractor_a01_001.png",
+   "name": "Rendered preview of incorporated tractor_a01_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "5ec02e8cf5cb41829fbb4be1b6672db95f83cbac9619637bd93c70ec58a7e34a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/tractor_a02_001.png",
+   "name": "Rendered preview of incorporated tractor_a02_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "acbd0d96b1d8d5dad1e4507561aa36e701fa970920a5e4543fe6c48335b5bc3b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/tractor_a03_001.png",
+   "name": "Rendered preview of incorporated tractor_a03_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "a25fb43ed3f1ef035b849f46e6ea60948030a588b8dfbc0bdac90511529ba7ba",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a01_001.png",
+   "name": "Rendered preview of incorporated truck_a01_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "395d63da8689e5b8d2386071144b324d1084b41b897be0b4d746936748ed5f49",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a02_001.png",
+   "name": "Rendered preview of incorporated truck_a02_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "732051bf510875bf6da2eb7d1056540b66fc8044cd4f6cb49d3a93c02d5f3777",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a03_001.png",
+   "name": "Rendered preview of incorporated truck_a03_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "53ac75f9dcff9abe0d32d06c4913a25c761faf43b931433d974bd42e25dde483",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a04_001.png",
+   "name": "Rendered preview of incorporated truck_a04_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "55c86e519065f946f89acd5a592a40885a832e0e5c271609ecba45c76df81703",
    "verified_on": "2026-11-28"
   }
  ]

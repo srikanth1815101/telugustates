@@ -1,4 +1,6 @@
 import { vehicleCanTravel } from "./vehicle-contacts.js";
+import { syncVehicleRocks } from "./vehicle-rocks.js";
+import { VEHICLES, DEFAULT_VEHICLE } from "./vehicle-catalog.js";
 import { makeSteeringPivot, prepareWheelSuspension, animateCarWheels } from "./car-wheels.js";
 import { laneSoil } from "./lane-soil.js";
 import { hamletScene, marks, updateRouteLeaves } from "./hamlet-scene.js";
@@ -165,7 +167,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   try {
     gl = canvas.getContext("webgl2", {
       alpha: false,
-      antialias: !matchMedia("(pointer:coarse)").matches,
+      antialias: true,
       powerPreference: "high-performance",
       depth: true,
       preserveDrawingBuffer: false,
@@ -175,7 +177,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
-    antialias: !matchMedia("(pointer:coarse)").matches,
+    antialias: true,
     alpha: false,
   });
   let data;
@@ -249,6 +251,12 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   // This is a device-local selection, not proof of account ownership.
   let boundResident = null;
   let boundSerial = 0;
+  let vehicleSerial = 0;
+  let selectedVehicle = DEFAULT_VEHICLE;
+  try {
+    const saved = localStorage.getItem("atlas-selected-vehicle-v1");
+    if (VEHICLES.some(v => v.id === saved)) selectedVehicle = saved;
+  } catch {}
   let farmSlotId = "";
   let farmSaveQueue = Promise.resolve();
   let farmSaveElapsed = 0;
@@ -353,7 +361,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     lastHud = -1e8,
     richSpawn = [],
     latestRich = null,
-    pixelBudget = gov.cap === 0 ? 90000 : 205000,
+    pixelBudget = gov.cap === 0 ? 420000 : 600000,
     softWindow = [],
     lastSize = "",
     resizePending = false,
@@ -2586,12 +2594,18 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         // Rapier's controller must be updated at each fixed physics tick,
         // not just once per render frame (which varies widely on phones).
         const beforePos = rig.position(), beforeRot = rig.rotation();
+        const vehicle = lifeRef._vehicle;
+        vehicle.rockTimer = (vehicle.rockTimer || 0) - h;
+        if (vehicle.rockTimer <= 0) {
+          syncVehicleRocks(vehicle.phys, vehicle.rocks, [...(L.solids || []), ...(L.nearCover || [])], vehicle.physOrigin, lifeRef._scene, beforePos);
+          vehicle.rockTimer = 0.5;
+        }
         lifeRef._vehicle.phys.step(h, (step) => rig.step(step));
         const afterPos = rig.position(), afterRot = rig.rotation();
         if (lifeRef._drive && !vehicleCanTravel(
           {x:beforePos.x, z:beforePos.z, q:beforeRot},
           {x:afterPos.x, z:afterPos.z, q:afterRot},
-          S.atlas, [...(L.solids || []), ...(L.nearCover || [])], L.camHomes || [])) {
+          S.atlas, [...(L.solids || []), ...(L.nearCover || [])], L.camHomes || [], lifeRef._vehicle.shape)) {
           const current = rig.chassis.translation();
           rig.chassis.setTranslation({x:beforePos.x-lifeRef._vehicle.physOrigin.x, y:current.y, z:beforePos.z-lifeRef._vehicle.physOrigin.z}, true);
           rig.chassis.setRotation(beforeRot, true);
@@ -2612,6 +2626,14 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           const vm = lifeRef._vehicle.mesh;
           vm.position.set(vp.x, vp.y, vp.z);
           vm.quaternion.set(vr.x, vr.y, vr.z, vr.w);
+          const lamps = vm.userData.lamps;
+          if (lamps) {
+            const brakeOn = !!(lifeRef._drive && pedals?.brake);
+            const blink = lifeRef._drive && Math.abs(driveR) > 0.2 && Math.floor(elapsed * 2) % 2 === 0;
+            lamps.brake.forEach(light => light.emissiveIntensity = brakeOn ? 2.5 : 0.12);
+            lamps.turn[0].emissiveIntensity = blink && driveR > 0 ? 2.5 : 0.05;
+            lamps.turn[1].emissiveIntensity = blink && driveR < 0 ? 2.5 : 0.05;
+          }
           const wh = vm.userData && vm.userData.wheels;
           if (wh && wh.fl) {
             const st = rig.steerAngle ? rig.steerAngle() : 0;
@@ -2683,14 +2705,13 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         // side (audit phone-01 / shot 05). While parked and unsettled,
         // stand it back upright a few times, then leave physics alone.
         {
-          // Park/seat hold: whenever nobody is steering, freeze the
-          // chassis — wheel brakes alone still creep down slopes (the
-          // audit hillside roll). Any stick input releases the hold.
+          // Park hold: freeze an unoccupied chassis to prevent slope creep.
+          // Never apply it to a seated driver, who must be able to coast.
           const v = lifeRef._vehicle;
           v.rightT = (v.rightT || 0) + h;
           const lv0 = v.rig.chassis.linvel();
           const held = Math.hypot(lv0.x, lv0.y, lv0.z) < 0.6;
-          if (stickF === 0 && stickR === 0 && v.rightT > 0.7) {
+          if (!lifeRef._drive && stickF === 0 && stickR === 0 && v.rightT > 0.7) {
             const prb = v.rig.chassis;
             // Keep the vertical suspension motion: cancelling it every frame
             // can arrest the car above its settled ride height.
@@ -2999,7 +3020,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     // Fixed 1/120 s slices: the render rate can never stretch a motor tick,
     // and the summed travel is what the pose/audio consume (Phase 1).
     let m = 0;
-    simClock.advance(h, (sdt) => {
+    if (!lifeRef._drive) simClock.advance(h, (sdt) => {
       m += motor.advance(
         sdt,
         r * Math.cos(yaw) - f * Math.sin(yaw),
@@ -3236,14 +3257,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     const eye = motor.swim
       ? Math.max(hit.line + 0.25, motor.root + walker.H + 0.46)
       : motor.root + (prefs.walker === "man" ? 1.62 : 1.58);
+    // Center the follow view on the whole vehicle, not only the cab. Long
+    // attached trailers otherwise fill (and clip through) the phone viewport.
+    let cameraX = x, cameraY = y;
+    if (lifeRef._drive && lifeRef._vehicle) {
+      const v = lifeRef._vehicle, q = v.rig.rotation(), offset = v.cameraTargetOffset;
+      cameraX += (2 * (q.x*q.z + q.w*q.y)) * offset / U;
+      cameraY -= (1 - 2 * (q.x*q.x + q.y*q.y)) * offset / U;
+    }
     camProof = followCamera(cam, camState, {
       s: S,
-      x,
-      y,
+      x: cameraX,
+      y: cameraY,
       root: motor.root,
       yaw,
       pitch,
-      distance: lifeRef._drive ? Math.max(follow, 6.6) : follow,
+      distance: lifeRef._drive ? Math.max(follow, lifeRef._vehicle?.cameraDistance || 6.6) : follow,
+      driving: !!lifeRef._drive,
       swim: motor.swim,
       eye,
       first: !third || !!roomOwner,
@@ -3683,6 +3713,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         q("#orbit-distance").value = Math.log(rz);
     }
     if (mode !== "ground") {
+      avatarSkins.hide();
       floorShade.visible = false;
       mats.uniforms.actor.value.w = 0;
     }
@@ -3692,7 +3723,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
             ? 15000
             : 42000
           : clamp(P.r * 3 + 45000, 45000, 4800000),
-      near = mode === "ground" ? 0.14 : clamp(P.r / 800, 0.075, 200);
+      near = mode === "ground" ? (roomOwner ? 0.14 : 0.5) : clamp(P.r / 800, 0.075, 200);
     const fov = roomOwner
       ? cam.aspect < 0.8
         ? 81
@@ -4076,8 +4107,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         softWindow.push(dt);
         if (softWindow.length >= 18) {
           const avg = softWindow.reduce((a, b) => a + b) / softWindow.length;
-          if (avg > 1 / 31 && pixelBudget > 64000) {
-            pixelBudget = Math.max(64000, Math.round(pixelBudget * 0.82));
+          if (avg > 1 / 31 && pixelBudget > 360000) {
+            pixelBudget = Math.max(360000, Math.round(pixelBudget * 0.82));
             requestResize();
           }
           softWindow = [];
@@ -5142,17 +5173,33 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     },
     /** Remove the current local car, for example when the selected resident changes. */
     clearVehicle() {
+      vehicleSerial++;
       const v = this._vehicle;
       this._vehicle = null;
       if (!v) return;
       this._scene3d?.remove(v.mesh);
+      v.mesh?.traverse(o => { if (o.userData.vehicleLens) { o.geometry.dispose(); o.material.dispose(); } });
       v.rig.dispose();
       v.phys.world.free();
     },
-    /** Create the one car at the selected resident's house, not at the player. */
+    get selectedVehicle() { return selectedVehicle; },
+    async selectVehicle(id) {
+      if (!VEHICLES.some(v => v.id === id) || this._drive) return false;
+      if (id === selectedVehicle) return true;
+      selectedVehicle = id;
+      try { localStorage.setItem("atlas-selected-vehicle-v1", id); } catch {}
+      this.clearVehicle();
+      // A previous asynchronous spawn must finish (and discard its stale
+      // result) before creating the newly selected vehicle.
+      if (this._carLoading) await this._carLoading;
+      if (selectedVehicle !== id) return false;
+      if (boundResident) await this.spawnVehicle();
+      return true;
+    },
+    /** Create the selected vehicle near the selected resident's home. */
     async spawnVehicle() {
       const s = await this.ready();
-      const resident = boundResident, serial = boundSerial;
+      const resident = boundResident, serial = boundSerial, selectionSerial = vehicleSerial, vehicleId = selectedVehicle;
       if (!resident?.court?.gate || !s._scene || !s._scene3d) return null;
       if (this._vehicle) return this._vehicle;
       const at = s._motor?.();
@@ -5163,8 +5210,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const [phys, veh, models] = await Promise.all([
         import("./physics.js"), import("./vehicles.js"), import("./game-models.js"),
       ]);
-      const tpl = await models.loadDefaultCar();
-      if (serial !== boundSerial || resident !== boundResident || dead) return null;
+      const tpl = await models.loadDriveVehicle(vehicleId);
+      if (serial !== boundSerial || selectionSerial !== vehicleSerial || resident !== boundResident || dead) return null;
       // Pick a clear spot in front of the home, including clearance for the
       // car body and the follow camera. Commons can contain a cart or well.
       const solids = L?.solids || [], homes = L?.camHomes || [];
@@ -5189,30 +5236,77 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         tileSize: 64, grid: 64,
         heightAt: (x,z) => s._sceneHeight(x + origin.x, z + origin.z),
       });
-      if (serial !== boundSerial || resident !== boundResident || dead || this._vehicle) {
+      if (serial !== boundSerial || selectionSerial !== vehicleSerial || resident !== boundResident || dead || this._vehicle) {
         p.world.free();
         return this._vehicle ?? null;
       }
       p.syncTiles(0,0); p.flush();
-      const rig = veh.createVehicleRig({ R:p.R, world:p.world, x:scenePos[0], z:scenePos[2], origin,
-        y:s._sceneHeight(scenePos[0],scenePos[2]) + .95, yaw:Math.atan2(fx,-fy) });
       const mesh = new this._T.Group(), model = tpl.clone(true);
-      // The Drive car is ground based, 3.8 m long and points along +Z.
-      // Align its tyres to the raycast chassis's level-ground ride height.
-      model.position.y = -.7694;
       mesh.add(model);
-      mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
-      mesh.userData.wheels = {
+      const wheels = {
         fl: mesh.getObjectByName("DriveCar_FrontLeftWheel"),
         fr: mesh.getObjectByName("DriveCar_FrontRightWheel"),
         rl: mesh.getObjectByName("DriveCar_BackLeftWheel"),
         rr: mesh.getObjectByName("DriveCar_BackRightWheel"),
       };
+      const nodes = [wheels.fl, wheels.fr, wheels.rl, wheels.rr];
+      if (nodes.some(n => !n)) { p.world.free(); throw new Error("Vehicle has no wheel pivots"); }
+      model.updateMatrixWorld(true);
+      const fullBounds = new this._T.Box3().setFromObject(model);
+      const rideHeight = Math.max(...nodes.map(n => n.position.y)) + .4464;
+      const wheelConfig = nodes.map(n => {
+        const size = new this._T.Box3().setFromObject(n).getSize(new this._T.Vector3());
+        return {x:n.position.x, z:n.position.z, y:n.position.y-rideHeight+.3464, radius:Math.max(.1,size.y/2)};
+      });
+      const wheelbase = Math.abs((wheelConfig[0].z+wheelConfig[1].z-wheelConfig[2].z-wheelConfig[3].z)/2);
+      const halfWidth = Math.max(.45, Math.max(...wheelConfig.map(w=>Math.abs(w.x)))+.15);
+      const rig = veh.createVehicleRig({ R:p.R, world:p.world, x:scenePos[0], z:scenePos[2], origin,
+        y:s._sceneHeight(scenePos[0],scenePos[2]) + rideHeight + .15, yaw:Math.atan2(fx,-fy),
+        wheels:wheelConfig, halfWidth, halfLength:Math.max(.7,wheelbase*.55) });
+      model.position.y = -rideHeight;
+      // Rear lenses on each vehicle's actual back/width, so lights follow
+      // the selected model instead of assuming all vehicles are one car.
+      const lamps = { brake: [], turn: [] };
+      const centerX=(fullBounds.min.x+fullBounds.max.x)/2;
+      const span=Math.max(.28,(fullBounds.max.x-fullBounds.min.x)*.34);
+      const lightY=Math.max(.25,Math.min(.85,(fullBounds.max.y-fullBounds.min.y)*.47));
+      for (const side of [-1, 1]) {
+        for (const [kind, dx, color] of [["brake", 0, 0xd41313], ["turn", -side*.13, 0xff9a16]]) {
+          const material = new this._T.MeshStandardMaterial({color, emissive:color, emissiveIntensity:0.1, roughness:0.3});
+          const lens = new this._T.Mesh(new this._T.BoxGeometry(kind === "brake" ? 0.22 : 0.09, 0.1, 0.035), material);
+          lens.position.set(centerX + side*span + dx, lightY, fullBounds.min.z - .02);
+          lens.userData.vehicleLens = true;
+          model.add(lens);
+          lamps[kind].push(material);
+          if (kind === "turn") {
+            const frontLens = new this._T.Mesh(new this._T.BoxGeometry(.09, .1, .035), material);
+            frontLens.position.set(centerX + side*span + dx, lightY, fullBounds.max.z + .02);
+            frontLens.userData.vehicleLens = true;
+            model.add(frontLens);
+          }
+        }
+      }
+      mesh.userData.lamps = lamps;
+      mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      wheels.extra = [];
+      model.traverse(node => {
+        if (node.name.startsWith("DriveCar_ExtraWheel_")) {
+          const size = new this._T.Box3().setFromObject(node).getSize(new this._T.Vector3());
+          wheels.extra.push({node, radius:Math.max(.1,size.y/2), referenceRadius:wheelConfig[2].radius});
+        }
+      });
+      mesh.userData.wheels = wheels;
       mesh.userData.wheels.flSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fl);
       mesh.userData.wheels.frSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fr);
       prepareWheelSuspension(mesh.userData.wheels);
       this._scene3d.add(mesh);
-      this._vehicle = { rig, phys:p, physOrigin:origin, mesh, kind:"car", owner:resident.u };
+      const radius = Math.max(.8, (fullBounds.max.x-fullBounds.min.x)/2);
+      const first = fullBounds.min.z + radius, last = fullBounds.max.z - radius;
+      const count = Math.max(1, Math.ceil(Math.max(0,last-first)/1.1));
+      const shape = { radius, offsets: Array.from({length:count+1},(_,i)=>first+(last-first)*i/count) };
+      const category = VEHICLES.find(v=>v.id===vehicleId)?.category || "car";
+      this._vehicle = { rig, phys:p, physOrigin:origin, mesh, kind:category, id:vehicleId, owner:resident.u,
+        shape, wheelConfig, width:fullBounds.max.x-fullBounds.min.x, cameraTargetOffset:(fullBounds.min.z+fullBounds.max.z)/2, cameraDistance:Math.max(6.6,(fullBounds.max.z-fullBounds.min.z)*1.25), rocks:new Map() };
       return this._vehicle;
     },
     /**
@@ -5249,8 +5343,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         const vr = v.rig.rotation();
         // Chassis-local left (+x) → world offset,1.35 m clear of the body.
         const yaw = Math.atan2(2 * (vr.w * vr.y), 1 - 2 * vr.y * vr.y);
-        const sx = vp.x + Math.cos(yaw) * 1.35;
-        const sz = vp.z - Math.sin(yaw) * 1.35;
+        const exitSide = Math.max(1.35, v.width / 2 + .65);
+        const sx = vp.x + Math.cos(yaw) * exitSide;
+        const sz = vp.z - Math.sin(yaw) * exitSide;
         const [mx, my] = this._unscene
           ? this._unscene(sx, sz)
           : [0, 0];

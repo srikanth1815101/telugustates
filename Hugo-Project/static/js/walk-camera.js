@@ -28,6 +28,7 @@ export function followCamera(
     fences,
     cameraVehicle = null,
     boost = false,
+    driving = false,
   },
 ) {
   prev.p =
@@ -42,10 +43,10 @@ export function followCamera(
   distance = prev.d;
   const base = s.worldXYZ(x, y, root),
     aspect = cam.aspect,
-    span = clamp(distance, 2.35, 12),
+    span = clamp(distance, 2.35, driving ? 18 : 12),
     p = clamp(pitch, -1.48, 0.94),
     lift = Math.max(0, p / 0.57),
-    tilt = clamp(0.24 - p, -0.68, 1.56),
+    tilt = clamp((driving ? 0.42 : 0.24) - p, -0.68, 1.56),
     D = span,
     shoulder = portrait ? 0 : aspect > 1 ? 0.32 : 0.17,
     aim = swim ? 1.03 : 0.94,
