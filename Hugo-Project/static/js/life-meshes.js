@@ -7,7 +7,7 @@
 // @ts-check
 
 import { modelTemplate } from "./game-models.js";
-import { CROP_MODEL } from "../../tools/model-spec.mjs";
+import { CROP_MODEL } from "./model-spec.mjs";
 
 const STRUCT = {
   // fallback primitive: [w, h, d, color, kind] — base on the ground.

@@ -54,9 +54,12 @@ def verify(apk, web):
                 parser.feed(b.decode())
                 [check(n, x) for x in parser.refs]
             elif n.endswith((".js", ".mjs")):
+                # Type-only JSDoc imports in bundled vendor files are comments,
+                # not runtime dependencies and may point at source-only files.
+                js = re.sub(r"/\*\*.*?\*/", "", b.decode(), flags=re.S)
                 for x in re.findall(
                     r"""(?:from\s*|import\s*\(|new URL\(\s*)["'](\.\.?/[^"']+)["']""",
-                    b.decode(),
+                    js,
                 ):
                     check(n, x)
             elif n.endswith(".css"):
