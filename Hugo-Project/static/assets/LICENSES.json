@@ -2485,6 +2485,24 @@
    "license": "CGTrader Royalty Free (no AI)",
    "sha256": "55c86e519065f946f89acd5a592a40885a832e0e5c271609ecba45c76df81703",
    "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/loading-scene.jpg",
+   "name": "Village loading backdrop",
+   "author": "AI-generated edit for Telugu States",
+   "source": "AI-assisted edit of a user-supplied reference image; underlying reference rights not independently verified",
+   "license": "User-provided reference / project derivative",
+   "sha256": "53143b90df63404940900af0fe1ce7d8275799cc58b04bfb109df6131390abd9",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/lobby-reference-scene.jpg",
+   "name": "Village lobby backdrop",
+   "author": "AI-generated edit for Telugu States",
+   "source": "AI-assisted edit of a user-supplied reference image; underlying reference rights not independently verified",
+   "license": "User-provided reference / project derivative",
+   "sha256": "abeb89bba260eb001f312cd9cbb442e20ca525d4b39339c00f623b75c5cffa04",
+   "verified_on": "2026-11-28"
   }
  ]
 }

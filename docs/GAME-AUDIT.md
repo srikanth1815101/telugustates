@@ -476,7 +476,7 @@ Twelve grouped cars, trucks and tractors from the supplied FBX are incorporated
 in one lazy-loaded, meshopt-compressed game module. The garage shows rendered
 previews and saves a device-local selection. Guests and residents can use the
 free temporary test-drive button without selecting a home; the test vehicle
-despawns on exit. A selected resident's persistent vehicle is replaced near
+remains parked until another vehicle is selected or the world is left. A selected resident's persistent vehicle is replaced near
 their home; all variants use their own wheel positions and radii.
 The named window surfaces use a translucent glossy material; brake and turn
 lenses respond to driving input. Extra truck and trailer wheels rotate about
@@ -498,3 +498,25 @@ rotation; `check-vehicle-rocks` exercises a real Rapier wheel over a low rock.
 The car browser test samples character visibility, canvas resolution, parked
 camera motion, and the brake/turn lights. These are not a substitute for an
 installed-APK, real-handset, long-distance road and obstacle playtest.
+
+### Reference UI follow-up — in progress
+
+The opening screen uses an AI-assisted edit of the user-provided loading
+reference, with milestones for initial route, initial scene/assets and saved
+state. The lobby opens automatically after those milestones. Terrain and other
+content are still streamed as the player explores; this is not a byte-counted
+progress indicator or a guarantee that every future location is loaded.
+
+The initial route now prefers an active local walking bookmark, then the local
+resident home, then the guest spawn. A temporary test vehicle remains parked
+when the player exits; the expandable local chart shows its bearing and
+straight-line distance while it exists in the current world session. It is
+not a road route and the parked position does not survive a world restart.
+
+The new artwork is an AI-assisted derivative of reference images supplied by
+the user; underlying reference rights have not been independently verified.
+The lobby layout is reference-inspired, not a pixel-exact recreation. The game
+world is a different 3D scene; independent avatar clothing/hair/colors, vehicle
+upgrades and house customization are not yet implemented. Fishing and farming
+also do not yet match the supplied screen layouts. Physical Android graphics,
+performance, and installation were not checked in this follow-up.

@@ -52,7 +52,16 @@ try {
  await guestCDP.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:guestPedal.x+guestPedal.width/2,y:guestPedal.y+guestPedal.height/2,id:11}]});
  await page.waitForFunction(s=>{const p=window.atlasLife._vehicle.rig.position();return Math.hypot(p.x-s.x,p.z-s.z)>.2},{timeout:30000},guestStart);
  await guestCDP.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await guestCDP.detach();
- await page.click('#farm-act');await page.waitForFunction(()=>!window.atlasLife._drive && !window.atlasLife._vehicle,{timeout:30000});
+ await page.click('#farm-act');await page.waitForFunction(()=>!window.atlasLife._drive && !!window.atlasLife._vehicle,{timeout:30000});
+ await page.click('.pocket-map-button');
+ await page.waitForFunction(()=>document.querySelector('.pocket-vehicle')?.textContent.includes('Vehicle ·'),{timeout:30000});
+ assert.equal(await page.$eval('.pocket-map-button',e=>e.getAttribute('aria-expanded')),'true');
+ const parked=await page.evaluate(()=>{const L=window.atlasLife,p=L._vehicle.rig.position();return L._unscene(p.x,p.z)});
+ await page.evaluate(([x,y])=>{const L=window.atlasLife;L._place(x+20,y,L._ground(x+20,y))},parked);
+ await page.waitForFunction(()=>document.querySelector('.pocket-vehicle')?.textContent.includes('km'),{timeout:30000});
+ assert.match(await page.$eval('.pocket-vehicle',e=>e.textContent),/km W/,'map should give the bearing to a far parked car');
+ await page.click('.pocket-map-button');
+ await page.evaluate(()=>window.atlasLife.clearVehicle());
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));await page.click('[data-vehicle="car_a01_002"]');
  await page.waitForFunction(()=>window.atlasLife.selectedVehicle==='car_a01_002');await page.click('#gs-close');
  await page.evaluate(([x,y])=>{const L=window.atlasLife;L._place(x,y,L._ground(x,y))},record.court.gate);

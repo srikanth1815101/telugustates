@@ -7,7 +7,7 @@ export class PocketMap {
     this.ctx = canvas.getContext("2d");
     this.last = "";
   }
-  draw(L, x, y, yaw, r) {
+  draw(L, x, y, yaw, r, vehicle = null) {
     if (!this.ctx || !L || this.canvas.offsetWidth === 0) return;
     const span = r < 50 ? 3.1 : r < 500 ? 10 : 36,
       key = [
@@ -17,6 +17,8 @@ export class PocketMap {
         Math.round(x * 100),
         Math.round(y * 100),
         Math.round(yaw * 14),
+        vehicle ? Math.round(vehicle[0] * 10) : "none",
+        vehicle ? Math.round(vehicle[1] * 10) : "none",
         span,
       ].join("/");
     if (key === this.last) return;
@@ -85,6 +87,16 @@ export class PocketMap {
         c.stroke();
         c.restore();
       }
+    }
+    if (vehicle) {
+      const [px, py] = point(...vehicle), dx = px - 56, dy = py - 56;
+      const scale = Math.min(1, 46 / Math.max(1, Math.hypot(dx, dy)));
+      c.save();
+      c.translate(56 + dx * scale, 56 + dy * scale);
+      c.fillStyle = "#f8bd32"; c.strokeStyle = "#29190c"; c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = "#24180c"; c.font = "bold 7px sans-serif"; c.textAlign = "center"; c.fillText("V", 0, 2.5);
+      c.restore();
     }
     c.save();
     c.translate(56, 56);

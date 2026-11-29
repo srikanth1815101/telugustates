@@ -1013,6 +1013,14 @@ if (home) {
       else location.hash = hash;
     });
     window.addEventListener("hashchange", route);
+    // The lobby preload is not a navigation gesture. Restore a valid device
+    // bookmark first, otherwise start at the selected resident's home.
+    window.__atlasInitialRoute = async () => {
+      const saved = readPosition(a);
+      if (saved?.active) { cold = saved; return saved.route; }
+      const resident = await readStoredResidentId();
+      return resident ? "#/u/" + resident : "#/at/14.2184118,78.4068883";
+    };
     window.addEventListener("atlas:visit", (e) => {
       location.hash = "/u/" + e.detail;
     });

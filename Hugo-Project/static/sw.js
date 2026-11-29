@@ -1,11 +1,11 @@
 /* Offline-after-first-load shell. Documents, styles and the unhashed Vite
    entry use network-first so a deploy cannot mix old CSS with new markup;
    content-hashed assets remain stale-while-revalidate. */
-const CACHE = "atlas-v7";
+const CACHE = "atlas-v8";
 const SHELL = [
   "/", "/manifest.webmanifest", "/art/logo-128.png", "/art/icon-192.png",
   "/art/logo.png", "/atlas.css", "/living.css", "/lobby.css",
-  "/art/lobby-village.jpg",
+  "/art/lobby-village.jpg", "/art/loading-scene.jpg", "/art/lobby-reference-scene.jpg",
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE)

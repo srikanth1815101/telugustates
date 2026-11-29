@@ -114,8 +114,9 @@ try {
  }
  await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
- for(const sel of ['.joystick','.world-top','.world-hud','.walk-corner','#hud-day','#hud-rupees','#hotbar'])
+ for(const sel of ['.joystick','.world-top','.world-hud','#hud-day','#hud-rupees','#hotbar'])
    assert.equal(await page.$eval(sel,el=>getComputedStyle(el).display),'none',`${sel} clutters driving`);
+ assert.notEqual(await page.$eval('.walk-corner',el=>getComputedStyle(el).display),'none','map should remain visible while driving');
  assert.equal(await page.evaluate(()=>window.atlasLife.vehicleFuel),0,'empty resident tank not restored');
  // Empty tank prevents propulsion. The vehicle may roll slightly while settling.
  const cdp=await page.createCDPSession();

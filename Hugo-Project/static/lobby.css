@@ -29,3 +29,24 @@ body.lobby-active{overflow:hidden}
 .lobby-top-actions .lobby-wallet{border-radius:999px;color:#fff7cf}.lobby-wallet svg{color:#ffe16c}@media(max-width:600px) and (orientation:portrait){.lobby-top-actions .lobby-wallet{padding:0 6px;gap:3px}}
 
 .lobby-top{z-index:3}
+/* Reference-inspired village lobby: the interface remains live, not baked into the art. */
+.lobby-scene{background-image:url('/art/lobby-reference-scene.jpg')}
+.lobby-shade{background:linear-gradient(90deg,#16130a80,transparent 35%),linear-gradient(180deg,#10171475,transparent 21%)}
+.lobby-loading{background:linear-gradient(180deg,#11160d22,transparent 45%,#1a0d0555),url('/art/loading-scene.jpg') center/cover no-repeat}
+#initial-splash{background:linear-gradient(180deg,#11160d22,transparent 45%,#1a0d0555),url('/art/loading-scene.jpg') center/cover no-repeat}
+.loading-brand{top:11%;text-shadow:0 3px 2px #3b1c0c,0 6px 10px #000}.loading-brand h1,.initial-title h1{color:#fff0c7;text-shadow:0 3px #573016,0 5px 5px #120b05;font-family:Georgia,serif}.loading-brand em,.initial-title em{color:#ffdd7b}
+.loading-bottom{bottom:9%;width:min(760px,75vw);gap:10px}.loading-sign{padding:4px 50px;background:linear-gradient(#f5d49a,#d59652);border:3px ridge #8d5424;border-radius:8px;color:#24160b;font:bold clamp(24px,3vw,42px) Georgia,serif;box-shadow:0 4px 8px #0009;text-shadow:none}.loading-track{position:relative;height:40px;border:4px ridge #c39754;background:#211a15;border-radius:10px;box-shadow:0 4px 8px #000a}.loading-track i{width:0%;animation:none;background:linear-gradient(#fff76a,#ffbd00 55%,#f58e00);transition:width .35s ease}.loading-percent{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:bold 20px system-ui;color:#fff5ca;text-shadow:0 2px #24170b}.loading-message{margin:0;font-style:italic;font-weight:700}
+.initial-loading .loading-track i{width:8%;animation:none}.initial-loading .loading-track{height:30px}
+@media (orientation:landscape){
+ .lobby-brand{top:1.5%;left:2%;transform:none;display:flex;align-items:center;gap:6px;text-align:left}.lobby-brand img{width:clamp(40px,5vw,70px)}.lobby-brand h1{font:italic 900 clamp(19px,2.8vw,40px) Georgia,serif;letter-spacing:-.04em}.lobby-brand small{display:none}
+ .lobby-top{left:29%;right:1%;top:1.5%;align-items:center}.lobby-player{height:clamp(40px,6.5vh,62px)}
+ .lobby-character{left:30%;bottom:3%;width:20%;height:76%}
+ .lobby-play-area{left:1.5%;top:17%;bottom:auto;transform:none;width:22%;min-width:145px}.lobby-play{border-radius:9px;min-height:clamp(42px,9vh,76px);font:italic 900 clamp(20px,3vw,40px) Georgia,serif!important}
+ .lobby-nav{left:1.5%;top:29%;bottom:6%;width:21%;min-width:140px;transform:none;display:flex;flex-direction:column;gap:4px;justify-content:stretch}.lobby-nav button{flex:1;min-height:0;border-radius:5px;flex-direction:row;justify-content:flex-start;padding:4px 12px;gap:12px;font:900 clamp(11px,1.5vw,21px) Georgia,serif!important;text-align:left}.lobby-nav button svg{width:clamp(18px,3vw,34px)!important;height:clamp(18px,3vw,34px)!important}
+ .lobby-side{right:1.5%;top:22%;width:18%;gap:8px}.lobby-card{border-radius:5px;min-height:clamp(42px,10vh,85px)}.lobby-card strong{font-family:Georgia,serif}
+ .lobby-player,.lobby-top-actions button,.lobby-card,.lobby-nav button{background:linear-gradient(160deg,#183a3ceF,#0a2629f4);border-color:#a68b59;box-shadow:inset 0 1px 2px #f9dd8e66,0 3px 5px #1b100ab5}
+ .lobby-nav button:first-child{border-color:#a68b59;box-shadow:inset 0 1px 2px #f9dd8e66,0 3px 5px #1b100ab5}
+ .lobby-art-note{bottom:1px}.loading-brand{top:7%}.loading-brand img{width:clamp(65px,11vh,130px)}.loading-brand h1{font-size:clamp(32px,6vw,76px)}.loading-brand p{margin:3px}.loading-bottom{bottom:8%;gap:5px}.loading-sign{font-size:clamp(20px,4vh,40px)}.loading-track{height:clamp(24px,5vh,40px)}
+}
+@media(max-width:600px) and (orientation:portrait){.loading-bottom{width:85vw}.loading-sign{font-size:26px}.loading-track{height:32px}.lobby-character{left:2%;width:42%;height:43%;bottom:25%}}
+@media(orientation:landscape){.lobby-brand h1{font-size:clamp(17px,2.1vw,33px)}.lobby-top{left:30%}}

@@ -36,7 +36,7 @@ export function createLobby() {
     </div>
     <section class="lobby-loading" aria-label="Loading game" role="status">
       <div class="loading-brand"><img src="${url("art/logo-128.png")}" alt=""><h1>Telugu <em>States</em></h1><p data-copy="kicker">YOUR WORLD AWAITS</p></div>
-      <div class="loading-bottom"><strong class="loading-message">Loading your world…</strong><div class="loading-track"><i></i></div><button type="button" class="lobby-play loading-open" hidden>OPEN LOBBY ${icon("next")}</button><button type="button" class="loading-retry" hidden>Retry loading</button><button type="button" class="loading-atlas" hidden>Open community atlas</button></div>
+      <div class="loading-bottom"><strong class="loading-sign" data-copy="loading">LOADING</strong><div class="loading-track" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b class="loading-percent">0%</b></div><p class="loading-message">Preparing your world…</p><button type="button" class="loading-retry" hidden>Retry loading</button><button type="button" class="loading-atlas" hidden>Open community atlas</button></div>
     </section>`;
   const revision = typeof __GAME_REVISION__ === "undefined" ? "source" : __GAME_REVISION__;
   const build = document.createElement("small");
@@ -46,8 +46,8 @@ export function createLobby() {
   document.body.append(el);
   document.querySelector("#initial-splash")?.remove();
   const copy = {
-    en: {player:"YOUR ADVENTURE",world:"TELUGU STATES",community:"COMMUNITY",kicker:"YOUR WORLD AWAITS",home:"MY HOUSE",acre:"YOUR ACRE",district:"WORLD MAP",explore:"Explore the states",play:"PLAY",character:"CHARACTER",garage:"GARAGE",farm:"FARM",map:"MAP",inventory:"INVENTORY",quests:"QUESTS",questHint:"See your adventures",settings:"SETTINGS",artNote:"LOBBY ARTWORK · IN-GAME VISUALS DIFFER"},
-    te: {player:"మీ ప్రయాణం",world:"తెలుగు రాష్ట్రాలు",community:"కమ్యూనిటీ",kicker:"మీ ప్రపంచం సిద్ధంగా ఉంది",home:"నా ఇల్లు",acre:"నా ఎకరం",district:"ప్రపంచ పటం",explore:"రాష్ట్రాలను అన్వేషించండి",play:"ఆడండి",character:"పాత్ర",garage:"గ్యారేజ్",farm:"వ్యవసాయం",map:"పటం",inventory:"వస్తువులు",quests:"పనులు",questHint:"మీ ప్రయాణం చూడండి",settings:"అమరికలు",artNote:"లాబీ చిత్రం · గేమ్ దృశ్యాలు భిన్నంగా ఉంటాయి"},
+    en: {loading:"LOADING",player:"YOUR ADVENTURE",world:"TELUGU STATES",community:"COMMUNITY",kicker:"YOUR WORLD AWAITS",home:"MY HOUSE",acre:"YOUR ACRE",district:"WORLD MAP",explore:"Explore the states",play:"PLAY",character:"CHARACTER",garage:"GARAGE",farm:"FARM",map:"MAP",inventory:"INVENTORY",quests:"QUESTS",questHint:"See your adventures",settings:"SETTINGS",artNote:"LOBBY ARTWORK · IN-GAME VISUALS DIFFER"},
+    te: {loading:"లోడ్ అవుతోంది",player:"మీ ప్రయాణం",world:"తెలుగు రాష్ట్రాలు",community:"కమ్యూనిటీ",kicker:"మీ ప్రపంచం సిద్ధంగా ఉంది",home:"నా ఇల్లు",acre:"నా ఎకరం",district:"ప్రపంచ పటం",explore:"రాష్ట్రాలను అన్వేషించండి",play:"ఆడండి",character:"పాత్ర",garage:"గ్యారేజ్",farm:"వ్యవసాయం",map:"పటం",inventory:"వస్తువులు",quests:"పనులు",questHint:"మీ ప్రయాణం చూడండి",settings:"అమరికలు",artNote:"లాబీ చిత్రం · గేమ్ దృశ్యాలు భిన్నంగా ఉంటాయి"},
   };
   function translate() { const dict=copy[document.documentElement.lang === "te" ? "te" : "en"]; for (const n of el.querySelectorAll("[data-copy]")) { if(n.dataset.copy === "artNote") n.firstChild.textContent=dict.artNote; else n.textContent=dict[n.dataset.copy]; } }
   const back = document.createElement("button");
@@ -74,6 +74,13 @@ export function createLobby() {
   window.addEventListener("languagechange-atlas", translate);
   window.addEventListener("atlas:return-lobby", () => { el.classList.remove("booting"); show(); });
   let ready=false, busy=false, booted=false;
+  const progress = (value, message, telugu) => {
+    const track=loading.querySelector(".loading-track");
+    track.setAttribute("aria-valuenow", String(value));
+    track.querySelector("i").style.width=`${value}%`;
+    track.querySelector(".loading-percent").textContent=`${value}%`;
+    loading.querySelector(".loading-message").textContent=document.documentElement.lang === "te" ? telugu : message;
+  };
   window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/") && !busy) { back.hidden=true; hide(); } });
   const status=el.querySelector(".lobby-status"), loading=el.querySelector(".lobby-loading");
   async function launch(tab, boot=false) {
@@ -85,7 +92,7 @@ export function createLobby() {
       loading.querySelector(".loading-message").textContent=document.documentElement.lang === "te" ? "మీ ప్రపంచం సిద్ధమవుతోంది…" : "Loading your world…";
       loading.querySelector(".loading-retry").hidden=true;
       loading.querySelector(".loading-atlas").hidden=true;
-      loading.querySelector(".loading-open").hidden=true;
+      progress(25, "Preparing the world…", "ప్రపంచాన్ని సిద్ధం చేస్తున్నాం…");
       loading.classList.remove("loaded");
     } else {
       el.classList.add("loading");
@@ -93,29 +100,37 @@ export function createLobby() {
     }
     if (tab === "home") document.querySelector("#go-saved-home").click();
     else if (!booted || document.querySelector("#world")?.hidden) {
-      const target="#/at/14.2184118,78.4068883";
+      const target=await window.__atlasInitialRoute?.() || "#/at/14.2184118,78.4068883";
+      if (boot) progress(40, "Loading your starting location…", "మీ ప్రారంభ స్థలాన్ని లోడ్ చేస్తున్నాం…");
       if (location.hash === target) window.dispatchEvent(new Event("hashchange")); else location.hash=target;
     }
     const deadline=Date.now()+120000;
     while (Date.now()<deadline) {
       if (window.__atlasMapFallback) break;
       if (window.atlasWalk?.snapshot?.()?.ready && window.__gameUI && !document.querySelector("#world")?.hidden) {
-        window.__gameUI.dismissTitle(); booted=true;
+        window.__gameUI.dismissTitle();
         if (boot) {
-          // The internal preload route is not a user deep link. Keep the
-          // home URL clean so a reload starts at the illustrated loader again.
-          if (location.hash === "#/at/14.2184118,78.4068883") history.replaceState(null, "", location.pathname + location.search);
-          loading.querySelector(".loading-message").textContent=document.documentElement.lang === "te" ? "మీ ప్రపంచం సిద్ధంగా ఉంది" : "Your world is ready";
-          loading.querySelector(".loading-open").firstChild.textContent=document.documentElement.lang === "te" ? "లాబీ తెరవండి " : "OPEN LOBBY ";
-          loading.querySelector(".loading-open").hidden=false;
+          progress(70, "Loading game assets and saved data…", "గేమ్ మరియు సేవ్ చేసిన వివరాలను లోడ్ చేస్తున్నాం…");
+          try {
+            await Promise.race([
+              Promise.all([window.atlasLife.ready(), window.atlasLife.assetsReady]),
+              new Promise((_, reject) => setTimeout(() => reject(new Error("Loading assets timed out")), 120000)),
+            ]);
+          } catch (error) { console.warn("[startup]", error); break; }
+          // Keep the internal route out of the home URL; the world remembers
+          // it when saving positions, and reloads restore the saved bookmark.
+          history.replaceState(null, "", location.pathname + location.search);
+          progress(100, "Your world is ready", "మీ ప్రపంచం సిద్ధంగా ఉంది");
           loading.classList.add("loaded");
+          el.classList.remove("booting");
+          show();
         } else {
           hide();
           if (["farm","garage","inventory","journal","character"].includes(tab)) setTimeout(() => window.__gameUI?.openScreen(tab),450);
           if (tab === "settings") setTimeout(() => document.querySelector("#world-menu")?.click(),450);
           status.textContent=""; el.classList.remove("loading");
         }
-        busy=false; return;
+        booted=true; busy=false; return;
       }
       await new Promise(r=>setTimeout(r,250));
     }
@@ -126,7 +141,6 @@ export function createLobby() {
     } else { status.textContent="Could not load the world. Please try again."; el.classList.remove("loading"); }
     busy=false;
   }
-  loading.querySelector(".loading-open").addEventListener("click",()=>{el.classList.remove("booting");show();});
   loading.querySelector(".loading-retry").addEventListener("click",()=>{ if (window.__atlasMapFallback) location.reload(); else launch(null,true); });
   loading.querySelector(".loading-atlas").addEventListener("click",()=>{el.classList.remove("booting");hide();back.hidden=false;document.querySelector("#public-home")?.scrollIntoView();});
   el.addEventListener("click", e => {

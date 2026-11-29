@@ -1005,3 +1005,12 @@ a.scenic-card small {
 #public-home .ledger-foot .ledger-delta {
   font-family: var(--mono);
 }
+/* Interactive local chart and parked-vehicle bearing. */
+#world .pocket-map-button{pointer-events:auto;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
+#world .pocket-map-button:focus-visible{outline:3px solid #ffe28a;outline-offset:3px}
+#world .pocket-map{border-radius:50%;border:3px solid #dfba75;box-shadow:0 3px 7px #241608a8}
+#world .walk-corner.map-expanded{max-width:min(260px,70vw);z-index:10;pointer-events:auto;padding:12px;border:3px solid #b58a55;border-radius:12px;background:#122d29f4;box-shadow:0 8px 28px #0009;align-items:center}
+#world .walk-corner.map-expanded .pocket-map{width:min(220px,55vw);image-rendering:auto}
+#world .pocket-map-details{display:grid;gap:4px;color:#fff3d2;font:700 13px system-ui;text-align:center}
+#world .pocket-map-details[hidden]{display:none}
+#world .pocket-map-details small{font-size:10px;color:#e6d5ad}

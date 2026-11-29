@@ -1596,7 +1596,7 @@ const CSS = `
 #drive-pedals button[data-pedal=forward] .ico{transform:rotate(-90deg)}
 #drive-pedals button[data-pedal=forward]{background:#d8b15e;color:#10261b}
 #drive-steering button:active,#drive-pedals button:active{filter:brightness(1.3)}
-#world.driving :is(#hotbar,#hop,#pace,#inv-btn,#farm-toggle,#tut-card,.joystick,.world-top,.world-hud,.pocket-map,.walk-corner,#hud-rupees,#hud-day,#quest-banner,#toast-stack,#underfoot,.walk-help){display:none!important}
+#world.driving :is(#hotbar,#hop,#pace,#inv-btn,#farm-toggle,#tut-card,.joystick,.world-top,.world-hud,#hud-rupees,#hud-day,#quest-banner,#toast-stack,#underfoot,.walk-help){display:none!important}
 #world.driving .pace-panel,#world.left-handed.driving .pace-panel{top:calc(var(--pad-t,0px) + 8px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);flex-direction:row;align-items:center}
 #world.left-handed.driving #drive-steering{left:auto;right:calc(var(--pad-r,12px) + 8px)}
 #world.left-handed.driving #drive-pedals{right:auto;left:calc(var(--pad-l,12px) + 8px)}
@@ -1671,7 +1671,7 @@ const CSS = `
    are real saved presets; no decorative controls pretend to change a mesh. */
 #game-screens .gs-lobby{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border:1px solid #f6eab6a0;border-radius:12px;color:#fff9e4;background:#164d35;font:800 12px var(--body);cursor:pointer}
 #game-screens .gs-lobby .ico{width:19px;height:19px}
-#game-screens[data-screen=character],#game-screens[data-screen=garage],#game-screens[data-screen=farm]{background:#092b20 url('/art/lobby-village.jpg') center/cover no-repeat;padding:0}
+#game-screens[data-screen=character],#game-screens[data-screen=garage],#game-screens[data-screen=farm]{background:#092b20 url('/art/lobby-reference-scene.jpg') center/cover no-repeat;padding:0}
 #game-screens[data-screen=character] .gs-panel,#game-screens[data-screen=garage] .gs-panel,#game-screens[data-screen=farm] .gs-panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;background:linear-gradient(#092d2780,transparent 38%,#092d2766);box-shadow:none}
 #game-screens[data-screen=character] .gs-head,#game-screens[data-screen=garage] .gs-head,#game-screens[data-screen=farm] .gs-head{border-radius:0;background:#0b4038d9;padding:5px 12px;border-bottom:1px solid #e7dc9b80}
 #game-screens[data-screen=character] .gs-tabs,#game-screens[data-screen=garage] .gs-tabs,#game-screens[data-screen=farm] .gs-tabs{order:0;border:0;background:#063e36d9;justify-content:flex-start;padding:4px;max-height:62px;overflow-x:auto}

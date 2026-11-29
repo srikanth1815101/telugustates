@@ -26,7 +26,7 @@ import { loadPrefs, savePrefs } from "./field-prefs.js";
 import { SimClock } from "./sim-clock.js";
 import { createLifeMeshes } from "./life-meshes.js";
 import { initGameUI } from "./game-ui.js";
-import { preloadGameModels } from "./game-models.js";
+import { preloadGameModels, loadDriveVehicle } from "./game-models.js";
 import { MODELS } from "./model-spec.mjs";
 import { dampGround } from "./regional-weather.js";
 import { RunoffWindow } from "./rain-ground.js";
@@ -419,11 +419,10 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   // in Settings; "" keeps the classic procedural traveller.
   const avatarSkins = createAvatarSkins(scene, T, renderer);
   globalThis.__avatarSkins = avatarSkins; // e2e hook
-  if (prefs.skin) {
-    avatarSkins.set(prefs.skin).then((ok) => {
-      if (ok) walker.group.visible = !avatarSkins.active;
-    });
-  }
+  const avatarReady = prefs.skin ? avatarSkins.set(prefs.skin).then((ok) => {
+    if (ok) walker.group.visible = !avatarSkins.active;
+    return ok;
+  }) : Promise.resolve(true);
   avatar.visible = false;
   // An inexpensive soft contact shadow, including on Low; disappears beneath the swimmer.
   const floorShade = new T.Mesh(
@@ -3442,7 +3441,18 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
     }
     if (expanded && L) {
-      pocket.draw(L, P.x, P.y, P.yaw, P.r);
+      const parked = lifeRef?._vehicle && lifeRef._unscene
+        ? (() => { const p = lifeRef._vehicle.rig.position(); return lifeRef._unscene(p.x, p.z); })()
+        : null;
+      pocket.draw(L, P.x, P.y, P.yaw, P.r, parked);
+      const vehicleReadout = q(".pocket-vehicle");
+      if (vehicleReadout && !q(".pocket-map-details")?.hidden) {
+        if (parked) {
+          const dx = parked[0]-P.x, dy = parked[1]-P.y, metres = Math.round(Math.hypot(dx,dy)*U);
+          const direction = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][((Math.round(Math.atan2(dx,dy)/(Math.PI/4))%8)+8)%8];
+          vehicleReadout.textContent = `Vehicle · ${metres >= 1000 ? (metres/1000).toFixed(1)+" km" : metres+" m"} ${direction}`;
+        } else vehicleReadout.textContent = "No vehicle in this world";
+      }
       const name = d ? tr(d.name, d.te) : msg("world.landscape"),
         key = {
           Clear: "clear",
@@ -5021,16 +5031,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   // Warm the GLB pipeline in the background: structures, animals, crops
   // and the buggy swap in as soon as each model lands; primitives stay
   // visible until then. Item/tool GLBs are baked-icon sources only.
-  preloadGameModels(
+  const modelWarmup = preloadGameModels(
     Object.keys(MODELS).filter(
       (n) => !n.startsWith("item_") && !["hoe", "sickle", "rod", "hammer", "can", "seeds"].includes(n),
     ),
   );
+  // Models needed in the first scene and the selected vehicle must settle
+  // before the lobby announces readiness. Terrain remains streamed on demand.
+  const gameAssetWarmup = Promise.all([modelWarmup, loadDriveVehicle(selectedVehicle), avatarReady]);
+  // Deep links do not await the lobby preload; prevent an unhandled rejection
+  // while leaving the promise rejected for the loader's retry UI.
+  gameAssetWarmup.catch(() => {});
 
   // Phase 4/5 life-sim namespace: lazy singletons + IndexedDB persistence.
   // Additive — the localStorage prefs/position stores stay untouched.
   const atlasLife = {
     version: 1,
+    assetsReady: gameAssetWarmup,
     bus: null,
     inventory: null,
     quests: null,
@@ -5371,7 +5388,6 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           ? this._unscene(sx, sz)
           : [0, 0];
         this._place?.(mx, my, this._sceneHeight(sx, sz));
-        if (v.test) this.clearVehicle();
       }
       return true;
     },
