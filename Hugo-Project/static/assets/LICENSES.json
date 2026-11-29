@@ -1,5 +1,5 @@
 {
- "scope": "Bundled models, terrain surfaces, photographic plates of the renderer and recorded foot/water/nearby bird foley. Map, software and fonts retain separate notices.",
+ "scope": "Bundled models, terrain surfaces, photographic plates of the renderer and recorded foot/water/nearby bird foley. Map, software and fonts retain separate notices. Procedural GLB models and their baked icons (Hugo-Project/tools/make-models.mjs) are CC0-1.0 project artwork; the UI icon sprite combines Lucide (ISC) and game-icons.net (CC-BY-3.0).",
  "files": [
   {
    "file": "library/models/atlas-bat.model.gz",
@@ -1180,6 +1180,1311 @@
    "license": "CC0-1.0",
    "inputSHA256": "28f99f536a0772d80052f03bcb22c9ed8fd7c6e4db7f2e8356efcf26a8e24f01",
    "sha256": "cfc0f87ea0124aa7f8251e34ae34e9fa644186d3fd236702e6c79d146b6170fc"
+  },
+  {
+   "file": "vendor/rapier.mjs",
+   "name": "Rapier physics engine (compat build, wasm inlined)",
+   "author": "Dimforge",
+   "source": "https://github.com/dimforge/rapier (npm @dimforge/rapier3d-compat 0.21.0)",
+   "license": "Apache-2.0 OR MIT",
+   "sha256": "02dc6a4e2fffc013bab08fbb44fa68f501d8303615e9afe4c7d89ad4eedda0d0",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/three-mesh-bvh.module.js",
+   "name": "three-mesh-bvh",
+   "author": "gkjohnson",
+   "source": "https://github.com/gkjohnson/three-mesh-bvh (npm three-mesh-bvh 0.10.0)",
+   "license": "MIT",
+   "sha256": "94a43ecdff9273da14b855a7f985d2ec03de9eb12c770946512e765b2a049bbf",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/bitecs.min.mjs",
+   "name": "bitECS",
+   "author": "NateTheGreatt",
+   "source": "https://github.com/NateTheGreatt/bitECS (npm bitecs 0.4.0)",
+   "license": "MIT",
+   "sha256": "0dc3062c5414eb75980cc750d97d0663f5d5e8ab91dd58b5a556937949ad5f4b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/idb.mjs",
+   "name": "idb (IndexedDB promises)",
+   "author": "Jake Archibald",
+   "source": "https://github.com/jakearchibald/idb (npm idb 8.0.4)",
+   "license": "ISC",
+   "sha256": "e01b45d2e088a7197e8b41ba9b51a0876969da67cc08e6efbc3d5d7ab6ac836c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/yuka.module.js",
+   "name": "Yuka AI",
+   "author": "Marco Fugate (Mugen87)",
+   "source": "https://github.com/Mugen87/yuka (npm yuka 0.7.8)",
+   "license": "MIT",
+   "sha256": "9b0c24534a47f2e1c9549a63a5e00a850577e22fe8d18dbc7a532008a027cb89",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/postprocessing.module.js",
+   "name": "postprocessing",
+   "author": "vanruesc",
+   "source": "https://github.com/pmndrs/postprocessing (npm postprocessing 6.39.6)",
+   "license": "MIT",
+   "sha256": "2f9eb56edeae8da295c776d5e7884e0cabac60a8c47453042453ab95442b3687",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/fence.glb",
+   "name": "fence",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "b8c95ac58db5aafb431b0904b018bfbb9c4c8393b6cf8e34ac3ab38e5057699b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/fence.png",
+   "name": "fence.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "65304582ec302d60e6f859fc33cef0181087665c0595a7c91a3158122fefee37",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/cot.glb",
+   "name": "cot",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "c0c9d7690ec5981f68c1d5df3945ff1b64bb1afb0effd13c761fa8b23d825a81",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/cot.png",
+   "name": "cot.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "dc8eaddd7f4f5492f83539ad0063a38bd7ae3ae0c9a3bf450af41b6bdf716d42",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/shed.glb",
+   "name": "shed",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "a296871420b6e3e3cc0b4402a68c8a24f8b2a34b6267d0bbaa2f14db4d5b09c3",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/shed.png",
+   "name": "shed.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "deaf348fc9eeed3827415035e63defe2675a8a9de41ba29bd4029b443ffd1a8f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/well.glb",
+   "name": "well",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "35cd88c6b0c8786a55aef8882a34a1ee302d97ce84a82096bd5827a73411b047",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/well.png",
+   "name": "well.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "74eb786b9786612da5d9daed021f95770a361edd89abdcfbe571f03a0e1fbb42",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/threshing.glb",
+   "name": "threshing",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "f27fc88027d2495682742fafb86491025755b231c1eebd06a727ca811184c477",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/threshing.png",
+   "name": "threshing.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "d6522451279f140db55f7c52e1570c9bf9921d2b3539d3ee55a92dc4e40fb460",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/stall.glb",
+   "name": "stall",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "f2bdadd3920b73ca4782f2b0a27f14ab2ca704786c209af39cb146ec1422fdbc",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/stall.png",
+   "name": "stall.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "8c274f38b9d6d8c872b2d18c3d1b5f4e3e17c376b61ba9cb632c26ffd40d240b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/cow.glb",
+   "name": "cow",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "cc39af962d328ca4c8a1015a362b5cb58afb656faf4843bd90cbe9d638f2a882",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/cow.png",
+   "name": "cow.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "e0f0b06b3d782226d23a96f9c059237f929fdb6834773fef6866fc4573feaec9",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/goat.glb",
+   "name": "goat",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "a083c7f556a5d66110e92b5192173e2f57c26988cdbd4eac7fa0a44fd8c9f8ed",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/goat.png",
+   "name": "goat.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "e4e681625ace0b0530db53d5d743637eef36f64177d821aa18f2bb06dd067c7c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/chicken.glb",
+   "name": "chicken",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "aeb57796027fb73d72debeae4e74bef14e82039bc7a8d000fd0e7442a947c680",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/chicken.png",
+   "name": "chicken.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "3992736c2654d8f07f104c8ca5fe24d883366fa9555a1854d184add3c9ff6bbb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/hoe.glb",
+   "name": "hoe",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "d91cd15d7706c47567f462d8e9d4b2ab50373b84743d6ef83708779be8bd5092",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/hoe.png",
+   "name": "hoe.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "00a608a4080089a294674008df63bb03489094566a8b32894fe9aa85aad7a197",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/sickle.glb",
+   "name": "sickle",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "5df9378df6748ca30dbd02071fc3e63aa4f3e0ac16d2c9e10baed1b1078ee505",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/sickle.png",
+   "name": "sickle.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "85a10693e6dadaa1e4b0418e058e3691e44fd14fe2015af954a48811591f6c69",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/rod.glb",
+   "name": "rod",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "6bc28e1d89f34c4d289620fca0be12b6de12b99225a09a2244986d29fc56d696",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/rod.png",
+   "name": "rod.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "3e9fa96a260c11493bdc01235e7478dda96ed92129fb2276911890889f773db7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/hammer.glb",
+   "name": "hammer",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "0a59d7f360a3966b99103513194d7969a1a879cdb52798236b9f69f94dade419",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/hammer.png",
+   "name": "hammer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "af559749bad09aa85aff1ebba485e6e98c48c4358b79d15a9e359082d5446930",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/can.glb",
+   "name": "can",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "7e6bcf593cf1a0564660834d21ccc2394526789a8d8402105440846f1cabbc0d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/can.png",
+   "name": "can.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "703bf088ff1b30d5297cc73cc47dbac4a2f5ac94ceccdfc261906c90edf92892",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/seeds.glb",
+   "name": "seeds",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "7e6f63a6b553fb66e66cf0646dad55349b7b39264d918f37d0e0ae26126f81ec",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/seeds.png",
+   "name": "seeds.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "1f85adc2403e10e2eae09fdde4e80c81a2fd474e15b83b3490e450778302a4b1",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/crop_ragi.glb",
+   "name": "crop_ragi",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "e93f53be006de150c9e7a4b6a9b2875eb74db41e00095c3c7c87fd2d980759ad",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/crop_ragi.png",
+   "name": "crop_ragi.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "90fe59f31f7a1723b074316f8ce411defd9f8287637d9a388498396f2c6c18f5",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/crop_paddy.glb",
+   "name": "crop_paddy",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "7bb79f3732abef60487780fcc72c20d8015c4a72b7fcf3e9aacfd4715319ee87",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/crop_paddy.png",
+   "name": "crop_paddy.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "41a5de404f2383349838d2e77f1e40b9a91ae75b5ff84251c6a2835613fd1a12",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/crop_chilli.glb",
+   "name": "crop_chilli",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "53e46529ab9b38f6518a200e546bea30b6e9224ba48feb75333722cbefb4e6a9",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/crop_chilli.png",
+   "name": "crop_chilli.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "3d47376ae6b04cf4ce60f03a5b132d504ebc3d686afcb769edbeeea75889d773",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/crop_vegetable.glb",
+   "name": "crop_vegetable",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "f0e4d0e3f8d236aa2b8dd72e3f6e4a08ffb64078b384191a51ea9c8453d27b0b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/crop_vegetable.png",
+   "name": "crop_vegetable.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "80ab9f092f5626899f5b4436d63916fe377d20b0c4ae265350fb32d68bd64c79",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/crop_cotton.glb",
+   "name": "crop_cotton",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "04a76295ce821c41d5afa6387da5541516612c6c3a188d45e3140a8b0e10efd7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/crop_cotton.png",
+   "name": "crop_cotton.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "b200af06a2403b147ccc5d7e2e0386526e0d262c5dd8b1e061b4e407c36465f6",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_paddy.glb",
+   "name": "item_paddy",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "e331b2c140fcb43e102a36e9d325d13cf6c2b29af5712b11791abf40e7bfce47",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_paddy.png",
+   "name": "item_paddy.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "177fbbe9e7317ab896ce0c805153a1ba5ff231b1f3b903845c508ac3044fd2af",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_rice.glb",
+   "name": "item_rice",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "d8072fd7aa9065b2fe7e94a017881acc8d932e36370f2efffae5f4ca1f3c571e",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_rice.png",
+   "name": "item_rice.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "b0fbbf67b6e4b89d87d0df6b97b20f59ef6e7da8695ab35c979ac72d26c0e8d8",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_ragi.glb",
+   "name": "item_ragi",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "8c01d9c1648de7072b3d6ae10ae6cef0c038f6e004e173de2050952d7eba03f4",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_ragi.png",
+   "name": "item_ragi.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "5c728c3bbaf2233ee621793e56d3e29a69628746804f9c2ff075d07a30ce40f0",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_chilli.glb",
+   "name": "item_chilli",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "abfed23dc993a9a2c0a01cc1d96d56433916f4cc099dbfa4be7bee4ae47bbff5",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_chilli.png",
+   "name": "item_chilli.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "8a192db43774d8b02bcbe113d1be395d6d189b60850ba1ea747103a4ef368534",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_cotton.glb",
+   "name": "item_cotton",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "24aa1437889a9ac5d2fc18f0f9b960b682606edc01af3aff0018bfd3f536afcb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_cotton.png",
+   "name": "item_cotton.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "cc3893be9e091703a810503e790baeed157de13248ab2167b2ec883999e3c39f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_fish.glb",
+   "name": "item_fish",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "9defeed75f88eaf6edd63ac9c303ae18245f4cc07f5d83b942369962f94e9604",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_fish.png",
+   "name": "item_fish.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "4b9ef153d939a8fa62fe2915fbccf432d5def283d9d6e1086ae7219954c2815d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_milk.glb",
+   "name": "item_milk",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "bc8fd27cbce24e39ac9cceb7d5728cc1dc07c19e84a6ed6b5c42da7bd8f4c140",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_milk.png",
+   "name": "item_milk.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "caedc7a0c612fa5059c766df03aa7b4c34dc76b6c899481ac324f7f84f765256",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_egg.glb",
+   "name": "item_egg",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "d2ada01647815614a0498d48a00d11dc8d4b0c79caeee0650e14d5baff8116ad",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_egg.png",
+   "name": "item_egg.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "19e5a7bd82d23887d3b917b4289adaa8c7f078c6a3f8654af66228479bb96f89",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_vegetable.glb",
+   "name": "item_vegetable",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "7a29939064a85d05e9cb17ea15a64dfd960246960fdf85b91b1084bc66b560e1",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_vegetable.png",
+   "name": "item_vegetable.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "fbd346811d76735512bbeee9c0590db11d79a45583f2d39385faeb50fc4784cb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/item_seeds.glb",
+   "name": "item_seeds",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (procedural, three.js)",
+   "license": "CC0-1.0",
+   "sha256": "d6e15b82dd7de58fb7dec9182b6130c0118a3c0c067f18526e29c006169a6982",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/item_seeds.png",
+   "name": "item_seeds.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "Hugo-Project/tools/make-models.mjs (baked render of the GLB)",
+   "license": "CC0-1.0",
+   "sha256": "ebbf2422844072624f8809c1286f67359ac35575e5e46fddeaa07458f4642d33",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "icons/sprite.svg",
+   "name": "UI + gameplay icon sprite",
+   "author": "Lucide (FEITZ) contributors; game-icons.net contributors",
+   "source": "tools/make-icons.mjs ← @iconify-json/lucide, @iconify-json/game-icons",
+   "license": "ISC (Lucide icons); CC-BY-3.0 (game-icons.net icons)",
+   "sha256": "81be5eec62f04cb15e905fcb179c77d0b670034b13de692c8f0155895772298c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/GLTFExporter.js",
+   "name": "three.js GLTFExporter",
+   "author": "three.js contributors",
+   "source": "three@0.187.0 examples/jsm/exporters",
+   "license": "MIT",
+   "sha256": "569793baeba62baeb4ab0b3619b6b1495b45d4b2ba9690430497adb58307bdf2",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/loaders/GLTFLoader.js",
+   "name": "three.js GLTFLoader",
+   "author": "three.js contributors",
+   "source": "three@0.187.0 examples/jsm/loaders",
+   "license": "MIT",
+   "sha256": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/utils/BufferGeometryUtils.js",
+   "name": "three.js BufferGeometryUtils",
+   "author": "three.js contributors",
+   "source": "three@0.187.0 examples/jsm/utils",
+   "license": "MIT",
+   "sha256": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/utils/SkeletonUtils.js",
+   "name": "three.js SkeletonUtils",
+   "author": "three.js contributors",
+   "source": "three@0.187.0 examples/jsm/utils",
+   "license": "MIT",
+   "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/meshopt_decoder.module.js",
+   "name": "meshoptimizer decoder (three.js)",
+   "author": "three.js contributors / Vladimir Vukicevic",
+   "source": "three@0.187.0 examples/jsm/libs",
+   "license": "MIT",
+   "sha256": "d428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_adventurer.glb",
+   "name": "char_m_adventurer",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "fdb2dc078e9eb75de91da970379fb4adec32c155e20c8c064326313f076b418c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_adventurer.png",
+   "name": "char_m_adventurer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "b6baf91c87572a53eafeea310e332fb80f5d2fc06280214d073a0d0a431f9cfb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_beach.glb",
+   "name": "char_m_beach",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "19aff496cf0fb8c2701c6aa6f1d086a148ee70b1983401abd0d8a26f15a16c1f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_beach.png",
+   "name": "char_m_beach.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "9400f573b4e6f4003d4519ec7da45c248ced5dcf0d311a64744c58d167b6de60",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_casual.glb",
+   "name": "char_m_casual",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "04e18b10ae247f311201caa804fc7c9017f03f94605220dee05e8fa75cd34a1c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_casual.png",
+   "name": "char_m_casual.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "2d31050c816379294be0c4b96727c181c92dfc0d5d0d0c73fa3264e219587129",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_hoodie.glb",
+   "name": "char_m_hoodie",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "51ce227fac6c22c79529a88ead8faab46278f767b338435ed3bd57c9cbbe4423",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_hoodie.png",
+   "name": "char_m_hoodie.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "47a91ee1bcd757dee390de539b27ffbf1f35bd939121d38f650c63a2c5e43934",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_farmer.glb",
+   "name": "char_m_farmer",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "63ca0f07ed6306d8f9de3075672e4577a86050af16d3a26d407638fabb7473af",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_farmer.png",
+   "name": "char_m_farmer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "a3427c84a76bbfb1ce65f2f948205b0b4ece39b386c9dc103a8a72f38cd76907",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_king.glb",
+   "name": "char_m_king",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "eda39f47e5484e1aae9f1041dddea065734994bf31031bbf1a6a4bf3f690e1ba",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_king.png",
+   "name": "char_m_king.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "224037c75f200c00c27c06e610792db57a8cd313fa78bbb39ffe628bc59dffa9",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_punk.glb",
+   "name": "char_m_punk",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "6f920f94680366b5ea50bf5bd6e392ab6fd90ef23408da1e428a9e39b79fc35d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_punk.png",
+   "name": "char_m_punk.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "8b674ff17f7554f8deae6bbba947fb2ec5a4c327eb6c69c7ebaa880c769b397e",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_spacesuit.glb",
+   "name": "char_m_spacesuit",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "06feda6e6eeff4a609e6ae4ab830c593dd4e3a2c701659a208924f49ce9248fa",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_spacesuit.png",
+   "name": "char_m_spacesuit.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "3a1ffbb132ef2a3bb7e41fab2c2c5c794275b542c27f1b4d0746e8d809c3ceaa",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_suit.glb",
+   "name": "char_m_suit",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "483065b9bd16e610c011efb38fe1e966b6975a8781cacb636a8ae524e497aa7a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_suit.png",
+   "name": "char_m_suit.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "a695419551eb62170fef79766da742ff980acd5ee090ff3ce747fdc030d7cc03",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_swat.glb",
+   "name": "char_m_swat",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "096a2216a1f3173661a8da1ccdf535cb69cb5c3fb236bab45c266d58bb441672",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_swat.png",
+   "name": "char_m_swat.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "34e32bcc615655a12d0eb1b689ea6c1a3aa98d6982bba50313c503079cdc8872",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_m_worker.glb",
+   "name": "char_m_worker",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "95a8a5c4d6f27173fc76637df61284f1cd53fd3ded8e92ea841b7c0533d510d7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_m_worker.png",
+   "name": "char_m_worker.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "0eb0904eef959baefbeb46f5e303039b5fad07465a03508d56ce2a5028fb593b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_adventurer.glb",
+   "name": "char_f_adventurer",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "a4f4128bd219237207bf72c83e35e88b0f78734c312cea6cd0c45815a52a8705",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_adventurer.png",
+   "name": "char_f_adventurer.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "c851c6ba36c8d1a018aea567eb49a4df95723f038db5b5ec9f908d119cc587b0",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_casual.glb",
+   "name": "char_f_casual",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "4ea81406c6694fdf021f4c6b3b7d058d73932e8d7608c89d48f1fd150e4d2a67",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_casual.png",
+   "name": "char_f_casual.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "887d4efedceb8abaff9658a95ad3e8745dc57fcbbdbe4953dca95461e3eddf5d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_formal.glb",
+   "name": "char_f_formal",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "f2fc26fbbe6ed4484c94992025f3b490548df2c903112defe92b0e6779794854",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_formal.png",
+   "name": "char_f_formal.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "3195a87cea8dcec403fcfbde588e554030853ed594d567a86b55734a956829ae",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_medieval.glb",
+   "name": "char_f_medieval",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "0b1061d7b84226358fbfb84a84883ee5fc73704ec0b49847f849037a4425ae23",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_medieval.png",
+   "name": "char_f_medieval.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "18b1f8896a7bb897dd20bf92103a41ab8d14fee798656c32c6eb84ffd692c580",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_punk.glb",
+   "name": "char_f_punk",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "1b44f741dd273e37c553f50a11288ca855bef4eebbf76cb071c20c2c38e2468f",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_punk.png",
+   "name": "char_f_punk.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "a5220d808aad40810a28937ee42a4a2d965271197d6614be2ba8429a4a922543",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_scifi.glb",
+   "name": "char_f_scifi",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "318af4049db5aa8d9c22c2d690101bffbb7e9329d5e1a8c437566507a8e344a6",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_scifi.png",
+   "name": "char_f_scifi.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "358c81861e27be1f323491da3ddee65b60b72605b47b497059153f7f5a6dfb1c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_soldier.glb",
+   "name": "char_f_soldier",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "e57f9f4a8db2a0cfd1e3f429ff12bcd922d7c78b94a04f50bda3fe6c14d0abf7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_soldier.png",
+   "name": "char_f_soldier.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "f5bc42d3fafe2d6de5c496c4f013587b58c6a0afd717d0825cfc498e506d0d32",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_suit.glb",
+   "name": "char_f_suit",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "f344cc4d3922b23bae76abb55d09899aaae2deb25bafa0fca4f589194614b9a4",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_suit.png",
+   "name": "char_f_suit.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "0483ad912e4f6876eb479433b34ade728db84d018dea0ce010fed4df2129ea5a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_witch.glb",
+   "name": "char_f_witch",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "c03b068d817c71ec27a69f1ae4e66e08588f9fc839679f427871796e39d91fac",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_witch.png",
+   "name": "char_f_witch.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "77d5e127387a9879b205ea9dd8df498a3ae1b9f056b5887a4099865bfd4e34e0",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/models/char_f_worker.glb",
+   "name": "char_f_worker",
+   "author": "Quaternius (quaternius.com)",
+   "source": "Ultimate Modular pack via github.com/LuanDucate/Ducz.CharacterCreator (https://github.com/LuanDucate/Ducz.CharacterCreator.git)",
+   "license": "CC0-1.0",
+   "sha256": "6d8168deeedb42c7b07a42df9ee9de06dbc16ea9378c9104959d59125df5a414",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/icons/char_f_worker.png",
+   "name": "char_f_worker.png",
+   "author": "Telugu States by CSRGO project",
+   "source": "tools/import-characters.mjs (baked portrait render)",
+   "license": "CC0-1.0",
+   "sha256": "3511603a87ed0c7d2adf313c9db1e901f4929a3e504babf33e410148f88f0be1",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/lobby-world.jpg",
+   "name": "Telugu States lobby illustration",
+   "author": "AI-generated for Telugu States",
+   "source": "Generated for this project",
+   "license": "Project artwork",
+   "sha256": "2e401a251603d434268bfb2076baeefc90d4a357070141b6cd789ae4d8e6620c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "js/drive-vehicle-data.js",
+   "name": "Cars Pack 12 vehicle variants (incorporated)",
+   "author": "ilkhom23",
+   "source": "User-supplied Cars Pack 41 objects via Google Drive; https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "c9edf7a90f3a6e64b895a9b6f55652cad48721ebb6e59e0615bf854b6e56eac7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/lobby-village.jpg",
+   "name": "Telugu village lobby background",
+   "author": "AI-generated for Telugu States",
+   "source": "Generated for this project",
+   "license": "Project artwork",
+   "sha256": "d35d256ae6c77b33b5af0c86e21b3778fd36ce911644c59370308bdc87685412",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/drive-car-preview.png",
+   "name": "Rendered preview of incorporated car_a01_002",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "66e992095f78dd578ce1110c41a28808fbfa08e184392524eb25ae9725212c64",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/human/player_base.glb",
+   "name": "player_base.glb",
+   "author": "UIC campus game project artist (MPFB2 / MakeHuman)",
+   "source": "https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md",
+   "license": "CC0-1.0",
+   "sha256": "efc00efe4f8c1cb0f7fbe9cfbcead36ba10659fdd1e4772d74aac6e97c3c1d61",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/human/player_anims_cc0.glb",
+   "name": "player_anims_cc0.glb",
+   "author": "Quaternius (retargeted by UIC campus game)",
+   "source": "https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md",
+   "license": "CC0-1.0",
+   "sha256": "68b085a5dc3986b5f4b81177670ee403da6ebb87cb0e6cef7acd1926e1aa8bad",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/real-male-preview.png",
+   "name": "art/real-male-preview.png",
+   "author": "UIC campus game project artist",
+   "source": "Rendered from CC0 MakeHuman model; https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md",
+   "license": "CC0-1.0",
+   "sha256": "cd33bce2eaa39c14dd7bb8492d51ce0589e6e2795ac69f8fcb0abe28d54c1d88",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/loaders/KTX2Loader.js",
+   "name": "vendor/jsm/loaders/KTX2Loader.js",
+   "author": "three.js authors",
+   "source": "https://github.com/mrdoob/three.js",
+   "license": "MIT",
+   "sha256": "468143c5e5e6a3103eb262963c80a19c0e1a6490df4b6cdf383420b59c450942",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/utils/WorkerPool.js",
+   "name": "vendor/jsm/utils/WorkerPool.js",
+   "author": "three.js authors",
+   "source": "https://github.com/mrdoob/three.js",
+   "license": "MIT",
+   "sha256": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/math/ColorSpaces.js",
+   "name": "vendor/jsm/math/ColorSpaces.js",
+   "author": "three.js authors",
+   "source": "https://github.com/mrdoob/three.js",
+   "license": "MIT",
+   "sha256": "cc35c01c793cd17ccded7bc8142abffd3ce0d60dd6de8d5d216983bd05aee262",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/ktx-parse.module.js",
+   "name": "vendor/jsm/libs/ktx-parse.module.js",
+   "author": "Don McCurdy",
+   "source": "https://github.com/donmccurdy/ktx-parse",
+   "license": "MIT",
+   "sha256": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/zstddec.module.js",
+   "name": "vendor/jsm/libs/zstddec.module.js",
+   "author": "Don McCurdy and contributors",
+   "source": "https://github.com/donmccurdy/zstddec",
+   "license": "MIT AND BSD-3-Clause",
+   "sha256": "5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/basis/basis_transcoder.js",
+   "name": "vendor/jsm/libs/basis/basis_transcoder.js",
+   "author": "Binomial LLC",
+   "source": "https://github.com/BinomialLLC/basis_universal",
+   "license": "Apache-2.0",
+   "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/basis/basis_transcoder.wasm",
+   "name": "vendor/jsm/libs/basis/basis_transcoder.wasm",
+   "author": "Binomial LLC",
+   "source": "https://github.com/BinomialLLC/basis_universal",
+   "license": "Apache-2.0",
+   "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/basis-LICENSE.txt",
+   "name": "basis-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "Apache-2.0",
+   "sha256": "065fcf48d6af21c0b75e23be5ed5753aee75c892e1c2cf178fa6736305614a5c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/ktx-parse-LICENSE.txt",
+   "name": "ktx-parse-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "MIT",
+   "sha256": "79847431f9ecef9cf399085cb863452e71a6dab99738f4f0c1ea06c6484b5692",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/three-LICENSE.txt",
+   "name": "three-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "MIT",
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/zstd-LICENSE.txt",
+   "name": "zstd-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "BSD-3-Clause",
+   "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/zstddec-LICENSE.txt",
+   "name": "zstddec-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "MIT",
+   "sha256": "8d078b49fc02bd63c1beaf4ddc629a8b48e4ba6a435415408c8209e2a5c3aacf",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a01_002.png",
+   "name": "Rendered preview of incorporated car_a01_002",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "ce462d6533a93929975d9e2fb91eefd396ce68d6bce3661ea3da913b268a14a4",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a01_003.png",
+   "name": "Rendered preview of incorporated car_a01_003",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "9b3700307f929c80471bf53248422f96b60f9687be1af9feb9057c8416eabd75",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a02_002.png",
+   "name": "Rendered preview of incorporated car_a02_002",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "8f66a8ecb97eabcc910d9df980cd78c7ea58fe6f30e2bdc5bf089b32f41d85cb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a02_003.png",
+   "name": "Rendered preview of incorporated car_a02_003",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "c0f426c84ef934b3382b1a56d478ddbdfb35aa88827c1d4b438c5e6a42a43acb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/car_a03_001.png",
+   "name": "Rendered preview of incorporated car_a03_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "c3e68f4b31606b8849680fb5af40275e2e96d4c5986307c296f6747328704f9e",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/tractor_a01_001.png",
+   "name": "Rendered preview of incorporated tractor_a01_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "5ec02e8cf5cb41829fbb4be1b6672db95f83cbac9619637bd93c70ec58a7e34a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/tractor_a02_001.png",
+   "name": "Rendered preview of incorporated tractor_a02_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "acbd0d96b1d8d5dad1e4507561aa36e701fa970920a5e4543fe6c48335b5bc3b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/tractor_a03_001.png",
+   "name": "Rendered preview of incorporated tractor_a03_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "a25fb43ed3f1ef035b849f46e6ea60948030a588b8dfbc0bdac90511529ba7ba",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a01_001.png",
+   "name": "Rendered preview of incorporated truck_a01_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "395d63da8689e5b8d2386071144b324d1084b41b897be0b4d746936748ed5f49",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a02_001.png",
+   "name": "Rendered preview of incorporated truck_a02_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "732051bf510875bf6da2eb7d1056540b66fc8044cd4f6cb49d3a93c02d5f3777",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a03_001.png",
+   "name": "Rendered preview of incorporated truck_a03_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "53ac75f9dcff9abe0d32d06c4913a25c761faf43b931433d974bd42e25dde483",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/vehicle-previews/truck_a04_001.png",
+   "name": "Rendered preview of incorporated truck_a04_001",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "55c86e519065f946f89acd5a592a40885a832e0e5c271609ecba45c76df81703",
+   "verified_on": "2026-11-28"
   }
  ]
 }

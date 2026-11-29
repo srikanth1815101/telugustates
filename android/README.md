@@ -18,10 +18,12 @@ See [Verification.md](Verification.md) for the checks, field pictures and limits
 
 ### Build locally
 
-Start at the workspace root. `Hugo-Project/`, `Android/` and `.github/workflows/build-android.yml` are already in place; no extraction is needed. Install Hugo 0.131.0, Python 3.11+, JDK 11 or 17 and Android SDK Platform 35 + Build Tools 35.0.0. No Gradle, Maven, Node dependency install or running web server is required.
+Start at the workspace root. `Hugo-Project/`, `Android/` and `.github/workflows/build-android.yml` are already in place; no extraction is needed. Install Hugo 0.131.0, Python 3.11+, JDK 11 or 17 and Android SDK Platform 35 + Build Tools 35.0.0. Install Node 22 and run the Vite bundle before building: without a fresh `static/dist`, an APK can contain missing or stale game code. No Gradle, Maven, or running web server is required.
 
 ```sh
 # Run at the common parent. Set JAVA_HOME and ANDROID_HOME to the installed toolchains.
+npm ci
+npm run build:js
 read -rsp 'Keystore password: ' ATLAS_SIGN_PASS; echo; export ATLAS_SIGN_PASS
 python3 android/build_apk.py --site Hugo-Project \
   --keystore /private/path/atlas-signing.p12 --alias atlas-field \
@@ -45,3 +47,13 @@ The workflow at [`.github/workflows/build-android.yml`](../.github/workflows/bui
 ### Identify this installer
 
 Application ID `com.csrgo.telugustates.fieldtest`, version code `71400`, minimum Android API 26, target API 35. See [Verification.md](Verification.md) for the exact APK and signer hashes, sizes and clean rebuild result.
+
+### Testing a working-branch game build
+
+Pushing a working branch does **not** publish the site or update the installed
+APK: the release workflows run on `main`, and the app ships its engine/UI
+inside the APK. Content sync cannot update the engine. The lobby displays its
+source revision as `BUILD <revision>` (with `+changes` for a dirty local tree)
+so testers can identify what they are running. A branch web preview is not an
+APK and does not verify device performance. Do not uninstall an existing app
+to install a differently signed test build if its data matters.

@@ -668,6 +668,7 @@ function paper(show) {
   w?.setPaper(show);
   document.body.classList.toggle("paper-map", show);
   if (show) {
+    if (w && document.body.classList.contains("walking")) window.dispatchEvent(new Event("atlas:return-lobby"));
     document.body.classList.remove("walking");
     $("#world").hidden = true;
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -737,6 +738,15 @@ async function route() {
     ),
     pt = hash.match(/^#\/at\/(-?[\d.]+),(-?[\d.]+)$/);
   if (!match && !f && !pt) {
+    // ?perf=1 boots straight into the 3D world so the harness can run unattended.
+    if (/[?&]perf=1(?:&|$)/.test(location.search)) {
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + "#/at/14.2184118,78.4068883",
+      );
+      return route();
+    }
     paper(true);
     return;
   }

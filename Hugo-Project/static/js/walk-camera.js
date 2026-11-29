@@ -26,7 +26,9 @@ export function followCamera(
     objects,
     homes,
     fences,
+    cameraVehicle = null,
     boost = false,
+    driving = false,
   },
 ) {
   prev.p =
@@ -41,10 +43,10 @@ export function followCamera(
   distance = prev.d;
   const base = s.worldXYZ(x, y, root),
     aspect = cam.aspect,
-    span = clamp(distance, 2.35, 12),
+    span = clamp(distance, 2.35, driving ? 26 : 12),
     p = clamp(pitch, -1.48, 0.94),
     lift = Math.max(0, p / 0.57),
-    tilt = clamp(0.24 - p, -0.68, 1.56),
+    tilt = clamp((driving ? 0.42 : 0.24) - p, -0.68, 1.56),
     D = span,
     shoulder = portrait ? 0 : aspect > 1 ? 0.32 : 0.17,
     aim = swim ? 1.03 : 0.94,
@@ -93,6 +95,16 @@ export function followCamera(
   function blocked(X, Y, Z) {
     const [gx, gy] = at(X, Z),
       hit = s.sample(gx, gy);
+    // The parked car is not part of the terrain solids. Treat its oriented
+    // body as a camera obstacle so the boom cannot pass through the roof.
+    if (cameraVehicle) {
+      const dx = base[0] + X - cameraVehicle.x,
+        dz = base[2] + Z - cameraVehicle.z,
+        lateral = dx * cameraVehicle.fz - dz * cameraVehicle.fx,
+        longitudinal = dx * cameraVehicle.fx + dz * cameraVehicle.fz;
+      if (Math.abs(lateral) < 1.18 && Math.abs(longitudinal) < 2.18 &&
+          Y > cameraVehicle.y - 1.05 && Y < cameraVehicle.y + 1.1) return true;
+    }
     if (
       !hit.drawn ||
       Y < hit.z + 0.19 ||

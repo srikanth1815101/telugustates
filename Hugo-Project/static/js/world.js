@@ -1,3 +1,7 @@
+import { vehicleCanTravel } from "./vehicle-contacts.js";
+import { syncVehicleRocks } from "./vehicle-rocks.js";
+import { VEHICLES, DEFAULT_VEHICLE } from "./vehicle-catalog.js";
+import { makeSteeringPivot, prepareWheelSuspension, animateCarWheels } from "./car-wheels.js";
 import { laneSoil } from "./lane-soil.js";
 import { hamletScene, marks, updateRouteLeaves } from "./hamlet-scene.js";
 import { pathTo, guideStep, drawHolding } from "./hamlet-route.js";
@@ -17,7 +21,13 @@ import { dev } from "./edition.js";
 import { Tread } from "./tread.js";
 import { yards, wayside, restStone } from "./timber-yard.js";
 import { PocketMap } from "./pocket-map.js";
-import { readPosition, writePosition } from "./position-book.js";
+import { writePosition } from "./position-book.js";
+import { loadPrefs, savePrefs } from "./field-prefs.js";
+import { SimClock } from "./sim-clock.js";
+import { createLifeMeshes } from "./life-meshes.js";
+import { initGameUI } from "./game-ui.js";
+import { preloadGameModels } from "./game-models.js";
+import { MODELS } from "../../tools/model-spec.mjs";
 import { dampGround } from "./regional-weather.js";
 import { RunoffWindow } from "./rain-ground.js";
 import { calendar, windowLight, disciplinedClock } from "./world-calendar.js";
@@ -45,6 +55,8 @@ import { acreEntry, fenceAt } from "./acre-edge.js";
 import { FootCover, surfaceName } from "./foot-cover.js";
 import { loadPeople } from "./art-library.js";
 import { traveller } from "./traveller.js";
+import { createAvatarSkins } from "./avatar-skins.js";
+import { createVehicleFuel } from "./vehicle-fuel.js";
 import { WalkMotor } from "./walk-motor.js";
 import { loadSurvey, regional, Annotations, horizon } from "./survey.js";
 import { atmosphere, trueNorth, smooth } from "./sky.js";
@@ -65,63 +77,39 @@ const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 const next = () => new Promise((r) => requestAnimationFrame(r));
 export async function expedition(host, a, tr, paper, fail, boundaries) {
   const wallClock = disciplinedClock();
+  let vehicleFuel = createVehicleFuel();
   let calendarAt = Date.now(),
     weatherCell = "";
-  const prefs = {
-    third: true,
-    relief: 2,
-    season: "auto",
-    weather: "auto",
-    reduceFlash: true,
-    time: "shared4",
-    hour: 12,
-    quality: "auto",
-    life: false,
-    motion: false,
-    walker: "woman",
-    left: false,
-    hideMini: false,
-    hideCompact: false,
-    invert: false,
-    recenter: true,
-    haptics: false,
-    saver: false,
-    gain: 1,
-  };
-  try {
-    const p = JSON.parse(localStorage.getItem("atlas-field-v5") || "{}");
-    for (const [k, set] of Object.entries({
-      walker: ["woman", "man"],
-      weather: ["auto", "Clear", "Cloudy", "Light rain", "Rain", "Heavy rain"],
-      season: ["auto", "retreat", "monsoon", "winter", "summer"],
-      time: ["shared4", "shared2", "shared6", "golden", "day", "dusk", "live"],
-      quality: ["auto", "low", "medium", "high"],
-    }))
-      if (set.includes(p[k])) prefs[k] = p[k];
-    if (typeof p.third !== "boolean") {
-      const old = readPosition(a);
-      if (typeof old?.third === "boolean") prefs.third = old.third;
-    }
-    prefs.life = p.life === true;
-    for (const k of [
-      "third",
-      "hideMini",
-      "hideCompact",
-      "invert",
-      "recenter",
-      "haptics",
-      "saver",
-      "motion",
-      "reduceFlash",
-    ])
-      if (typeof p[k] === "boolean") prefs[k] = p[k];
-    if (Number.isFinite(p.gain)) prefs.gain = clamp(p.gain, 0.4, 2.2);
-  } catch {}
-  const save = () => {
-    try {
-      localStorage.setItem("atlas-field-v5", JSON.stringify(prefs));
-    } catch {}
-  };
+  // Phase 1 split: preferences live in field-prefs.js; the motor and future
+  // systems tick through a shared fixed-step clock (1/120 s).
+  const prefs = loadPrefs(a);
+  const save = () => savePrefs(prefs);
+  const simClock = new SimClock();
+  // Phase 2: ?physics=1 runs Rapier heightfields + a kinematic capsule in
+  // parallel with the motor (diagnostics; the certified walker stays
+  // authoritative). physSample is refreshed every ground() so streaming
+  // always reads the live district surface even if L.s changes.
+  const wantPhysics = /[?&]physics=1(?:&|$)/.test(location.search);
+  // Phase 3: opt-in post stack (bloom + ACES + SMAA). Built lazily; only
+  // used on tier 2 with the saver off, or whenever ?fx=1 is present.
+  const wantFx = /[?&]fx=1(?:&|$)/.test(location.search);
+  let postfx = null,
+    postfxP = null;
+  const fbSize = new T.Vector2();
+  let physics = null,
+    physicsP = null,
+    physicsPrev = null,
+    physSample = null;
+  // Phase 5: farm HUD state — declared before any frame can run so
+  // ground() never hits a temporal-dead-zone reference.
+  let lifeRef = null,
+    farmBtn = null,
+    farmAct = null,
+    farmCropIx = 0;
+  function toast(t) {
+    const n = q("#room-notice");
+    if (n) n.textContent = t;
+  }
   const [stops, worldConfig, naturalRoutes, walkArt] = await Promise.all([
     get(dev ? "ecology/stops.json" : "living/public/places.json"),
     get("living/world.json"),
@@ -179,7 +167,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   try {
     gl = canvas.getContext("webgl2", {
       alpha: false,
-      antialias: !matchMedia("(pointer:coarse)").matches,
+      antialias: true,
       powerPreference: "high-performance",
       depth: true,
       preserveDrawingBuffer: false,
@@ -189,7 +177,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
-    antialias: !matchMedia("(pointer:coarse)").matches,
+    antialias: true,
     alpha: false,
   });
   let data;
@@ -206,7 +194,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   dock.append(deck);
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", msg("world.canvas"));
-  host.innerHTML = `<div class="world-top"><a class="world-back" href="#">← <span></span></a><div class="world-id"><i class="dot"></i><span></span><b></b></div><div class="chart-switch"><button data-view="3d" aria-pressed="true">3D</button><button data-view="map"></button></div><button class="world-btn" id="world-menu" data-msg-aria="hud.menu">${icon("menu")}</button></div><div id="life-read" hidden></div><div class="greeting" hidden></div><div class="world-hud"><div class="eyebrow"><i class="dot"></i><span id="world-district"></span></div><div><span id="gps"></span><button id="copy-gps" data-msg-aria="details.copyCoords">${icon("copy")}</button></div><small id="alt"></small><div class="conditions"><b id="acre-now"></b><span id="clock-now"></span><span id="weather-now"></span></div></div><div class="pace-panel"><span id="underfoot"></span><button type="button" id="hop" data-msg="hud.jump"></button><button type="button" id="pace" aria-pressed="false" data-msg="hud.sprint"></button></div><button id="use-door" type="button" hidden aria-keyshortcuts="E"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 21h17M6 20V3h12v17M7 4l7 2v14l-7-1z"/><path d="M11.4 12.4h.2"/></svg><span></span><kbd>E</kbd></button><span id="room-notice" role="status" aria-live="polite" class="door-sr"></span><div class="walk-help"></div><div class="joystick" role="group" data-msg-aria="hud.stick"><b></b></div><aside class="world-sheet" hidden><div class="sheet-head"><strong></strong><button class="icon-btn" id="hide-sheet" data-msg-aria="hud.closeMenu">${icon("close")}</button></div><section class="walk-settings"><div class="eyebrow" data-msg="menu.scenery"></div><div class="field-pair"><label><span data-msg="menu.season"></span><select id="season"><option value="auto" data-msg="season.shared"></option><option value="retreat" data-msg="season.retreat"></option><option value="winter" data-msg="menu.winter"></option><option value="summer" data-msg="menu.summer"></option><option value="monsoon" data-msg="menu.monsoon"></option></select></label><label><span data-msg="menu.light"></span><select id="light"><option value="shared4" data-msg="time.four"></option><option value="shared2" data-msg="time.two"></option><option value="shared6" data-msg="time.six"></option><option value="golden" data-msg="menu.golden"></option><option value="day" data-msg="menu.day"></option><option value="dusk" data-msg="menu.dusk"></option><option value="live" data-msg="menu.live"></option></select></label></div><label><span data-msg="weather.sim"></span><select id="sim-weather"><option value="auto" data-msg="menu.auto"></option><option value="Clear" data-msg="weather.clear"></option><option value="Cloudy" data-msg="weather.cloudy"></option><option value="Light rain" data-msg="weather.drizzle"></option><option value="Rain" data-msg="weather.rain"></option><option value="Heavy rain" data-msg="weather.heavy"></option></select></label><label><span data-msg="menu.quality"></span><select id="quality"><option value="auto" data-msg="menu.auto"></option><option value="low" data-msg="menu.low"></option><option value="medium" data-msg="menu.medium"></option><option value="high" data-msg="menu.high"></option></select></label></section><p class="detail-note"></p><button class="mode detail-trial" hidden></button><div class="sheet-foot"><button class="lang" data-lang data-msg-aria="menu.language">EN / తెలుగు</button><button class="sub-link" data-open="about"></button></div><p class="generated-note"></p><p class="creditline">© OpenStreetMap contributors · Copernicus DEM · ESA WorldCover · HydroLAKES · LGD. <a href="${url("frozen/credits.md")}" data-msg="menu.licences"></a> · <a href="${url("library/CREDITS.html")}" data-msg="menu.art"></a></p></aside>`;
+  host.innerHTML = `<div class="world-top"><a class="world-back" href="#">← <span></span></a><div class="world-id"><i class="dot"></i><span></span><b></b></div><div class="chart-switch"><button data-view="3d" aria-pressed="true">3D</button><button data-view="map"></button></div><button class="world-btn" id="world-menu" data-msg-aria="hud.menu">${icon("menu")}</button></div><div id="life-read" hidden></div><div class="greeting" hidden></div><div class="world-hud"><div class="eyebrow"><i class="dot"></i><span id="world-district"></span></div><div><span id="gps"></span><button id="copy-gps" data-msg-aria="details.copyCoords">${icon("copy")}</button></div><small id="alt"></small><div class="conditions"><b id="acre-now"></b><span id="clock-now"></span><span id="weather-now"></span></div></div><div class="pace-panel"><span id="underfoot"></span><button type="button" id="hop" data-msg="hud.jump"></button><button type="button" id="pace" aria-pressed="false" data-msg="hud.sprint"></button></div><button id="use-door" type="button" hidden aria-keyshortcuts="E"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 21h17M6 20V3h12v17M7 4l7 2v14l-7-1z"/><path d="M11.4 12.4h.2"/></svg><span></span><kbd>E</kbd></button><span id="room-notice" role="status" aria-live="polite" class="door-sr"></span><div class="walk-help"></div><div class="joystick" role="group" data-msg-aria="hud.stick"><b></b></div><aside class="world-sheet" hidden><div class="sheet-head"><strong></strong><button class="icon-btn" id="hide-sheet" data-msg-aria="hud.closeMenu">${icon("close")}</button></div><section class="walk-settings"><div class="eyebrow" data-msg="menu.scenery"></div><div class="field-pair"><label><span data-msg="menu.season"></span><select id="season"><option value="auto" data-msg="season.shared"></option><option value="retreat" data-msg="season.retreat"></option><option value="winter" data-msg="menu.winter"></option><option value="summer" data-msg="menu.summer"></option><option value="monsoon" data-msg="menu.monsoon"></option></select></label><label><span data-msg="menu.light"></span><select id="light"><option value="shared4" data-msg="time.four"></option><option value="shared2" data-msg="time.two"></option><option value="shared6" data-msg="time.six"></option><option value="golden" data-msg="menu.golden"></option><option value="day" data-msg="menu.day"></option><option value="dusk" data-msg="menu.dusk"></option><option value="live" data-msg="menu.live"></option></select></label></div><label><span data-msg="weather.sim"></span><select id="sim-weather"><option value="auto" data-msg="menu.auto"></option><option value="Clear" data-msg="weather.clear"></option><option value="Cloudy" data-msg="weather.cloudy"></option><option value="Light rain" data-msg="weather.drizzle"></option><option value="Rain" data-msg="weather.rain"></option><option value="Heavy rain" data-msg="weather.heavy"></option></select></label><label><span data-msg="menu.quality"></span><select id="quality"><option value="auto" data-msg="menu.auto"></option><option value="low" data-msg="menu.low"></option><option value="medium" data-msg="menu.medium"></option><option value="high" data-msg="menu.high"></option></select></label></section><p class="detail-note"></p><button class="mode detail-trial" hidden></button><div class="sheet-foot"><button class="lang" data-lang data-msg-aria="menu.language">EN / తెలుగు</button><button class="sub-link" id="open-credits"></button></div><p class="generated-note"></p><p class="creditline">© OpenStreetMap contributors · Copernicus DEM · ESA WorldCover · HydroLAKES · LGD. <a href="${url("frozen/credits.md")}" data-msg="menu.licences"></a> · <a href="${url("library/CREDITS.html")}" data-msg="menu.art"></a></p></aside>`;
   const q = (s) => host.querySelector(s),
     dq = (s) => deck.querySelector(s),
     sheet = q(".world-sheet"),
@@ -260,6 +248,52 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     if (!a.shards.includes(shard)) return null;
     return (await get("data/search/" + shard + ".json"))[u] || null;
   };
+  // This is a device-local selection, not proof of account ownership.
+  let boundResident = null;
+  let boundSerial = 0;
+  let vehicleSerial = 0;
+  let selectedVehicle = DEFAULT_VEHICLE;
+  try {
+    const saved = localStorage.getItem("atlas-selected-vehicle-v1");
+    if (VEHICLES.some(v => v.id === saved)) selectedVehicle = saved;
+  } catch {}
+  let farmSlotId = "";
+  let farmSaveQueue = Promise.resolve();
+  let farmSaveElapsed = 0;
+  // Farm slots follow the device-local resident selection, not an account.
+  // Serialize writes so a slow earlier write cannot overwrite a later one.
+  function persistFarm() {
+    if (!farmSlotId || !atlasLife.farming) return farmSaveQueue;
+    const slot = farmSlotId, snapshot = atlasLife.farming.serialise();
+    farmSaveQueue = farmSaveQueue.catch(() => {}).then(() =>
+      atlasLife._save.saveSlot(slot, { farming: snapshot }));
+    return farmSaveQueue;
+  }
+  async function loadBoundResident(id) {
+    const serial = ++boundSerial;
+    boundResident = null;
+    farmMode = false;
+    if (lifeRef?._drive) lifeRef.exitVehicle();
+    lifeRef?.clearVehicle?.();
+    vehicleFuel.flush();
+    const pending = persistFarm();
+    farmSlotId = "";
+    const record = id ? await pinFromName(id) : null;
+    const life = await atlasLife.ready();
+    await pending.catch(() => {});
+    const slot = record ? `farm:${id}` : "";
+    const saved = slot ? await life._save.loadSlot(slot) : null;
+    if (serial !== boundSerial) return;
+    life.farming.restore(saved?.data?.farming ?? { plots: [] });
+    farmSlotId = slot;
+    farmSaveElapsed = 0;
+    if (record) vehicleFuel = createVehicleFuel(globalThis.localStorage, `atlas-vehicle-fuel-v1:${id}`);
+    boundResident = record;
+  }
+  readStoredResidentId().then(loadBoundResident).catch(() => {});
+  const inBoundAcre = (mx, my) => !!boundResident &&
+    Math.floor(mx) === boundResident.c[0] && Math.floor(my) === boundResident.c[1];
+  let farmMode = false;
   const pref = matchMedia("(prefers-reduced-motion:reduce)"),
     gov = new Governor(deviceTier(renderer)),
     tiles = new Tiles(a),
@@ -327,7 +361,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     lastHud = -1e8,
     richSpawn = [],
     latestRich = null,
-    pixelBudget = gov.cap === 0 ? 90000 : 205000,
+    pixelBudget = gov.cap === 0 ? 420000 : 600000,
     softWindow = [],
     lastSize = "",
     resizePending = false,
@@ -381,6 +415,15 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     portrait = false;
   avatar.add(walker.group);
   scene.add(avatar);
+  // Pack character skins (Quaternius CC0) replace the walker when chosen
+  // in Settings; "" keeps the classic procedural traveller.
+  const avatarSkins = createAvatarSkins(scene, T, renderer);
+  globalThis.__avatarSkins = avatarSkins; // e2e hook
+  if (prefs.skin) {
+    avatarSkins.set(prefs.skin).then((ok) => {
+      if (ok) walker.group.visible = !avatarSkins.active;
+    });
+  }
   avatar.visible = false;
   // An inexpensive soft contact shadow, including on Low; disappears beneath the swimmer.
   const floorShade = new T.Mesh(
@@ -421,6 +464,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     if (size === lastSize) return;
     lastSize = size;
     renderer.setDrawingBufferSize(w, h, ratio);
+    postfx?.syncSize(w, h, Math.round(w * ratio), Math.round(h * ratio));
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     const bb = a.project.bbox_wgs84;
@@ -622,7 +666,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     }, "image/png");
   }
   ui = fieldHUD(host, deck, on, tr, {
-    leave: () => paper(true),
+    leave: () => { window.__gameUI?.clearDriveInput?.(); ui.close(); paper(true); },
     zoomTo: (distance) =>
       zoom((mode === "ground" ? (third ? follow : 0.09) : goal.r) / distance),
     classLabel: (u) => msg("resident." + recordKind(a.recordStats, u)),
@@ -734,7 +778,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     );
     lens.setAttribute("aria-pressed", String(third));
     q(".generated-note").textContent = msg("menu.disclaimer");
-    q(".sheet-foot [data-open]").textContent = msg("menu.credits");
+    q("#open-credits").textContent = msg("menu.credits");
+    q("#open-credits").onclick = () => window.__gameUI?.openCredits?.();
     q(".walk-help").textContent = msg("menu.keys");
     q(".detail-trial").textContent = msg("menu.trial");
     q(".detail-trial").hidden = prefs.saver || gov.cap < 2;
@@ -1036,6 +1081,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   });
   on(window, "atlas:resident-bound", async (e) => {
     const id = e.detail;
+    await loadBoundResident(id);
     if (id) {
       const found = await pinFromName(id);
       if (found) preferred = found;
@@ -2206,6 +2252,60 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     lastLabels = -1e8;
     dirty = true;
   }
+  // Wheel-spin accumulator for the buggy visuals — outside ground() so it
+  // survives the per-frame call.
+  // Engine note (WebAudio, synthesised — no asset, no network) + dust
+  // puff pool for the wheels.
+  let engine = null,
+    dustClock = 0;
+  const dust = [];
+  let dustIx = 0;
+  function engineAudio() {
+    if (engine !== null) return engine;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = 54;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 380;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      osc.connect(lp).connect(gain).connect(ctx.destination);
+      osc.start();
+      engine = { ctx, osc, lp, gain };
+    } catch {
+      engine = false;
+    }
+    return engine;
+  }
+  function dustPuff(x, y, z) {
+    if (!dust.length) {
+      for (let i = 0; i < 10; i++) {
+        const m = new T.Mesh(
+          new T.PlaneGeometry(0.4, 0.4),
+          new T.MeshBasicMaterial({
+            color: 0xcbb89a,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          }),
+        );
+        m.visible = false;
+        scene.add(m);
+        dust.push({ m, life: 0 });
+      }
+    }
+    const d = dust[dustIx++ % dust.length];
+    d.m.position.set(x, y, z);
+    d.m.scale.setScalar(1);
+    d.m.material.opacity = 0.45;
+    d.m.visible = true;
+    d.life = 0.55;
+  }
+
   function ground(dt, now) {
     const act = canPlay();
     stick = input.stick();
@@ -2249,6 +2349,605 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       oy = y,
       S = L.s,
       h = Math.min(0.24, dt);
+    if (wantPhysics)
+      physSample = (sx, sz) => S.ground(S.atlas.x + sx / U, S.atlas.y - sz / U);
+    // Phase 5: keep the life-sim fed with the live surface; tick every
+    // subsystem and reconcile meshes + the contextual action button.
+    if (lifeRef) {
+      lifeRef._ground = (gx, gz) => S.ground(gx, gz);
+      lifeRef._day = () =>
+        calendar(Date.now(), prefs.worldConfig, prefs.time, prefs.hour).day;
+      lifeRef._unscene = (sx, sz) => [
+        S.atlas.x + sx / U,
+        S.atlas.y - sz / U,
+      ];
+      lifeRef._place = (mx, my, root) => {
+        motor.x = mx;
+        motor.y = my;
+        motor.root = root;
+        motor.air = 0;
+        if (motor.touch) motor.touch.z = root;
+      };
+      lifeRef._grade = (gx, gz) => S.gradeAt(gx, gz);
+      lifeRef._face = (gx, gz) => (S.floor ? S.floor(gx, gz) : S.sample(gx, gz));
+      lifeRef._motor = () => ({ x: motor.x, y: motor.y, yaw: motor.yaw });
+      lifeRef._scene = (mx, my, h) =>
+        S.worldXYZ(mx, my, h ?? S.ground(mx, my));
+      lifeRef._sceneHeight = (sx, sz) =>
+        S.ground(S.atlas.x + sx / U, S.atlas.y - sz / U);
+      lifeRef._scene3d = scene;
+      lifeRef._T = T;
+
+      // The locally selected resident gets one car near their house. It is
+      // created only when the player approaches, to avoid distant physics work.
+      if (boundResident?.court?.gate && !lifeRef._vehicle && !lifeRef._carLoading && !lifeRef._testingSpawn &&
+          Math.hypot(motor.x - boundResident.court.gate[0], motor.y - boundResident.court.gate[1]) * U < 100 &&
+          performance.now() > (lifeRef._carRetryAt || 0)) {
+        const owner = lifeRef;
+        owner._carLoading = owner.spawnVehicle().catch((e) => {
+          owner._carRetryAt = performance.now() + 10000;
+          console.warn("[car]", e);
+        }).finally(() => { owner._carLoading = null; });
+      }
+
+      // --- placement ghost (Phase 4): walk-and-rotate preview before
+      // committing a build. All state lives on lifeRef so game-ui can
+      // drive it through the same provider pattern as _face/_place.
+      lifeRef._placeBegin = async (type) => {
+        if (!lifeRef.building?.structures?.[type]) return false;
+        if (lifeRef._ghost && lifeRef._ghostType !== type) {
+          scene.remove(lifeRef._ghost);
+          lifeRef._ghost = null;
+        }
+        lifeRef._ghostType = type;
+        lifeRef._placing = { type, yaw: motor.yaw ?? 0, valid: false, why: "" };
+        if (!lifeRef._ghost) {
+          try {
+            const { loadGameModel } = await import("./game-models.js");
+            const g = await loadGameModel(type);
+            if (g) {
+              g.traverse((o) => {
+                if (o.isMesh && o.material) {
+                  o.material = o.material.clone();
+                  o.material.transparent = true;
+                  o.material.opacity = 0.55;
+                  o.material.depthWrite = false;
+                }
+              });
+              lifeRef._ghost = g;
+              scene.add(g);
+            }
+          } catch (e) {
+            console.warn("ghost model", e);
+          }
+          if (!lifeRef._ghost) {
+            const box = new T.Mesh(
+              new T.BoxGeometry(1.6, 1.2, 1.6),
+              new T.MeshStandardMaterial({
+                transparent: true,
+                opacity: 0.5,
+                depthWrite: false,
+              }),
+            );
+            lifeRef._ghost = box;
+            scene.add(box);
+          }
+        }
+        lifeRef._ghost.visible = true;
+        return true;
+      };
+      lifeRef._placeRotate = (d) => {
+        if (lifeRef._placing)
+          lifeRef._placing.yaw =
+            (lifeRef._placing.yaw + d + Math.PI * 4) % (Math.PI * 2);
+      };
+      lifeRef._placeEnd = () => {
+        lifeRef._placing = null;
+        if (lifeRef._ghost) lifeRef._ghost.visible = false;
+        window.__gameUI?.placeUI?.(null);
+      };
+      lifeRef._placeConfirm = () => {
+        const pl = lifeRef._placing;
+        if (!pl) return { ok: false, why: "nothing" };
+        const yaw = motor.yaw ?? 0;
+        const gx = motor.x - Math.sin(yaw) * 2.6;
+        const gz = motor.y - Math.cos(yaw) * 2.6;
+        return lifeRef.building.place(pl.type, gx, gz, pl.yaw);
+      };
+
+      // --- fishing viz (Phase 4): a bobber + line where the cast landed
+      if (!lifeRef._viz)
+        lifeRef._viz = { bob: null, line: null, on: false, x: 0, y: 0, z: 0 };
+      lifeRef._vizCast = () => {
+        const vz = lifeRef._viz;
+        const vyaw = motor.yaw ?? 0;
+        const vdx = -Math.sin(vyaw),
+          vdz = -Math.cos(vyaw);
+        let vhit = null;
+        for (let d = 2; d <= 16; d += 1) {
+          const gx = motor.x + vdx * d,
+            gz = motor.y + vdz * d;
+          const f = lifeRef._face(gx, gz);
+          if ((f.depth ?? 0) >= 0.5) {
+            vhit = { gx, gz, f };
+            break;
+          }
+        }
+        if (!vhit) {
+          const f = lifeRef._face(motor.x, motor.y);
+          if ((f.depth ?? 0) < 0.5) return;
+          vhit = { gx: motor.x, gz: motor.y, f };
+        }
+        const surf = Number.isFinite(vhit.f.line)
+          ? vhit.f.line
+          : S.ground(vhit.gx, vhit.gz);
+        const [vsx, vsy, vsz] = S.worldXYZ(vhit.gx, vhit.gz, surf);
+        if (!vz.bob) {
+          const g = new T.Group();
+          const body = new T.Mesh(
+            new T.SphereGeometry(0.09, 10, 8),
+            new T.MeshStandardMaterial({ color: 0xe23b2e, roughness: 0.55 }),
+          );
+          const tip = new T.Mesh(
+            new T.CylinderGeometry(0.02, 0.02, 0.16, 6),
+            new T.MeshStandardMaterial({ color: 0xf5f0e6 }),
+          );
+          tip.position.y = 0.11;
+          g.add(body, tip);
+          g.visible = false;
+          g.frustumCulled = false;
+          scene.add(g);
+          vz.bob = g;
+          const geo = new T.BufferGeometry().setFromPoints([
+            new T.Vector3(),
+            new T.Vector3(),
+          ]);
+          const line = new T.Line(
+            geo,
+            new T.LineBasicMaterial({
+              color: 0xf5f0e6,
+              transparent: true,
+              opacity: 0.9,
+            }),
+          );
+          line.frustumCulled = false;
+          line.visible = false;
+          scene.add(line);
+          vz.line = line;
+        }
+        vz.x = vsx;
+        vz.y = vsy;
+        vz.z = vsz;
+        vz.on = true;
+        vz.bob.visible = true;
+        vz.line.visible = true;
+        vz.bob.position.set(vsx, vsy, vsz);
+      };
+
+      // --- market stall + vendor NPC (Phase 4): a physical landmark the
+      // walker can approach; tapping Trade opens the market screen.
+      if (!lifeRef._stallInit) {
+        lifeRef._stallInit = true;
+        (async () => {
+          try {
+            const sy0 = motor.yaw ?? 0;
+            const sfx = -Math.sin(sy0),
+              sfz = -Math.cos(sy0);
+            // ~6 m ahead and 3 m to the side of where the walker spawns.
+            const sgx = motor.x + sfx * 6 - sfz * 3;
+            const sgz = motor.y + sfz * 6 + sfx * 3;
+            const sgy = S.ground(sgx, sgz);
+            const [ssx, ssy, ssz] = S.worldXYZ(sgx, sgz, sgy);
+            const stallYaw = Math.atan2(-sfx, -sfz);
+            const { loadGameModel } = await import("./game-models.js");
+            const st = await loadGameModel("stall");
+            if (st) {
+              st.position.set(ssx, ssy, ssz);
+              st.rotation.y = stallYaw;
+              scene.add(st);
+            }
+            const { loadPeople } = await import("./art-library.js");
+            await loadPeople();
+            const { traveller } = await import("./traveller.js");
+            const npc = traveller(prefs.walker === "man" ? "woman" : "man");
+            const ngx = sgx - sfx * 1.7,
+              ngz = sgz - sfz * 1.7;
+            const ngy = S.ground(ngx, ngz);
+            const [nsx, nsy, nsz] = S.worldXYZ(ngx, ngz, ngy);
+            npc.group.position.set(nsx, nsy, nsz);
+            npc.group.rotation.y = stallYaw;
+            scene.add(npc.group);
+            lifeRef._stall = {
+              scene: [ssx, ssy, ssz],
+              npcScene: [nsx, nsy, nsz],
+              npc,
+              yaw: stallYaw,
+            };
+          } catch (e) {
+            console.warn("stall", e);
+          }
+        })();
+      }
+
+      // --- vehicle: inputs, physics step, mesh, optional ride ---
+      if (lifeRef._vehicle) {
+        const rig = lifeRef._vehicle.rig;
+        const pedals = lifeRef._drive && act ? window.__gameUI?.driveInput : null;
+        const requestedF = pedals?.throttle || f;
+        const testing = !!lifeRef._vehicle.test;
+        if (lifeRef._drive && !testing) vehicleFuel.consume(h, pedals?.brake ? 0 : requestedF);
+        const driveF = testing || vehicleFuel.amount > 0 ? requestedF : 0;
+        if (lifeRef._drive) window.__gameUI?.setFuel?.(testing ? 100 : vehicleFuel.amount);
+        const driveR = pedals?.steer || r;
+        const stickF = driveF, stickR = driveR;
+        if (lifeRef._drive) {
+          // Looking forward along +Z, screen-right is chassis -X.
+          // Rapier's positive steer turns +X, so invert the user input.
+          const brake = pedals?.brake || 0;
+          rig.input(brake ? 0 : driveF, -driveR, brake);
+          r = 0;
+          f = 0;
+        } else {
+          // Parking brake: full stop while nobody is driving — a partial
+          // brake let the buggy roll away down the audit slope.
+          rig.input(0, 0, 1);
+        }
+        // Rapier's controller must be updated at each fixed physics tick,
+        // not just once per render frame (which varies widely on phones).
+        const beforePos = rig.position(), beforeRot = rig.rotation();
+        const vehicle = lifeRef._vehicle;
+        vehicle.rockTimer = (vehicle.rockTimer || 0) - h;
+        if (vehicle.rockTimer <= 0) {
+          syncVehicleRocks(vehicle.phys, vehicle.rocks, [...(L.solids || []), ...(L.nearCover || [])], vehicle.physOrigin, lifeRef._scene, beforePos);
+          vehicle.rockTimer = 0.5;
+        }
+        lifeRef._vehicle.phys.step(h, (step) => rig.step(step));
+        const afterPos = rig.position(), afterRot = rig.rotation();
+        if (lifeRef._drive && !vehicleCanTravel(
+          {x:beforePos.x, z:beforePos.z, q:beforeRot},
+          {x:afterPos.x, z:afterPos.z, q:afterRot},
+          S.atlas, [...(L.solids || []), ...(L.nearCover || [])], L.camHomes || [], lifeRef._vehicle.shape)) {
+          const current = rig.chassis.translation();
+          rig.chassis.setTranslation({x:beforePos.x-lifeRef._vehicle.physOrigin.x, y:current.y, z:beforePos.z-lifeRef._vehicle.physOrigin.z}, true);
+          rig.chassis.setRotation(beforeRot, true);
+          const velocity = rig.chassis.linvel();
+          rig.chassis.setLinvel({x:0,y:velocity.y,z:0}, true);
+          rig.chassis.setAngvel({x:0,y:0,z:0}, true);
+        }
+        const localPos = rig.chassis.translation();
+        const vehiclePhysics = lifeRef._vehicle.phys;
+        const tile = vehiclePhysics.tileOf(localPos.x, localPos.z).join(":");
+        if (tile !== lifeRef._vehicle.tile) {
+          vehiclePhysics.syncTiles(localPos.x, localPos.z);
+          lifeRef._vehicle.tile = tile;
+        }
+        const vp = rig.position();
+        const vr = rig.rotation();
+        if (lifeRef._vehicle.mesh) {
+          const vm = lifeRef._vehicle.mesh;
+          vm.position.set(vp.x, vp.y, vp.z);
+          vm.quaternion.set(vr.x, vr.y, vr.z, vr.w);
+          const lamps = vm.userData.lamps;
+          if (lamps) {
+            const brakeOn = !!(lifeRef._drive && pedals?.brake);
+            const blink = lifeRef._drive && Math.abs(driveR) > 0.2 && Math.floor(elapsed * 2) % 2 === 0;
+            lamps.brake.forEach(light => light.emissiveIntensity = brakeOn ? 2.5 : 0.12);
+            lamps.turn[0].emissiveIntensity = blink && driveR > 0 ? 2.5 : 0.05;
+            lamps.turn[1].emissiveIntensity = blink && driveR < 0 ? 2.5 : 0.05;
+          }
+          const wh = vm.userData && vm.userData.wheels;
+          if (wh && wh.fl) {
+            const st = rig.steerAngle ? rig.steerAngle() : 0;
+            animateCarWheels(wh, rig.controller, st);
+          }
+        }
+        if (lifeRef._drive) {
+          // Seated rider: feet on the floorboard (hips land on the seat
+          // via traveller's sit pose), yaw locked to the chassis so the
+          // camera looks over the bonnet.
+          motor.x = S.atlas.x + vp.x / U;
+          motor.y = S.atlas.y - vp.z / U;
+          motor.root = vp.y - 0.16;
+          motor.air = 0;
+          motor.speed = 0;
+          if (motor.touch) motor.touch.z = motor.root;
+          const fwd = v3.set(0, 0, 1).applyQuaternion(
+            { x: vr.x, y: vr.y, z: vr.z, w: vr.w },
+          );
+          // Walk yaw points opposite the chassis +z (see spawn note),
+          // so add PI to face the rider over the bonnet.
+          motor.yaw = Math.atan2(fwd.x, fwd.z) + Math.PI;
+          if (!input.isLooking() && now - Math.max(input.lastLook(), lastPadLook) > 1200)
+            yaw = turn(yaw, motor.yaw, 1 - Math.exp(-h * 2.5));
+        }
+        // Engine note + wheel dust (only while driving, and moving). The
+        // context is created on the enter click so autoplay policy is happy.
+        const ea = lifeRef._drive ? engineAudio() : engine || null;
+        const spd = Math.abs(rig.speed() || 0);
+        if (ea) {
+          if (ea.ctx.state === "suspended") ea.ctx.resume();
+          const t = ea.ctx.currentTime;
+          ea.osc.frequency.setTargetAtTime(
+            lifeRef._drive ? 54 + spd * 8.5 : 54,
+            t,
+            0.09,
+          );
+          ea.gain.gain.setTargetAtTime(
+            lifeRef._drive ? 0.04 + Math.min(0.05, spd * 0.0045) : 0,
+            t,
+            0.1,
+          );
+          window.__gameUI?.setSpeed?.(lifeRef._drive ? spd * 3.6 : null);
+        } else {
+          window.__gameUI?.setSpeed?.(null);
+        }
+        if (lifeRef._drive && spd > 2.4) {
+          dustClock += h;
+          if (dustClock > 0.1) {
+            dustClock = 0;
+            const q = { x: vr.x, y: vr.y, z: vr.z, w: vr.w };
+            const back = v3.set(0, 0, -1).applyQuaternion(q);
+            const side = new T.Vector3(1, 0, 0).applyQuaternion(q);
+            const gy = vp.y - 0.42;
+            dustPuff(vp.x + back.x * 0.9 + side.x * 0.66, gy, vp.z + back.z * 0.9 + side.z * 0.66);
+            dustPuff(vp.x + back.x * 0.9 - side.x * 0.66, gy, vp.z + back.z * 0.9 - side.z * 0.66);
+          }
+        }
+        for (const d of dust) {
+          if (d.life <= 0) continue;
+          d.life -= h;
+          const k = Math.max(0, d.life / 0.55);
+          d.m.material.opacity = 0.45 * k;
+          d.m.scale.setScalar(1 + (1 - k) * 2.6);
+          d.m.quaternion.copy(cam.quaternion);
+          if (d.life <= 0) d.m.visible = false;
+        }
+        // Flip-safe settle: on a slope the fresh spawn can roll onto its
+        // side (audit phone-01 / shot 05). While parked and unsettled,
+        // stand it back upright a few times, then leave physics alone.
+        {
+          // Park hold: freeze an unoccupied chassis to prevent slope creep.
+          // Never apply it to a seated driver, who must be able to coast.
+          const v = lifeRef._vehicle;
+          v.rightT = (v.rightT || 0) + h;
+          const lv0 = v.rig.chassis.linvel();
+          const held = Math.hypot(lv0.x, lv0.y, lv0.z) < 0.6;
+          if (!lifeRef._drive && stickF === 0 && stickR === 0 && v.rightT > 0.7) {
+            const prb = v.rig.chassis;
+            // Keep the vertical suspension motion: cancelling it every frame
+            // can arrest the car above its settled ride height.
+            prb.setLinvel({ x: 0, y: lv0.y, z: 0 }, true);
+            prb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+          }
+          // Right the chassis when it is nearly stopped and lying on
+          // its side/back (spawn settles, slope rolls). Never fights a
+          // vehicle that is actually moving.
+          const upY = 1 - 2 * (vr.x * vr.x + vr.z * vr.z);
+          if (v.rightT > 0.7 && upY < 0.55 && held) {
+            const yawNow = Math.atan2(2 * (vr.w * vr.y), 1 - 2 * vr.y * vr.y);
+            const rb = v.rig.chassis;
+            const c = Math.cos(yawNow * 0.5), sn = Math.sin(yawNow * 0.5);
+            rb.setRotation({ x: 0, y: sn, z: 0, w: c }, true);
+            const p0 = rb.translation();
+            rb.setTranslation({ x: p0.x, y: p0.y + 0.5, z: p0.z }, true);
+            rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+            rb.setAngvel({ x: 0, y: 0, z: 0 }, true);
+            v.rightT = 0;
+          }
+        }
+      }
+
+      // --- placement ghost: follow 2.6 m ahead of the walker, tint by
+      // validity, and mirror state into the game-ui placement bar ---
+      if (lifeRef._placing && lifeRef.building) {
+        const pl = lifeRef._placing;
+        const pyaw = motor.yaw ?? 0;
+        const pgx = motor.x - Math.sin(pyaw) * 2.6;
+        const pgz = motor.y - Math.cos(pyaw) * 2.6;
+        const pv = lifeRef.building.validate(pl.type, pgx, pgz);
+        pl.valid = pv.ok;
+        pl.why = pv.why ?? "";
+        const [psx, psy, psz] = S.worldXYZ(pgx, pgz, S.ground(pgx, pgz));
+        if (lifeRef._ghost) {
+          lifeRef._ghost.position.set(psx, psy, psz);
+          lifeRef._ghost.rotation.y = pl.yaw;
+          const tint = pv.ok ? 0x58c470 : 0xe0524a;
+          lifeRef._ghost.traverse((o) => {
+            if (o.isMesh && o.material?.color) o.material.color.setHex(tint);
+          });
+        }
+        window.__gameUI?.placeUI?.({
+          type: pl.type,
+          valid: pl.valid,
+          why: pl.why,
+        });
+      }
+
+      // --- fishing: advance the cast FSM every frame ---
+      lifeRef.fishing?.tick(h);
+      // bobber + line visuals ride along with the cast state
+      {
+        const vz = lifeRef._viz;
+        const fphase = lifeRef.fishing?.phase ?? "idle";
+        if (vz?.on && vz.bob && (fphase === "waiting" || fphase === "bite")) {
+          const tt = now * 0.001;
+          const dip =
+            fphase === "bite"
+              ? -0.15 + Math.sin(tt * 16) * 0.05
+              : Math.sin(tt * 2.3) * 0.05;
+          vz.bob.position.set(vz.x, vz.y + dip, vz.z);
+          vz.bob.rotation.z = fphase === "bite" ? Math.sin(tt * 9) * 0.3 : 0;
+          vz.bob.visible = true;
+          vz.line.visible = true;
+          const pyaw = motor.yaw ?? 0;
+          const [px, , pz] = S.worldXYZ(motor.x, motor.y, 0);
+          const tipX = px - Math.sin(pyaw) * 0.45;
+          const tipY = (motor.touch?.z ?? motor.root ?? 0) + 1.32;
+          const tipZ = pz - Math.cos(pyaw) * 0.45;
+          const pos = vz.line.geometry.attributes.position;
+          pos.setXYZ(0, tipX, tipY, tipZ);
+          pos.setXYZ(
+            1,
+            vz.bob.position.x,
+            vz.bob.position.y + 0.1,
+            vz.bob.position.z,
+          );
+          pos.needsUpdate = true;
+        } else if (vz?.on) {
+          vz.on = false;
+          if (vz.bob) vz.bob.visible = false;
+          if (vz.line) vz.line.visible = false;
+        }
+      }
+
+      // --- livestock: steering + production + meshes ---
+      if (lifeRef.livestock) {
+        // A running walker scatters the nearest animals.
+        if (motor.speed > 2)
+          lifeRef.livestock.threaten(motor.x, motor.y, 0.06);
+        lifeRef.livestock.tick(h);
+        if (!lifeRef._meshes)
+          lifeRef._meshes = createLifeMeshes(scene, T, (mx, my, hh) =>
+            S.worldXYZ(mx, my, hh),
+          );
+        const animals = lifeRef.livestock.animals.map((a, i) => {
+          const p = a.agent.vehicle.position;
+          const gy = S.ground(p.x, p.z);
+          const [sx, sy, sz] = S.worldXYZ(p.x, p.z, gy);
+          return { key: i, kind: a.kind, x: sx, y: sy, z: sz };
+        });
+        lifeRef._meshes.syncAnimals(animals);
+      }
+
+      // --- structures placed through the build menu ---
+      if (lifeRef.building) {
+        if (!lifeRef._meshes)
+          lifeRef._meshes = createLifeMeshes(scene, T, (mx, my, hh) =>
+            S.worldXYZ(mx, my, hh),
+          );
+        lifeRef._meshes.syncStructures(lifeRef.building.placed());
+      }
+      lifeRef._meshesN = lifeRef._meshes?.count ?? 0;
+
+      // Farming mode is explicitly selected and applies only on the
+      // locally selected resident's assigned acre. Walk away to leave it.
+      const farmHere = inBoundAcre(motor.x, motor.y) && !lifeRef._drive;
+      if (!farmHere) farmMode = false;
+      window.__gameUI?.setFarmContext?.(farmHere, farmMode);
+      // --- farming: growth + contextual button (fishing overrides it) ---
+      if (lifeRef.farming) {
+        lifeRef.farming.tick(h);
+        if (farmSlotId && (farmSaveElapsed += h) >= 10) {
+          farmSaveElapsed = 0;
+          persistFarm().catch(() => {});
+        }
+      }
+      if (lifeRef.farming && lifeRef._scene3d) {
+        if (!lifeRef._meshes)
+          lifeRef._meshes = createLifeMeshes(scene, T, (mx, my, hh) =>
+            S.worldXYZ(mx, my, hh),
+          );
+        const plotList = lifeRef.farming.all().map((pl) => {
+          const [sx, sy, sz] = S.worldXYZ(pl.x, pl.z, S.ground(pl.x, pl.z));
+          return { key: String(pl.id), kind: pl.kind, stage: pl.stage, x: sx, y: sy, z: sz };
+        });
+        lifeRef._meshes.syncPlots(plotList);
+      }
+      if (farmBtn) {
+        const face = lifeRef._face(motor.x, motor.y);
+        const fish = lifeRef.fishing;
+        let label = "",
+          mode = null,
+          disabled = false;
+        let key = "",
+          sub = "",
+          uiMode = "";
+        if (lifeRef._vehicle && lifeRef._drive) {
+          mode = { kind: "drive", op: "exit" };
+          key = "game.exitDrive";
+          uiMode = "drive";
+        } else if (lifeRef._vehicle) {
+          const vpos = lifeRef._vehicle.rig.position();
+          const spos = S.worldXYZ(motor.x, motor.y);
+          if (Math.hypot(vpos.x - spos[0], vpos.z - spos[2]) < 3.4) {
+            mode = { kind: "drive", op: "enter" };
+            key = "game.drive";
+            uiMode = "drive";
+          }
+        }
+        if (!key && lifeRef._stall) {
+          const [ssx, , ssz] = lifeRef._stall.scene;
+          const sp2 = S.worldXYZ(motor.x, motor.y);
+          if (Math.hypot(ssx - sp2[0], ssz - sp2[2]) < 3.4) {
+            mode = { kind: "stall", op: "trade" };
+            key = "game.trade";
+            uiMode = "market";
+          }
+        }
+        if (!key && fish && (fish.phase === "waiting" || fish.phase === "bite")) {
+          mode = { kind: "fish", op: "reel" };
+          if (fish.phase === "waiting") {
+            key = "game.fishing";
+            uiMode = "fishing";
+            disabled = true;
+          } else {
+            key = "game.reel";
+            uiMode = "reel";
+          }
+        } else if (!key && fish && (face.depth ?? 0) >= 0.5) {
+          mode = { kind: "fish", op: "cast" };
+          key = "game.cast";
+          uiMode = "cast";
+        } else if (!key && farmMode && farmHere && lifeRef.farming) {
+          let act = lifeRef.farming.actionAt(motor.x, motor.y);
+          const equipped = window.__gameUI?.tool || "seeds";
+          if (equipped === "water" || equipped === "sickle") {
+            const wanted = equipped === "water" ? "water" : "harvest";
+            if (act.id != null) act = { ...act, mode: wanted };
+            else { act = { mode: wanted }; disabled = true; }
+          } else if (equipped === "rod") {
+            // Fishing needs water; keep the action visible but disabled on land.
+            mode = { kind: "fish", op: "cast" };
+            uiMode = "cast";
+            key = "game.cast";
+            disabled = true;
+          }
+          if (!key) mode = { kind: "farm", act };
+          if (!key) uiMode = act.mode;
+          if (!key) key =
+            act.mode === "sow"
+              ? "game.sow"
+              : act.mode === "water"
+                ? "game.water"
+                : act.mode === "harvest"
+                  ? "game.harvest"
+                  : act.mode === "tend"
+                    ? "game.stage"
+                    : "";
+          if (act.mode === "tend") sub = `${act.stage}/${act.stages}`;
+        }
+        label = key;
+        farmAct = mode;
+        farmBtn.hidden = !label;
+        farmBtn.disabled = disabled;
+        // Rendering (icon + translated label) belongs to game-ui.js — this
+        // block only publishes the intent on data-* attributes.
+        if (farmBtn.dataset.key !== key) {
+          if (key) {
+            farmBtn.dataset.key = key;
+            farmBtn.dataset.mode = uiMode;
+            farmBtn.dataset.sub = sub;
+          } else {
+            delete farmBtn.dataset.key;
+            delete farmBtn.dataset.mode;
+            delete farmBtn.dataset.sub;
+            delete farmBtn.dataset.rendered;
+          }
+        } else if (key && farmBtn.dataset.sub !== sub) {
+          farmBtn.dataset.sub = sub;
+        }
+      }
+    }
     // Rebuild a tiny trunk / boulder neighbourhood only when the player or the placement patch changes.
     if (
       !L.solidCentre ||
@@ -2319,15 +3018,20 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       Math.abs(yaw - motor.yaw) > 0.002
     )
       yaw = turn(yaw, motor.yaw, 1 - Math.exp(-h * 0.91));
-    const m = motor.advance(
-      h,
-      r * Math.cos(yaw) - f * Math.sin(yaw),
-      f * Math.cos(yaw) + r * Math.sin(yaw),
-      rate,
-      S,
-      pass,
-      walker.H,
-    );
+    // Fixed 1/120 s slices: the render rate can never stretch a motor tick,
+    // and the summed travel is what the pose/audio consume (Phase 1).
+    let m = 0;
+    if (!lifeRef._drive) simClock.advance(h, (sdt) => {
+      m += motor.advance(
+        sdt,
+        r * Math.cos(yaw) - f * Math.sin(yaw),
+        f * Math.cos(yaw) + r * Math.sin(yaw),
+        rate,
+        S,
+        pass,
+        walker.H,
+      );
+    });
     // Physics is substepped; the 62-joint palette only needs uploading for actual drawn frames.
     const ma = S.worldXYZ(motor.x, motor.y, motor.root),
       curvature =
@@ -2336,6 +3040,50 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           Math.cos(motor.yaw - lastBodyYaw),
         ) / Math.max(0.008, h);
     lastBodyYaw = motor.yaw;
+    if (wantPhysics) {
+      if (!physicsP)
+        physicsP = import("./physics.js")
+          .then((m) =>
+            m.AtlasPhysics.create({
+              heightAt: (sx, sz) =>
+                physSample ? physSample(sx, sz) : 0,
+            }),
+          )
+          .then((p) => (physics = p));
+      if (physics) {
+        physics.syncTiles(ma[0], ma[2]);
+        const delta = physicsPrev
+          ? {
+              x: ma[0] - physicsPrev.x,
+              y: ma[1] - physicsPrev.y,
+              z: ma[2] - physicsPrev.z,
+            }
+          : { x: 0, y: 0, z: 0 };
+        const res = physics.moveCharacter(
+          { x: ma[0], y: ma[1], z: ma[2] },
+          delta,
+        );
+        physicsPrev = { x: res.x, y: res.y, z: res.z };
+        physics.step(h);
+        // Grounded/gap are measured against a downward raycast onto the
+        // streamed heightfield — robust to its finite grid resolution.
+        const surf = physics.groundY(ma[0], ma[2]);
+        const gap = surf == null ? null : res.y - surf;
+        globalThis.__atlasPhysics = {
+          ready: true,
+          ...physics.stats(),
+          grounded:
+            res.grounded || (gap != null && gap > -0.35 && gap < 0.15),
+          gap: gap == null ? null : +gap.toFixed(4),
+          root: +ma[1].toFixed(4),
+          surf: surf == null ? null : +surf.toFixed(4),
+          resY: +res.y.toFixed(4),
+          hAt: physSample ? +physSample(ma[0], ma[2]).toFixed(4) : null,
+          direct: +S.ground(motor.x, motor.y).toFixed(4),
+          drift: +Math.hypot(res.x - ma[0], res.y - ma[1], res.z - ma[2]).toFixed(4),
+        };
+      } else globalThis.__atlasPhysics = { ready: false, loading: true };
+    }
     const poi =
       L.camHomes?.[0]?.centre ||
       L.bio.anim.find(
@@ -2347,6 +3095,22 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           (poi.y ?? poi[1]) - motor.y,
         ) - motor.yaw
       : 0;
+    // Vendor: idle stand with a slow ground-aware pose (same rig path
+    // as the walker, speed 0 → the stand clip).
+    if (lifeRef._stall?.npc) {
+      const sn = lifeRef._stall;
+      sn.npc.pose({
+        dt: h,
+        vel: 0,
+        ground: ([X, Z]) => S.floor(O.x + X / U, O.y - Z / U).z,
+        root: sn.npcScene[1],
+        at: [sn.npcScene[0], sn.npcScene[2]],
+        yaw: sn.yaw,
+        arrive: false,
+        idleTime: now * 0.001,
+        reduced: true,
+      });
+    }
     walker.pose({
       dt: h,
       vel: motor.speed,
@@ -2369,6 +3133,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       look: Math.abs(toward) < 1.3 ? toward * 0.28 : 0,
       idleTime: now * 0.001,
       reduced: reduced || prefs.saver,
+      sit: lifeRef._drive ? 1 : 0,
     });
     once = false;
     x = motor.x;
@@ -2395,9 +3160,16 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
     }
     promptDoor();
-    avatar.visible = third && !roomOwner;
+    avatar.visible = third && !roomOwner && !lifeRef._drive;
     avatar.position.set(...point);
     avatar.rotation.set(0, heading, 0);
+    // Synchronise the skinned actor after this frame's transform and visibility.
+    // Updating from the prior frame caused one-frame flicker/lag and made the
+    // classic walker reappear over the vehicle when driving.
+    if (avatarSkins?.active) avatarSkins.update(h, {
+      x: avatar.position.x, y: avatar.position.y, z: avatar.position.z,
+      yaw: avatar.rotation.y, speed: motor.speed, hidden: !avatar.visible,
+    });
     floorShade.visible = third && !roomOwner && motor.depth < 0.1;
     floorShade.position.set(point[0], g + 0.009, point[2]);
     if (
@@ -2486,14 +3258,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     const eye = motor.swim
       ? Math.max(hit.line + 0.25, motor.root + walker.H + 0.46)
       : motor.root + (prefs.walker === "man" ? 1.62 : 1.58);
+    // Center the follow view on the whole vehicle, not only the cab. Long
+    // attached trailers otherwise fill (and clip through) the phone viewport.
+    let cameraX = x, cameraY = y;
+    if (lifeRef._drive && lifeRef._vehicle) {
+      const v = lifeRef._vehicle, q = v.rig.rotation(), offset = v.cameraTargetOffset;
+      cameraX += (2 * (q.x*q.z + q.w*q.y)) * offset / U;
+      cameraY -= (1 - 2 * (q.x*q.x + q.y*q.y)) * offset / U;
+    }
     camProof = followCamera(cam, camState, {
       s: S,
-      x,
-      y,
+      x: cameraX,
+      y: cameraY,
       root: motor.root,
       yaw,
       pitch,
-      distance: follow,
+      distance: lifeRef._drive ? Math.max(follow, lifeRef._vehicle?.cameraDistance || 6.6) : follow,
+      driving: !!lifeRef._drive,
       swim: motor.swim,
       eye,
       first: !third || !!roomOwner,
@@ -2507,6 +3288,11 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         ),
       ],
       homes: L.camHomes,
+      cameraVehicle: !lifeRef._drive && lifeRef._vehicle ? (() => {
+        const rig = lifeRef._vehicle.rig, p = rig.position(), q = rig.rotation();
+        return { x:p.x, y:p.y, z:p.z,
+          fx:2 * (q.x * q.z + q.w * q.y), fz:1 - 2 * (q.x * q.x + q.y * q.y) };
+      })() : null,
       fences: (L.sc?.userData.blocks || []).filter(
         ([a, b, c, d]) =>
           x > a - 0.13 && x < c + 0.13 && y > b - 0.13 && y < d + 0.13,
@@ -2573,15 +3359,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   }
   on(document, "visibilitychange", () => {
     waterStamp = null;
-    if (document.hidden) bookmark(true, true);
+    if (document.hidden) {
+      vehicleFuel.flush();
+      persistFarm().catch(() => {});
+      bookmark(true, true);
+    }
     neutral();
     last = 0;
   });
   on(window, "pagehide", () => {
+    vehicleFuel.flush();
+    persistFarm().catch(() => {});
     bookmark(true, true);
     neutral();
   });
   on(window, "atlas:host-pause", () => {
+    vehicleFuel.flush();
+    persistFarm().catch(() => {});
     bookmark(true, true);
     hostPaused = true;
     neutral();
@@ -2920,6 +3714,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         q("#orbit-distance").value = Math.log(rz);
     }
     if (mode !== "ground") {
+      avatarSkins.hide();
       floorShade.visible = false;
       mats.uniforms.actor.value.w = 0;
     }
@@ -2929,7 +3724,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
             ? 15000
             : 42000
           : clamp(P.r * 3 + 45000, 45000, 4800000),
-      near = mode === "ground" ? 0.14 : clamp(P.r / 800, 0.075, 200);
+      near = mode === "ground" ? (roomOwner ? 0.14 : 0.5) : clamp(P.r / 800, 0.075, 200);
     const fov = roomOwner
       ? cam.aspect < 0.8
         ? 81
@@ -3240,7 +4035,38 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       lastLabels = now;
     }
     if (now - lastHud > (mode === "ground" ? 180 : 240)) hud(now);
-    renderer.render(scene, cam);
+    // Phase 3 render path: composer when enabled, direct otherwise.
+    const fxWant =
+      postfx && (wantFx || (gov.tier === 2 && !prefs.saver && !reduced));
+    if (fxWant) {
+      renderer.getDrawingBufferSize(fbSize);
+      const bufX = fbSize.x,
+        bufY = fbSize.y;
+      renderer.getSize(fbSize);
+      postfx.syncSize(fbSize.x, fbSize.y, bufX, bufY);
+      postfx.render(dt);
+      globalThis.__atlasFx = "composer";
+    } else {
+      renderer.render(scene, cam);
+      globalThis.__atlasFx = postfx
+        ? "direct"
+        : wantFx
+          ? "loading"
+          : "off";
+    }
+    if (
+      (wantFx || (gov.tier === 2 && !prefs.saver && !reduced)) &&
+      !postfx &&
+      !postfxP
+    )
+      postfxP = import("./postfx.js")
+        .then((m) => {
+          postfx = m.createPostfx(renderer, scene, cam);
+          return postfx;
+        })
+        .catch((e) => {
+          globalThis.__atlasFx = "error:" + String(e).slice(0, 120);
+        });
     if (mode === "ground" && L && L.cover?.last) L.groundDrawn = true;
     fr++;
     elapsed += dt;
@@ -3282,8 +4108,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         softWindow.push(dt);
         if (softWindow.length >= 18) {
           const avg = softWindow.reduce((a, b) => a + b) / softWindow.length;
-          if (avg > 1 / 31 && pixelBudget > 64000) {
-            pixelBudget = Math.max(64000, Math.round(pixelBudget * 0.82));
+          if (avg > 1 / 31 && pixelBudget > 360000) {
+            pixelBudget = Math.max(360000, Math.round(pixelBudget * 0.82));
             requestResize();
           }
           softWindow = [];
@@ -3489,13 +4315,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     if (e.code === "Space") motor.releaseJump();
   });
   on(window, "blur", neutral);
+  const sheetChrome = (open) => {
+    const hb = document.getElementById("hotbar");
+    if (hb) hb.hidden = open;
+    const rail = document.getElementById("act-rail");
+    if (rail) rail.hidden = open;
+  };
   q("#world-menu").onclick = () => {
     menus(false);
     sheet.hidden = !sheet.hidden;
+    sheetChrome(!sheet.hidden);
     ui.close();
     neutral();
   };
-  q("#hide-sheet").onclick = () => (sheet.hidden = true);
+  q("#hide-sheet").onclick = () => {
+    sheet.hidden = true;
+    sheetChrome(false);
+  };
   q("#camera-mode").onclick = () => {
     third = prefs.third = !third;
     save();
@@ -3512,6 +4348,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       walker = traveller(prefs.walker);
       walker.restoreWeather(fabric);
       avatar.add(walker.group);
+      walker.group.visible = !avatarSkins.active;
       once = true;
       language();
     };
@@ -4002,7 +4839,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   }
   last = performance.now();
   raf = requestAnimationFrame(animate);
-  return {
+  const api = {
     visit,
     restore,
     fromMap,
@@ -4036,6 +4873,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     stop() {
       if (dead) return;
       dead = true;
+      vehicleFuel.flush();
+      persistFarm().catch(() => {});
       job++;
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -4071,6 +4910,569 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       host.hidden = true;
       document.body.classList.remove("walking");
       delete window.atlasWalk;
+      // The car template is shared by the model cache; only free this rig's
+      // physics world and remove its clone, not the cached geometry/material.
+      globalThis.atlasLife?.clearVehicle?.();
+      globalThis.atlasLife?._meshes?.dispose();
+      lifeRef = null;
+      delete globalThis.atlasLife;
     },
   };
+  // Phase 0 perf harness: inert unless the URL carries ?perf=1.
+  if (/[?&]perf=1(?:&|$)/.test(location.search))
+    import("./perf-harness.js")
+      .then((m) =>
+        m.install(api, {
+          ll,
+          project: a.project,
+          prefs,
+          applyTier(n) {
+            gov.change(n, "perf harness");
+            applyQuality();
+          },
+        }),
+      )
+      .catch((e) => console.warn("[perf-harness]", e));
+  // Phase 5: contextual farm action button inside the pace panel (it
+  // inherits .pace-panel button styling — no new CSS). The listener runs
+  // long after atlasLife exists, so the const reference is safe.
+  farmBtn = document.createElement("button");
+  farmBtn.type = "button";
+  farmBtn.id = "farm-act";
+  farmBtn.hidden = true;
+  q(".pace-panel")?.append(farmBtn);
+  const farmCrops = ["ragi", "paddy", "chilli", "cotton", "vegetable"];
+  farmBtn.addEventListener("click", async () => {
+    const L = atlasLife;
+    if (!farmAct || !L._face) return;
+    const at = L._motor?.() ?? { x: 0, y: 0 };
+    try {
+      if (farmAct.kind === "drive") {
+        const ok =
+          farmAct.op === "enter" ? L.enterVehicle?.() : L.exitVehicle?.();
+        if (farmAct.op === "enter" && !ok) return toast(msg("game.tooFar"));
+        if (farmAct.op === "enter" && ok)
+          window.__gameUI?.tutEvent?.("drive");
+        return toast(msg(farmAct.op === "enter" ? "game.driving" : "game.hopped"));
+      }
+      if (farmAct.kind === "stall") {
+        avatarSkins?.playAction();
+        window.__gameUI?.openScreen?.("market");
+        window.__gameUI?.tutEvent?.("action");
+        return toast(msg("game.tradeHi"));
+      }
+      if (farmAct.kind === "fish") {
+        avatarSkins?.playAction();
+        const r =
+          farmAct.op === "cast" ? await L.fish() : await L.reelFish();
+        toast(
+          r.ok
+            ? farmAct.op === "cast"
+              ? "Cast… watch for the bite"
+              : `Caught ${r.kind} · ${r.kg} kg`
+            : r.why === "shallow"
+              ? "Need deeper water"
+              : r.why === "too-early"
+                ? "Too early — it got away"
+                : "…",
+        );
+        if (r.ok && farmAct.op === "reel") await L.persist();
+        return;
+      }
+      window.__gameUI?.tutEvent?.("action");
+      avatarSkins?.playAction();
+      if (!L.farming || !farmMode || !inBoundAcre(at.x, at.y)) return;
+      const act = farmAct.act;
+      if (act.id != null) {
+        const plot = L.farming.all().find((p) => p.id === act.id);
+        if (!plot || !inBoundAcre(plot.x, plot.z)) return;
+      }
+      if (act.mode === "sow") {
+        const face = L._face(at.x, at.y);
+        if ((face.depth ?? 0) > 0.35) return toast("Too wet to sow here");
+        const g = L._grade(at.x, at.y);
+        if (Math.hypot(g[0], g[1]) > 0.84)
+          return toast("Too steep to sow here");
+        const kind = farmCrops[farmCropIx++ % farmCrops.length];
+        const r = L.farming.sow(at.x, at.y, kind);
+        if (!r.ok)
+          return toast(
+            r.why === "plot-overlap" ? "Too close to another plot" : "Cannot sow here",
+          );
+        toast(`Sowed ${kind}`);
+      } else if (act.mode === "water") {
+        toast(L.farming.water(act.id).ok ? "Watered the plot" : "Still wet");
+      } else if (act.mode === "harvest") {
+        const r = L.farming.harvest(act.id);
+        if (r.ok) {
+          L.inventory.add(r.kind, r.qty);
+          toast(`Harvested ${r.qty} ${r.kind}`);
+        } else toast("Not ready yet");
+      } else return;
+      await persistFarm();
+      await L.persist();
+    } catch (e) {
+      console.warn("[farm]", e);
+    }
+  });
+  // Phase 1: the game UI system (HUD cluster, hotbar, tabbed screens,
+  // title screen, toasts) replaces the old Life modal.
+  initGameUI(host);
+  // Warm the GLB pipeline in the background: structures, animals, crops
+  // and the buggy swap in as soon as each model lands; primitives stay
+  // visible until then. Item/tool GLBs are baked-icon sources only.
+  preloadGameModels(
+    Object.keys(MODELS).filter(
+      (n) => !n.startsWith("item_") && !["hoe", "sickle", "rod", "hammer", "can", "seeds"].includes(n),
+    ),
+  );
+
+  // Phase 4/5 life-sim namespace: lazy singletons + IndexedDB persistence.
+  // Additive — the localStorage prefs/position stores stay untouched.
+  const atlasLife = {
+    version: 1,
+    bus: null,
+    inventory: null,
+    quests: null,
+    economy: null,
+    farming: null,
+    fishing: null,
+    building: null,
+    trading: null,
+    livestock: null,
+    _p: null,
+    get hasResident() { return !!boundResident; },
+    get canFarm() { const at = this._motor?.(); return !!at && !this._drive && inBoundAcre(at.x, at.y); },
+    get farmMode() { return farmMode; },
+    setFarmMode(flag) { farmMode = !!flag && this.canFarm; return farmMode; },
+    ready() {
+      if (!this._p)
+        this._p = (async () => {
+          const [
+            { createBus },
+            { createInventory },
+            { createQuests, INTRO_QUESTS },
+            { createEconomy },
+            { createFarming },
+            { createFishing },
+            { createBuilding },
+            { createTrading },
+            save,
+          ] = await Promise.all([
+            import("./interact.js"),
+            import("./inventory.js"),
+            import("./quests.js"),
+            import("./economy.js"),
+            import("./farming.js"),
+            import("./fishing.js"),
+            import("./building.js"),
+            import("./trading.js"),
+            import("./save.js"),
+          ]);
+          this.bus = createBus();
+          this.inventory = createInventory();
+          this.quests = createQuests(INTRO_QUESTS, { autoStart: true });
+          this._questDefs = INTRO_QUESTS;
+          this.economy = createEconomy();
+          const ev = (t, p) => this.event(t, p);
+          this.farming = createFarming({ onEvent: ev, distanceScale: 1 / U });
+          this.fishing = createFishing({ onEvent: ev });
+          this.building = createBuilding({
+            groundY: (x, z) => (this._ground ? this._ground(x, z) : 0),
+            gradeAt: (x, z) => (this._grade ? this._grade(x, z) : [0, 0]),
+            spend: (n) => this.economy.spend(n, "build").ok,
+          });
+          this.trading = createTrading({
+            economy: this.economy,
+            inventory: this.inventory,
+            onEvent: ev,
+          });
+          this._save = save;
+          lifeRef = this;
+          return this;
+        })();
+      return this._p;
+    },
+    /** Publish a life event: advances quests (paying rewards), then fans out. */
+    async event(type, payload) {
+      const s = await this.ready();
+      const changed = s.quests.feed(type, payload);
+      for (const id of changed) {
+        const def = (this._questDefs ?? []).find((d) => d.id === id);
+        if (def?.reward?.rupees)
+          s.economy.credit(def.reward.rupees, `quest:${id}`);
+        this._toast?.(`Quest complete: ${def?.title ?? id}`);
+      }
+      return s.bus.emit(type, payload);
+    },
+    /** Settings carousel reads this: current skin + classic walker. */
+    getAvatar() {
+      return { skin: prefs.skin || "", walker: prefs.walker };
+    },
+    /**
+     * Settings carousel applies a pick: "classic-man" / "classic-woman"
+     * rebuild the procedural walker, anything else is a pack skin id.
+     */
+    async setAvatar(id) {
+      await this.ready();
+      if (id === "classic-man" || id === "classic-woman") {
+        const style = id === "classic-man" ? "man" : "woman";
+        const ok = await this.setSkin("");
+        if (!ok) return false;
+        if (prefs.walker !== style) {
+          const fabric = walker.metrics().clothing;
+          walker.dispose();
+          walker = traveller(style);
+          prefs.walker = style;
+          savePrefs(prefs);
+          walker.restoreWeather(fabric);
+          avatar.add(walker.group);
+          walker.group.visible = !avatarSkins.active;
+          once = true;
+        }
+        return ok;
+      }
+      return this.setSkin(id);
+    },
+    /** Apply a character skin from Settings ("" = classic walker). */
+    async setSkin(id) {
+      await this.ready();
+      if (!avatarSkins) return false;
+      const ok = await avatarSkins.set(String(id || ""));
+      if (!ok) return false;
+      walker.group.visible = !avatarSkins.active;
+      prefs.skin = avatarSkins.id;
+      savePrefs(prefs);
+      return true;
+    },
+    /** Cast into the water under the walker; returns the cast result. */
+    async fish() {
+      const s = await this.ready();
+      const at = s._motor?.() ?? { x: 0, y: 0 };
+      const face = s._face?.(at.x, at.y) ?? { depth: 0 };
+      const r = s.fishing.cast(face.depth ?? 0);
+      if (r.ok) s._vizCast?.();
+      return r;
+    },
+    /** Reel during a bite window; a catch lands in the inventory. */
+    async reelFish() {
+      const s = await this.ready();
+      const r = s.fishing.reel();
+      if (r.ok) s.inventory.add(r.kind, 1);
+      return r;
+    },
+    /** Spawn a pen of livestock around the given motor-space box. */
+    async spawnLivestock(pen) {
+      const s = await this.ready();
+      const { createLivestock } = await import("./livestock.js");
+      s.livestock = createLivestock({
+        pen,
+        speedScale: 1 / U,
+        onEvent: (t, p) => this.event(t, p),
+      });
+      return s.livestock;
+    },
+    /** Remove the current local car, for example when the selected resident changes. */
+    clearVehicle() {
+      vehicleSerial++;
+      const v = this._vehicle;
+      this._vehicle = null;
+      if (!v) return;
+      this._scene3d?.remove(v.mesh);
+      v.mesh?.traverse(o => { if (o.userData.vehicleLens) { o.geometry.dispose(); o.material.dispose(); } });
+      v.rig.dispose();
+      v.phys.world.free();
+    },
+    get selectedVehicle() { return selectedVehicle; },
+    async selectVehicle(id) {
+      if (!VEHICLES.some(v => v.id === id) || this._drive) return false;
+      if (id === selectedVehicle) return true;
+      selectedVehicle = id;
+      try { localStorage.setItem("atlas-selected-vehicle-v1", id); } catch {}
+      this.clearVehicle();
+      // A previous asynchronous spawn must finish (and discard its stale
+      // result) before creating the newly selected vehicle.
+      if (this._carLoading) await this._carLoading;
+      if (selectedVehicle !== id) return false;
+      if (boundResident) await this.spawnVehicle();
+      return true;
+    },
+    /** Start a temporary, free test drive, even before selecting a resident. */
+    async startVehicleTest() {
+      if (this._drive || this._testingSpawn) return false;
+      this._testingSpawn = true;
+      try {
+        this.clearVehicle();
+        if (this._carLoading) await this._carLoading;
+        const v = await this.spawnVehicle(true);
+        if (!v) return false;
+        const p = v.rig.position(), q = v.rig.rotation();
+        const yaw = Math.atan2(2*q.w*q.y, 1-2*q.y*q.y), side = Math.max(1.35,v.width/2+.65);
+        const [mx,my] = this._unscene(p.x + Math.cos(yaw)*side,p.z - Math.sin(yaw)*side);
+        this._place(mx,my,this._sceneHeight(p.x + Math.cos(yaw)*side,p.z - Math.sin(yaw)*side));
+        if (!this.enterVehicle()) { this.clearVehicle(); return false; }
+        return true;
+      } finally { this._testingSpawn = false; }
+    },
+    /** Spawn at the resident home, or at a clear nearby spot for a test drive. */
+    async spawnVehicle(forTest = false) {
+      const s = await this.ready();
+      const owner = boundResident, serial = boundSerial, selectionSerial = vehicleSerial, vehicleId = selectedVehicle;
+      const at = s._motor?.();
+      const resident = forTest && at ? {u:"test",court:{gate:[at.x,at.y],a:at.yaw+Math.PI}} : owner;
+      if (!resident?.court?.gate || !s._scene || !s._scene3d) return null;
+      if (this._vehicle) return this._vehicle;
+      if (!at || (!forTest && Math.hypot(at.x-resident.court.gate[0], at.y-resident.court.gate[1]) * U >= 100)) return null;
+      const angle = resident.court.a || 0;
+      const fx = Math.sin(angle), fy = -Math.cos(angle), rx = Math.cos(angle), ry = Math.sin(angle);
+      const [gx, gy] = resident.court.gate;
+      const [phys, veh, models] = await Promise.all([
+        import("./physics.js"), import("./vehicles.js"), import("./game-models.js"),
+      ]);
+      const tpl = await models.loadDriveVehicle(vehicleId);
+      if (serial !== boundSerial || selectionSerial !== vehicleSerial || owner !== boundResident || dead) return null;
+      // Pick a clear spot in front of the home, including clearance for the
+      // car body and the follow camera. Commons can contain a cart or well.
+      const solids = L?.solids || [], homes = L?.camHomes || [];
+      let spot = null;
+      for (const forward of [11, 15, 19, 23]) {
+        for (const side of [4, -4, 8, -8, 12, -12]) {
+          const px = gx + (forward*fx + side*rx)/U, py = gy + (forward*fy + side*ry)/U;
+          const length = forTest ? (VEHICLES.find(v=>v.id===vehicleId)?.length || 4) : 6;
+          const samples = Array.from({length:Math.ceil(Math.max(6,length)/3)+1},(_,i)=>-3*i)
+            .map(d => [px + d*fx/U, py + d*fy/U]);
+          if (samples.some(([x,y]) => solids.some(o => clearance(o,x,y) < 2.6) ||
+              homes.some(h => houseBlocked(h,x,y,false,2.0)))) continue;
+          if ((s._face(px,py)?.depth ?? 0) > .2) continue;
+          spot = [px,py]; break;
+        }
+        if (spot) break;
+      }
+      if (!spot) throw new Error("No clear parking space near home");
+      const scenePos = s._scene(...spot);
+      const origin = { x: scenePos[0], z: scenePos[2] };
+      const p = await phys.AtlasPhysics.create({
+        // Vehicles need metre-scale samples. The 1 km / 64 grid used for
+        // distant terrain interpolates across 15.6 m and visibly sinks/floats.
+        tileSize: 64, grid: 64,
+        heightAt: (x,z) => s._sceneHeight(x + origin.x, z + origin.z),
+      });
+      if (serial !== boundSerial || selectionSerial !== vehicleSerial || owner !== boundResident || dead || this._vehicle) {
+        p.world.free();
+        return this._vehicle ?? null;
+      }
+      p.syncTiles(0,0); p.flush();
+      const mesh = new this._T.Group(), model = tpl.clone(true);
+      mesh.add(model);
+      const wheels = {
+        fl: mesh.getObjectByName("DriveCar_FrontLeftWheel"),
+        fr: mesh.getObjectByName("DriveCar_FrontRightWheel"),
+        rl: mesh.getObjectByName("DriveCar_BackLeftWheel"),
+        rr: mesh.getObjectByName("DriveCar_BackRightWheel"),
+      };
+      const nodes = [wheels.fl, wheels.fr, wheels.rl, wheels.rr];
+      if (nodes.some(n => !n)) { p.world.free(); throw new Error("Vehicle has no wheel pivots"); }
+      model.updateMatrixWorld(true);
+      const fullBounds = new this._T.Box3().setFromObject(model);
+      const rideHeight = Math.max(...nodes.map(n => n.position.y)) + .4464;
+      const wheelConfig = nodes.map(n => {
+        const size = new this._T.Box3().setFromObject(n).getSize(new this._T.Vector3());
+        return {x:n.position.x, z:n.position.z, y:n.position.y-rideHeight+.3464, radius:Math.max(.1,size.y/2)};
+      });
+      const wheelbase = Math.abs((wheelConfig[0].z+wheelConfig[1].z-wheelConfig[2].z-wheelConfig[3].z)/2);
+      const halfWidth = Math.max(.45, Math.max(...wheelConfig.map(w=>Math.abs(w.x)))+.15);
+      const rig = veh.createVehicleRig({ R:p.R, world:p.world, x:scenePos[0], z:scenePos[2], origin,
+        y:s._sceneHeight(scenePos[0],scenePos[2]) + rideHeight + .15, yaw:Math.atan2(fx,-fy),
+        wheels:wheelConfig, halfWidth, halfLength:Math.max(.7,wheelbase*.55) });
+      model.position.y = -rideHeight;
+      // Rear lenses on each vehicle's actual back/width, so lights follow
+      // the selected model instead of assuming all vehicles are one car.
+      const lamps = { brake: [], turn: [] };
+      const centerX=(fullBounds.min.x+fullBounds.max.x)/2;
+      const span=Math.max(.28,(fullBounds.max.x-fullBounds.min.x)*.34);
+      const lightY=Math.max(.25,Math.min(.85,(fullBounds.max.y-fullBounds.min.y)*.47));
+      for (const side of [-1, 1]) {
+        for (const [kind, dx, color] of [["brake", 0, 0xd41313], ["turn", -side*.13, 0xff9a16]]) {
+          const material = new this._T.MeshStandardMaterial({color, emissive:color, emissiveIntensity:0.1, roughness:0.3});
+          const lens = new this._T.Mesh(new this._T.BoxGeometry(kind === "brake" ? 0.22 : 0.09, 0.1, 0.035), material);
+          lens.position.set(centerX + side*span + dx, lightY, fullBounds.min.z - .02);
+          lens.userData.vehicleLens = true;
+          model.add(lens);
+          lamps[kind].push(material);
+          if (kind === "turn") {
+            const frontLens = new this._T.Mesh(new this._T.BoxGeometry(.09, .1, .035), material);
+            frontLens.position.set(centerX + side*span + dx, lightY, fullBounds.max.z + .02);
+            frontLens.userData.vehicleLens = true;
+            model.add(frontLens);
+          }
+        }
+      }
+      mesh.userData.lamps = lamps;
+      mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      wheels.extra = [];
+      model.traverse(node => {
+        if (node.name.startsWith("DriveCar_ExtraWheel_")) {
+          const size = new this._T.Box3().setFromObject(node).getSize(new this._T.Vector3());
+          wheels.extra.push({node, radius:Math.max(.1,size.y/2), referenceRadius:wheelConfig[2].radius});
+        }
+      });
+      mesh.userData.wheels = wheels;
+      mesh.userData.wheels.flSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fl);
+      mesh.userData.wheels.frSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fr);
+      prepareWheelSuspension(mesh.userData.wheels);
+      this._scene3d.add(mesh);
+      const radius = Math.max(.8, (fullBounds.max.x-fullBounds.min.x)/2);
+      const first = fullBounds.min.z + radius, last = fullBounds.max.z - radius;
+      const count = Math.max(1, Math.ceil(Math.max(0,last-first)/1.1));
+      const shape = { radius, offsets: Array.from({length:count+1},(_,i)=>first+(last-first)*i/count) };
+      const category = VEHICLES.find(v=>v.id===vehicleId)?.category || "car";
+      this._vehicle = { rig, phys:p, physOrigin:origin, mesh, kind:category, id:vehicleId, owner:resident.u, test:forTest,
+        shape, wheelConfig, width:fullBounds.max.x-fullBounds.min.x, cameraTargetOffset:(fullBounds.min.z+fullBounds.max.z)/2, cameraDistance:Math.max(7.5,(fullBounds.max.z-fullBounds.min.z)*1.8), rocks:new Map() };
+      return this._vehicle;
+    },
+    /**
+     * Climb into the buggy when it is within reach. Returns false when
+     * there is no vehicle or it is too far away (the contextual button
+     * only appears near it, but the build screen can be opened anywhere).
+     */
+    enterVehicle() {
+      const v = this._vehicle;
+      if (!v || (!v.test && (!boundResident || v.owner !== boundResident.u)) || this._drive) return !!this._drive;
+      const m = this._motor();
+      const sp = this._scene(m.x, m.y);
+      const vp = v.rig.position();
+      if (Math.hypot(vp.x - sp[0], vp.z - sp[2]) > 3.4) return false;
+      this._drive = true;
+      // Do not leave the on-foot character visible for the frame in which
+      // the player enters the vehicle.
+      avatar.visible = false;
+      avatarSkins.hide();
+      window.__gameUI?.setDriving?.(true);
+      engineAudio();
+      return true;
+    },
+    /** Step out beside the chassis (leaves the buggy where it is). */
+    exitVehicle() {
+      if (!this._drive) return false;
+      this._drive = false;
+      vehicleFuel.flush();
+      window.__gameUI?.setFuel?.(null);
+      window.__gameUI?.setDriving?.(false);
+      const v = this._vehicle;
+      if (v) {
+        const vp = v.rig.position();
+        const vr = v.rig.rotation();
+        // Chassis-local left (+x) → world offset,1.35 m clear of the body.
+        const yaw = Math.atan2(2 * (vr.w * vr.y), 1 - 2 * vr.y * vr.y);
+        const exitSide = Math.max(1.35, v.width / 2 + .65);
+        const sx = vp.x + Math.cos(yaw) * exitSide;
+        const sz = vp.z - Math.sin(yaw) * exitSide;
+        const [mx, my] = this._unscene
+          ? this._unscene(sx, sz)
+          : [0, 0];
+        this._place?.(mx, my, this._sceneHeight(sx, sz));
+        if (v.test) this.clearVehicle();
+      }
+      return true;
+    },
+    /** Device-local tank; a garage refill is currently free. */
+    refuelVehicle() { if (boundResident) vehicleFuel.refuel(); },
+    get vehicleFuel() { return vehicleFuel.amount; },
+    /** Set driving inputs for the spawned vehicle (all optional). */
+    drive(throttle = 0, steer = 0, brake = 0) {
+      this._vehicle?.rig.input(throttle, steer, brake);
+    },
+    /** Persist life state to IndexedDB (slot "default"). */
+    async persist() {
+      const s = await this.ready();
+      return s._save.saveSlot("default", {
+        inventory: s.inventory.serialise(),
+        quests: s.quests.serialise(),
+        economy: s.economy.serialise(),
+        fishing: s.fishing.serialise(),
+        building: s.building.serialise(),
+        ...(s.livestock ? { livestock: s.livestock.serialise() } : {}),
+      });
+    },
+    /** Restore the saved slot; false when none exists. */
+    async restore() {
+      const s = await this.ready();
+      const rec = await s._save.loadSlot("default");
+      if (!rec) return false;
+      s.inventory.restore(rec.data.inventory);
+      s.quests.restore(rec.data.quests);
+      s.economy.restore(rec.data.economy);
+      s.fishing.restore(rec.data.fishing);
+      s.building.restore(rec.data.building);
+      if (s.livestock) s.livestock.restore(rec.data.livestock);
+      return true;
+    },
+    async export() {
+      const s = await this.ready();
+      await this.persist();
+      const raw = await s._save.exportSlot("default");
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (boundResident) data.selectedFarm = { residentId: boundResident.u, state: s.farming.serialise() };
+      return JSON.stringify(data);
+    },
+    async import(json) {
+      const s = await this.ready();
+      const serial = boundSerial;
+      const rec = await s._save.importSlot(json, "default");
+      if (!rec) return null;
+      await this.restore();
+      // Only restore explicitly labelled crops to the matching local selection.
+      // Old shared saves cannot safely be assigned to an unknown resident.
+      try {
+        const farm = JSON.parse(json).selectedFarm;
+        if (serial === boundSerial && boundResident && farm?.residentId === boundResident.u &&
+            Array.isArray(farm.state?.plots)) {
+          const plots = farm.state.plots.filter(p => p && Number.isSafeInteger(p.id) && p.id > 0 &&
+            Number.isFinite(p.x) && Number.isFinite(p.z) && inBoundAcre(p.x, p.z));
+          s.farming.restore({ ...farm.state, plots });
+          await persistFarm();
+        }
+      } catch { /* The shared slot import was already validated independently. */ }
+      return rec;
+    },
+    async status() {
+      const s = await this.ready();
+      const day = Math.floor(Date.now() / 86400000);
+      return {
+        quests: s.quests.all(),
+        rupees: s.economy.rupees(),
+        items: s.inventory.total(),
+        goods: s.inventory.list(),
+        plots: s.farming.all().length,
+        fish: s.fishing.stats(),
+        offers: s.trading.offers(day).length,
+        placed: s.building.placed().length,
+      };
+    },
+  };
+  globalThis.atlasLife = atlasLife;
+  atlasLife._toast = toast;
+  // Boot the singletons, then surface slice events as toasts + saves.
+  atlasLife
+    .ready()
+    .then((L) => {
+      L.bus.on("stage", (p) => toast(`🌱 ${p.kind} grew to stage ${p.stage}`));
+      L.bus.on("catch", (c) => toast(`🎣 Caught ${c.kind} · ${c.kg} kg`));
+      L.bus.on("produce", (g) => toast(`+${g.qty} ${g.kind} from the pen`));
+      L.bus.on("trade", () => {});
+      L.bus.on("bite", () => toast("❗ Something bit — reel now!"));
+      L.bus.on("escape", () => toast("It got away…"));
+      // Persist quietly after non-menu events (debounced).
+      let saveT = 0;
+      const queueSave = () => {
+        clearTimeout(saveT);
+        saveT = setTimeout(() => L.persist().catch(() => {}), 800);
+      };
+      L.bus.on("catch", queueSave);
+      L.bus.on("produce", queueSave);
+      L.bus.on("stage", queueSave);
+    })
+    .catch((e) => console.warn("[atlasLife]", e));
+  return api;
 }

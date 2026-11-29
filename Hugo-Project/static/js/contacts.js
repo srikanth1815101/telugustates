@@ -136,6 +136,7 @@ export function solidFor(v, presets) {
         .reverse(),
       r = Math.max(...poly.map((p) => Math.hypot(...p))) + capsule;
     const o = [v.x, v.y, r / U, f.height * sc, poly];
+    o.kind = v.kind;
     if (f.top?.length && (v.kind === "rock" || o[3] <= 0.65)) {
       o.top = f.top.map((face) =>
         face.map(([x, y, z]) => [
@@ -166,7 +167,10 @@ export function solidFor(v, presets) {
       h,
     ];
   }
-  return r ? [v.x, v.y, r / U, tree ? h : Math.max(0.4, v.scale)] : null;
+  if (!r) return null;
+  const solid = [v.x, v.y, r / U, tree ? h : Math.max(0.4, v.scale)];
+  solid.kind = v.kind;
+  return solid;
 }
 // All shapes live in the source tile frame. A resident and its collision use the same centre, facing and parts.
 export function passes(
