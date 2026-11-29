@@ -9,7 +9,7 @@
   "scripts": {
     "build": "npm run build:js && npm run build:site",
     "build:js": "vite build",
-    "build:site": "hugo --source Hugo-Project --minify",
+    "build:site": "hugo --source Hugo-Project --minify --cleanDestinationDir",
     "dev:js": "vite build --watch",
     "dev:site": "hugo server --source Hugo-Project",
     "typecheck": "tsc -p tsconfig.json",
@@ -21,7 +21,9 @@
     "audit:shots": "node e2e/audit-shots.mjs",
     "test:play": "node e2e/playability.mjs",
     "test:lobby": "node e2e/lobby.mjs",
-    "test:sw": "node e2e/sw-updates.mjs"
+    "test:sw": "node e2e/sw-updates.mjs",
+    "test:farm-mode": "node e2e/farm-mode.mjs",
+    "test:car-mode": "node e2e/car-mode.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

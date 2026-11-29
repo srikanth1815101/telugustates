@@ -365,3 +365,54 @@ heightfield tiles stream as it moves. `check-driving` checks the same run at
 15–144 fps and at atlas-scale coordinates; the lobby test also checks the
 scene-to-local relationship. These are automated checks, not proof of natural
 handling, Android performance, or a complete game redesign.
+
+## Acre mode and driving-control work in progress
+
+The farming hotbar is now hidden until the player selects Farm on the acre
+of the resident selected on this device. The mode automatically ends when
+leaving that acre or entering a vehicle. This is a **local UI rule**, not
+account authentication: the existing username lookup does not prove that a
+person owns a social account, and the underlying client-side APIs are not an
+access-control boundary. Farming now uses metre-correct interaction distances
+in atlas coordinates and preserves growth time and water reserve in saved
+records. Crop plots save and restore in separate IndexedDB slots for each
+locally selected resident; switching residents does not carry plots across.
+This does not protect data against a user selecting somebody else's name.
+Legacy crops from the old shared save are not automatically migrated because
+the old slot does not identify their owner. Inventory and the other life-sim
+systems still use the shared device-local slot. Crop exports include the
+selected resident identifier and only restore onto a matching selection.
+
+In vehicles, the joystick is replaced by separate hold-to-steer arrows and
+reverse/accelerate buttons. The year and unrelated walking chrome are hidden
+while driving. Each locally selected resident has a device-local tank; fuel
+drains under power, an empty tank prevents propulsion, and the garage refills
+it free. `test:car-mode` checks guest visibility, proximity entry, fuel,
+reverse and left/right travel using simultaneous browser touch, exit, and
+normal/mirrored phone layouts. `test:farm-mode` checks farming opt-in, sowing,
+resident switching, reloading, leaving the acre, and phone layouts.
+
+The user approved device-local selection rather than verified identity for
+now. A single Quaternius NormalCar1 (CC0) appears near the selected resident's
+house; garage purchases and the earlier buggy/Kenney vehicles were removed.
+The car is incorporated in application JavaScript rather than offered as a
+standalone model download, but client-side content cannot be made immune to
+extraction. A raycast probe found a parking position obstructed by village
+scenery; candidate positions now check for clearance. Another probe found that
+the mirrored GLB's zero-alpha masked materials made it invisible in Three.js;
+the conversion fixes alpha, with an asset test to catch regressions.
+
+Still outstanding: actual ownership authentication, broader visual/gameplay
+redesign and physical Android playability. The supplied CGTrader pack is not
+shipped; the user approved Quaternius as an alternative. The reference images
+are visual targets, not representations of the current game. Screenshots and
+browser tests are not a physical device or APK release test.
+
+### Validation status (latest changes)
+
+Build, `test:checks`, smoke, slices (10/10), accessibility (6/6),
+playability (14/14), lobby, farm mode, car mode, service-worker and audit
+screenshots passed in headless Chromium. Typecheck remains record-only: 226
+errors, matching the prior baseline. These checks do not establish performance
+or controls on a physical Android device. Vehicle position resets near home on
+re-entry; obstacle avoidance for driving remains incomplete.

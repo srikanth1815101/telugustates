@@ -44,28 +44,6 @@ const put = (m,x,y,z,rx,ry,rz) => { m.position.set(x,y,z);
 const G = (name, kids) => { const g = new THREE.Group(); g.name = name;
   for (const k of kids) g.add(k); return g; };
 
-function buggy() {
-  const wheels = [];
-  for (const [nm, x, z] of [["wheel_fl",0.78,1.05], ["wheel_fr",-0.78,1.05],
-                            ["wheel_rl",0.78,-1.05], ["wheel_rr",-0.78,-1.05]]) {
-    const tire = put(cyl(0.34,0.34,0.22,P.black,null,12), 0,0,0, 0,0,Math.PI/2);
-    const hub  = put(cyl(0.13,0.13,0.24,P.stone,null,10), 0,0,0, 0,0,Math.PI/2);
-    wheels.push(G(nm, [tire, hub]).translateX(x).translateY(-0.5).translateZ(z));
-  }
-  const seat = G("seat", [
-    put(box(0.95,0.16,0.6,P.wood), 0,0.3,-0.2),
-    put(box(0.95,0.5,0.12,P.wood), 0,0.55,-0.48, -0.15,0,0)]);
-  const wheelBar = put(cyl(0.04,0.04,0.42,P.ink,null,8), 0,0.45,0.5, 1.1,0,0);
-  const wheelRing = put(mesh(new THREE.TorusGeometry(0.17,0.03,6,14), P.ink), 0,0.62,0.62, 0.6,0,0);
-  const steering = G("steering", [wheelBar, wheelRing]);
-  return G("buggy", [
-    box(1.3,0.3,2.4,P.terracotta,"chassis").translateY(0.05),
-    put(box(1.1,0.26,0.7,P.roof,"hood"), 0,0.33,0.78),
-    put(box(0.9,0.1,0.3,P.woodDark), 0,0.18,-0.95),
-    put(box(0.18,0.12,0.06,P.turmeric), 0.4,0.3,1.2),
-    put(box(0.18,0.12,0.06,P.turmeric), -0.4,0.3,1.2),
-    seat, steering, ...wheels]);
-}
 function fence() { return G("fence", [
   put(box(0.12,1,0.12,P.wood), -0.8,0.5,0), put(box(0.12,1,0.12,P.wood), 0,0.5,0),
   put(box(0.12,1,0.12,P.wood), 0.8,0.5,0),
@@ -276,7 +254,7 @@ function itemModel(name) {
 }
 
 const BUILDERS = {
-  buggy, fence, cot, shed, well, threshing, stall,
+  fence, cot, shed, well, threshing, stall,
   cow, goat, chicken,
   hoe, sickle, rod, hammer, can, seeds,
   crop_ragi: () => cropModel("ragi", "crop_ragi"),

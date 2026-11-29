@@ -52,21 +52,6 @@ export const CHARACTERS = {
  * up at runtime for wheel spin/steer and crop stage visibility).
  */
 export const MODELS = {
-  // vehicle — wheel nodes sit on the physics axle positions (x ±0.78,
-  // z ±1.05, front = +z) so visuals line up with the raycast wheels.
-  buggy: {
-    cat: "vehicle",
-    required: [
-      "chassis",
-      "hood",
-      "seat",
-      "steering",
-      "wheel_fl",
-      "wheel_fr",
-      "wheel_rl",
-      "wheel_rr",
-    ],
-  },
   // buildings / props
   fence: { cat: "prop", required: ["fence"] },
   cot: { cat: "building", required: ["cot"] },

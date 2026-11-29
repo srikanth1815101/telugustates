@@ -23,13 +23,14 @@ async function scenario({throttle, steer, slope=0}) {
 }
 const forward=await scenario({throttle:1,steer:0});
 const reverse=await scenario({throttle:-1,steer:0});
-const right=await scenario({throttle:1,steer:1});
-const left=await scenario({throttle:1,steer:-1});
+// Camera looks along +Z: screen right is chassis -X.
+const left=await scenario({throttle:1,steer:1});
+const right=await scenario({throttle:1,steer:-1});
 const slope=await scenario({throttle:1,steer:0,slope:.12});
 assert.ok(forward.dz>3,`forward must follow the +Z bonnet: ${JSON.stringify(forward)}`);
 assert.ok(reverse.dz > -20,`reverse speed must be limited: ${JSON.stringify(reverse)}`);
 assert.ok(reverse.dz< -2,`reverse must go backwards: ${JSON.stringify(reverse)}`);
-assert.ok(right.dx>1 && left.dx< -1,`steering directions: ${JSON.stringify({right,left})}`);
+assert.ok(right.dx< -1 && left.dx>1,`steering directions: ${JSON.stringify({right,left})}`);
 for(const [name, result] of Object.entries({forward,reverse,right,left,slope})) {
   assert.ok(result.minUp>.98,`${name} tipped over: ${JSON.stringify(result)}`);
   assert.ok(result.brakeDrift<.4,`${name} failed to brake: ${JSON.stringify(result)}`);

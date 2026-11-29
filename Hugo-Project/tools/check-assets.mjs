@@ -107,19 +107,20 @@ for (const [name, spec] of Object.entries(MODELS)) {
   console.log(`  ${name.padEnd(18)} ${String(n).padStart(4)} tris  ${String(bytes.length).padStart(6)} B`);
 }
 
-// External CC0 vehicles ship separately from the procedural pipeline.
-for (const f of ["sedan.glb", "tractor.glb", "Textures/colormap.png", "License.txt", "sedan-preview.png", "tractor-preview.png"]) {
-  const rel = `assets/vehicles/${f}`;
-  try {
-    const bytes = await readFile(join(staticRoot, rel));
-    if (licMap.get(rel)?.sha256 !== sha256(bytes)) fail(`${rel}: missing or stale license hash`);
-    if (f.endsWith(".glb")) {
-      const { json } = await parseGlb(join(staticRoot, rel));
-      for (const need of ["body", "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"])
-        if (!json.nodes?.some(n => n.name === need)) fail(`${rel}: missing ${need}`);
-      if (!json.images?.some(image => image.uri === "Textures/colormap.png")) fail(`${rel}: missing texture reference`);
-    }
-  } catch (err) { fail(`${rel}: ${err.message}`); }
+// The Quaternius car is incorporated into the JavaScript bundle rather than
+// published as a standalone model. Validate the embedded glTF and its license.
+const carSource = await readFile(join(staticRoot, "js/quaternius-car.js"), "utf8");
+const encodedCar = carSource.match(/export default "([A-Za-z0-9+/=]+)";/)?.[1];
+if (!encodedCar) fail("embedded Quaternius car missing");
+else {
+  const bytes = Buffer.from(encodedCar, "base64");
+  const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString("utf8"));
+  for (const name of ["NormalCar1", "NormalCar1_FrontLeftWheel", "NormalCar1_FrontRightWheel", "NormalCar1_BackWheels"])
+    if (!json.nodes?.some(n => n.name === name)) fail(`embedded car missing ${name}`);
+  if (!json.materials?.every(m => m.alphaMode !== "MASK" && (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 1))
+    fail("embedded car contains invisible alpha-masked materials");
+  if (licMap.get("js/quaternius-car.js")?.sha256 !== sha256(Buffer.from(carSource)))
+    fail("embedded car license hash missing or stale");
 }
 
 // orphans: files on disk that the spec doesn't know about

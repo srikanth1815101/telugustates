@@ -79,6 +79,16 @@ const report = {};
   const farm2 = createFarming();
   farm2.restore(snap);
   assert.equal(farm2.all().length, farm.all().length, "restore keeps live plots");
+  const atlasFarm = createFarming({ distanceScale: 1 / 63.615 });
+  const first = atlasFarm.sow(3108.5,2628.5,"ragi");
+  assert.ok(first.ok);
+  assert.equal(atlasFarm.sow(3108.5 + 0.5/63.615,2628.5,"ragi").why,"plot-overlap");
+  assert.ok(atlasFarm.sow(3108.5 + 2/63.615,2628.5,"ragi").ok, "plots two metres apart should not overlap");
+  atlasFarm.tick(20);
+  const atlasSave = atlasFarm.serialise();
+  const restored = createFarming({ distanceScale: 1 / 63.615 }).restore(atlasSave);
+  assert.equal(restored.serialise().plots[0].sown, atlasSave.plots[0].sown, "growth time survives reload");
+  assert.equal(restored.serialise().plots[0].water, atlasSave.plots[0].water, "water reserve survives reload");
   report.farming = { events: events.length, plots: farm2.all().length };
 }
 

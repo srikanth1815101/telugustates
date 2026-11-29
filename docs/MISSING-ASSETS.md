@@ -1,6 +1,7 @@
 # Missing assets
 
-Status: Phase 2 of the master prompt. The sandbox (and the offline
+Historical Phase 2 audit; see the current car status at the end of this file.
+Status at Phase 2 of the master prompt. The sandbox (and the offline
 budget) allows only `github.com`, `registry.npmjs.org` and `pypi.org` —
 CDN model packs (Kenney, Quaternius, Poly Haven, ambientCG) cannot be
 downloaded here, and nothing may be fetched at runtime. Everything the
@@ -14,9 +15,6 @@ from a vetted pack when a network is available.
 Chromium with three.js and exports them meshopt-compressed, plus a baked
 128px icon per model (used for inventory/market item art):
 
-- **vehicle** — `buggy` with named nodes `chassis`, `hood`, `seat`,
-  `steering`, `wheel_fl/fr/rl/rr` (axles at the physics positions,
-  front = +z); wheels spin and steer from the rig at runtime.
 - **buildings/props** — fence, cot, shed, well, threshing floor,
   market stall.
 - **animals** — cow, goat, chicken (swap in for the box placeholders).
@@ -49,7 +47,7 @@ what should replace what.
 | Hand/tool models for the avatar | hotbar uses sprite icons | Tools GLBs exist for baked art; attaching to the hand needs a grip node + Phase 3 animation | |
 | Sound packs (engine, birds) | WebAudio-synthesised placeholders | Freesound CC0 / Kenney audio (CC0) | Verify each file's licence before adding to LICENSES.json. |
 
-## Phase 4 — character packs (added) and vehicle/farm packs (pending)
+## Historical Phase 4 — character packs (added) and vehicle/farm packs (pending)
 
 - **Added: Quaternius “Ultimate Modular Men” + “Ultimate Modular Women”**
   (11 + 10 characters, **CC0-1.0**, quaternius.com). The sandbox cannot
@@ -65,8 +63,7 @@ what should replace what.
 - **Still missing: CGTrader “Cars Pack – 41 objects” (ilkhom23) and
   “Low Poly Farm Set 160 / 330” mega packs.** Licence verified on the
   product pages: *Royalty Free, free for personal and commercial use,
-  no AI* — approved for use by the project owner (attribution + no
-  source-file redistribution; will be credited in Credits). Downloads
+  no AI* — public source-file redistribution is restricted. Downloads
   require a CGTrader account/session and the host is outside the
   sandbox allowlist (github/npm/pypi only), and no GitHub mirror of
   these exact packs exists (code search checked). Until those files are supplied, the buggy and farm structures use the CC0
@@ -89,7 +86,7 @@ When a pack is added later: run `tools/make-models.mjs`-style
 registration (file + sha256 + licence in `LICENSES.json`), keep
 `tools/check-assets.mjs` green, and re-run the e2e + audit shots.
 
-## Lobby follow-up — available vehicle assets
+## Historical lobby follow-up — superseded vehicle assets
 
 The garage offers a procedural buggy plus a sedan and tractor from Kenney's
 CC0 Car Kit, vendored from the `basedmaxs/kenney-assets` GitHub mirror.
@@ -118,3 +115,17 @@ integrated. A safe distribution approach must be settled before shipping them.
 
 Source: https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly
 Terms: https://www.cgtrader.com/pages/terms-and-conditions
+
+## Current single-car asset
+
+The old procedural buggy and Kenney vehicles have been removed. The user
+approved the CC0 Quaternius Cars Pack as an alternative to the supplied
+CGTrader files. NormalCar1 is included as application data, with credits at
+`static/assets/QUATERNIUS-CAR-CREDITS.txt`; its conversion corrects zero-alpha
+MASK materials in the Galsen-Life GLB mirror. `tools/embed-quaternius-car.mjs`
+recreates the embedded module, and `tools/check-assets.mjs` checks its wheel
+nodes, material alpha and license hash. It is not a standalone model download;
+client-side game assets remain extractable by reverse engineering.
+
+The CGTrader original remains ignored under `google_drive/` and is not used.
+The farm pack and additional realistic character/animation work remain missing.

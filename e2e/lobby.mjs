@@ -58,18 +58,13 @@ try {
  await page.click('[data-lobby=language]');
  assert.equal(await page.evaluate(()=>document.documentElement.lang),'en');
  await page.click('[data-lobby=farm]');
- await page.waitForFunction(()=>document.querySelector('#game-lobby').hidden && !document.querySelector('#game-screens')?.hidden && document.querySelector('[data-equip=seeds]'),{timeout:180000});
+ await page.waitForFunction(()=>document.querySelector('#game-lobby').hidden && !document.querySelector('#game-screens')?.hidden && document.querySelector('[data-find-acre]'),{timeout:180000});
  await page.screenshot({path:'docs/audit/12-farm-412x915.png'});
- await page.click('[data-equip=water]');
- assert.equal(await page.$eval('#hotbar [data-tool=water]',e=>e.getAttribute('aria-pressed')),'true');
- assert.equal(await page.$eval('#game-screens',e=>e.hidden),true);
- await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.mode==='water' && document.querySelector('#farm-act').disabled,{timeout:30000});
- await page.click('#hotbar [data-tool=seeds]');
- await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.mode==='sow' && !document.querySelector('#farm-act').disabled,{timeout:30000});
- const beforePlots=await page.evaluate(()=>window.atlasLife.farming.all().length);
- await page.click('#farm-act');
- await page.waitForFunction(n=>window.atlasLife.farming.all().length>n,{timeout:30000},beforePlots);
- console.log('PASS selected tools change action and sow creates a real plot');
+ assert.equal(await page.evaluate(()=>window.atlasLife.canFarm),false,'guest should not enter farming mode');
+ await page.click('#gs-close');
+ assert.equal(await page.$eval('#hotbar',e=>getComputedStyle(e).display),'none','farm hotbar visible outside farming mode');
+ assert.equal(await page.$eval('#farm-toggle',e=>e.hidden),true,'guest farm toggle visible');
+ console.log('PASS unbound player does not see farm controls');
  await page.evaluate(()=>window.__gameUI.openScreen('market'));
  await page.waitForSelector('.gs-o-txt b');
  const marketContrast=await page.evaluate(()=>{
@@ -83,68 +78,13 @@ try {
  await page.waitForFunction(()=>window.__avatarSkins?.id==='char_m_farmer' && window.__avatarSkins.visible,{timeout:60000});
  assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'char_m_farmer','latest skin selection lost');
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));
- await page.waitForSelector('[data-ride]');
+ await page.waitForSelector('[data-find-home]');
  await page.screenshot({path:'docs/audit/13-garage-412x915.png'});
- for (const kind of ['sedan','tractor','buggy']) {
-   await page.click(`[data-ride=${kind}]`);
-   await page.waitForFunction(k=>window.atlasLife?._vehicle?.kind===k,{timeout:120000},kind);
-   assert.ok(await page.evaluate(k=>{const mesh=window.atlasLife._vehicle.mesh; return !!mesh && !!mesh.getObjectByName(k==='buggy'?'wheel_fl':'wheel-front-left');},kind),`${kind} model not loaded`);
-   const space=await page.evaluate(()=>{const r=window.atlasLife._vehicle.rig,p=r.position(),l=r.chassis.translation();return {world:p,local:l, ground:window.atlasLife._sceneHeight(p.x,p.z)};});
-   assert.ok(Math.abs(space.local.x)<3 && Math.abs(space.local.z)<3,`vehicle is not in local physics coordinates: ${JSON.stringify(space)}`);
-   assert.ok(Math.abs(space.world.y-space.ground)<2,`spawn height not near terrain: ${JSON.stringify(space)}`);
-   if (kind !== 'buggy') assert.ok(await page.evaluate(()=>{let found=false;window.atlasLife._vehicle.mesh.traverse(m=>{if(m.material?.map?.image) found=true});return found;}), `${kind} texture not loaded`);
-   await page.waitForSelector('[data-drive]',{timeout:30000});
-   await page.click('[data-drive]');
-   await page.waitForFunction(()=>window.atlasLife._drive,{timeout:30000});
-   if (kind === 'sedan') {
-     await page.click('#gs-close');
-     await page.waitForFunction(()=>window.__avatarSkins && !window.__avatarSkins.visible,{timeout:30000});
-     for (const [width,height] of [[412,915],[360,800],[800,360]]) for (const mirrored of [false,true]) {
-       await page.evaluate(m=>document.querySelector('#world').classList.toggle('left-handed',m),mirrored);
-       await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:1});
-       const controls=await page.evaluate(()=>[...document.querySelectorAll('#drive-pedals button, .joystick, #farm-act')].map(el=>{
-         const r=el.getBoundingClientRect(), hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-         return {name:el.id||el.dataset.pedal, x:r.x,y:r.y,w:r.width,h:r.height,ok:!!hit&&(hit===el||el.contains(hit)),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};
-       }));
-       assert.ok(controls.length===5 && controls.every(x=>x.ok&&x.inside),`drive controls ${width}x${height} mirrored=${mirrored}: ${JSON.stringify(controls)}`);
-     }
-     await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
-     await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
-     const hiddenFrames=await page.evaluate(()=>new Promise(resolve=>{let n=0,all=true;const frame=()=>{all&&=!window.__avatarSkins.visible;if(++n===12)resolve(all);else requestAnimationFrame(frame)};requestAnimationFrame(frame)}));
-     assert.equal(hiddenFrames,true,'character flickered on while driving');
-     const before=await page.evaluate(()=>{const v=window.atlasLife._vehicle.rig,p=v.position(),q=v.rotation();return {x:p.x,z:p.z,fx:2*(q.x*q.z+q.w*q.y),fz:1-2*(q.x*q.x+q.y*q.y)}});
-     const box=await (await page.$('[data-pedal=forward]')).boundingBox(), x=box.x+box.width/2, y=box.y+box.height/2;
-     const cdp=await page.createCDPSession();
-     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
-     await page.waitForFunction(b=>{const p=window.atlasLife._vehicle.rig.position();return (p.x-b.x)*b.fx+(p.z-b.z)*b.fz>.08;},{timeout:20000,polling:200},before);
-     assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),1,'gas not held');
-     assert.equal(await page.evaluate(()=>window.__avatarSkins.visible),false,'character visible inside vehicle');
-     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-     assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0,'gas stuck after release');
-     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:2}]});
-     await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
-     assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0,'gas stuck after touch cancel');
-     await cdp.detach();
-     const after=await page.evaluate(()=>{const v=window.atlasLife._vehicle.rig,p=v.position(),q=v.rotation();return {x:p.x,z:p.z,up:1-2*(q.x*q.x+q.z*q.z)}});
-     const forward=(after.x-before.x)*before.fx+(after.z-before.z)*before.fz;
-     assert.ok(forward>.05,`gas moved opposite the bonnet: ${forward}`);
-     assert.ok(after.up>.98,`car tipped over: ${after.up}`);
-     console.log(`PASS touch gas moved forward ${forward.toFixed(2)}m, car upright`);
-     await page.screenshot({path:'docs/audit/15-sedan-drive-412x915.png'});
-     await page.evaluate(()=>window.__gameUI.openScreen('garage'));
-   }
-   await page.click('[data-drive]');
-   await page.waitForFunction(()=>!window.atlasLife._drive,{timeout:30000});
-   await page.waitForFunction(()=>window.__avatarSkins?.visible,{timeout:30000});
-   assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'char_m_farmer','character changed after driving');
-   console.log(`PASS ${kind} model spawned, entered and exited`);
- }
- await page.waitForSelector('[data-drive]',{timeout:120000});
- await page.click('[data-drive]');
- await page.waitForFunction(()=>window.atlasLife._drive,{timeout:30000});
+ assert.equal(await page.$('[data-ride]'),null,'garage should not sell vehicles');
+ assert.equal(await page.$('[data-refuel]'),null,'guest should not have a tank');
+ assert.equal(await page.evaluate(()=>!!window.atlasLife._vehicle),false,'guest has a car');
  await page.click('#gs-close');
- assert.equal(await page.evaluate(()=>window.atlasLife._drive),true);
- console.log('PASS lobby → farm equip → garage spawn and enter buggy');
+ console.log('PASS guest garage directs player to select a home; no vehicle purchase');
  await page.click('#world-menu');
  await page.click('#leave-world');
  await page.waitForSelector('#game-lobby:not([hidden])',{timeout:30000});

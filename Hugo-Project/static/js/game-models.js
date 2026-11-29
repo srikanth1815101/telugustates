@@ -87,3 +87,18 @@ export function modelTemplate(name) {
 export function preloadGameModels(names) {
   return Promise.all(names.map(loadGameModel));
 }
+
+// A CC0 car incorporated in the application bundle, not exposed as a
+// standalone GLB URL. This deters casual downloading, not reverse engineering.
+/** @type {Promise<any> | null} */
+let carPromise = null;
+export function loadDefaultCar() {
+  if (!carPromise) carPromise = (async () => {
+    const [loader, source] = await Promise.all([ensureLoader(), import("./quaternius-car.js")]);
+    if (!loader) throw new Error("GLTF loader unavailable");
+    const bytes = Uint8Array.from(atob(source.default), c => c.charCodeAt(0));
+    const result = await loader.parseAsync(bytes.buffer, "");
+    return result.scene;
+  })().catch(e => { carPromise = null; throw e; });
+  return carPromise;
+}

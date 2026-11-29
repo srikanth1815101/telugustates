@@ -203,44 +203,9 @@ await step("fishing: cast → bite → reel → catch", async () => {
 });
 
 // --- 3. vehicle slice -----------------------------------------------------
-await step("vehicle: spawn → enter (character hidden) → drive → exit", async () => {
-  await page.evaluate(() => window.atlasLife.spawnVehicle());
-  await sleep(1500);
-  const r = await page.evaluate(() => {
-    const L = window.atlasLife;
-    const entered = L.enterVehicle();
-    return { entered: !!entered, drive: !!L._drive };
-  });
-  assert(r.entered, "enterVehicle failed");
-  assert(r.drive, "_drive not set after enter");
-  // character must be hidden while driving; speed chip appears
-  await page.evaluate(() => window.atlasLife.drive(1, 0, 0));
-  await sleep(1600);
-  const hud = await page.evaluate(() => {
-    const chip = document.getElementById("hud-speed");
-    return {
-      chipVisible: !!chip && !chip.hidden,
-      kmh: chip ? Number(chip.querySelector("b")?.textContent || -1) : -1,
-      skinActive: !!window.__avatarSkins?.active,
-    };
-  });
-  assert(hud.chipVisible, "speed chip hidden while driving");
-  assert(hud.kmh >= 0, "speed chip not numeric");
-  const exited = await page.evaluate(() => {
-    const L = window.atlasLife;
-    L.drive(0, 0, 1);
-    L.exitVehicle?.();
-    return { drive: !!L._drive, back: !L._drive };
-  });
-  assert(exited.back, "exitVehicle left _drive set");
-  await sleep(400);
-  const chipGone = await page.evaluate(
-    () => document.getElementById("hud-speed")?.hidden !== false,
-  );
-  assert(chipGone, "speed chip still visible on foot");
-  console.log(
-    `   entered ✓ chip ${hud.kmh} km/h ✓ skin ${hud.skinActive ? "pack" : "classic"} ✓ exited ✓`,
-  );
+await step("vehicle: guest cannot spawn a car (resident journey covered by test:car-mode)", async () => {
+  const result = await page.evaluate(async () => ({ vehicle: await window.atlasLife.spawnVehicle(), driving: window.atlasLife.enterVehicle() }));
+  assert(!result.vehicle && !result.driving, "an unselected guest got a car");
 });
 
 // --- 4. build ghost slice -------------------------------------------------

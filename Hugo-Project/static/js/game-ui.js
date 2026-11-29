@@ -89,6 +89,7 @@ export function initGameUI(host) {
        <span class="gs-chip" id="hud-rupees" title="${t("hud.rupees")}">${ico("rupee")}<b>0</b></span>
        <span class="gs-chip" id="hud-day">${ico("calendar")}<b>—</b></span>
        <span class="gs-chip" id="hud-speed" hidden title="km/h">${ico("gauge")}<b>0</b><i>km/h</i></span>
+       <span class="gs-chip" id="hud-fuel" hidden>${ico("fuel")}<b>100</b><i>%</i></span>
      </div>
      <div id="hotbar" hidden role="toolbar" aria-label="${t("hud.tools")}"></div>
      <div id="toast-stack" aria-live="polite"></div>
@@ -168,20 +169,25 @@ export function initGameUI(host) {
   });
   setTool("seeds");
 
-  // Dedicated hold-to-drive controls. Pointer capture keeps each pedal held
-  // even if a thumb drifts; cancel/blur always clears it to avoid stuck gas.
+  // Each held control owns its pointer until release/cancel. Steering and
+  // throttle support two simultaneous touches, unlike the walking joystick.
+  const steering = document.createElement("div");
+  steering.id = "drive-steering";
+  steering.hidden = true;
+  steering.setAttribute("role", "group");
+  steering.setAttribute("aria-label", t("drive.steer"));
+  steering.innerHTML = `<button type="button" data-pedal="left" aria-label="${t("drive.left")}">${ico("next")}<span>${t("drive.left")}</span></button><button type="button" data-pedal="right" aria-label="${t("drive.right")}">${ico("next")}<span>${t("drive.right")}</span></button>`;
   const pedals = document.createElement("div");
   pedals.id = "drive-pedals";
   pedals.hidden = true;
-  host.querySelector(".joystick")?.setAttribute("data-steer-label", t("drive.steer"));
   pedals.setAttribute("role", "group");
   pedals.setAttribute("aria-label", t("drive.controls"));
-  pedals.innerHTML = `<button type="button" data-pedal="reverse" aria-label="${t("drive.reverse")}"><b>▼</b><span>${t("drive.reverse")}</span></button><button type="button" data-pedal="brake" aria-label="${t("drive.brake")}"><b>Ⅱ</b><span>${t("drive.brake")}</span></button><button type="button" data-pedal="forward" aria-label="${t("drive.accelerate")}"><b>▲</b><span>${t("drive.accelerate")}</span></button>`;
-  host.append(pedals);
+  pedals.innerHTML = `<button type="button" data-pedal="reverse" aria-label="${t("drive.reverse")}">${ico("next")}<span>${t("drive.reverse")}</span></button><button type="button" data-pedal="forward" aria-label="${t("drive.accelerate")}">${ico("next")}<span>${t("drive.accelerate")}</span></button>`;
+  host.append(steering, pedals);
   const heldPedals = new Map();
   const keyboardPedals = new Set();
   const clearPedals = () => { heldPedals.clear(); keyboardPedals.clear(); };
-  for (const btn of pedals.querySelectorAll("button")) {
+  for (const btn of /** @type {NodeListOf<HTMLButtonElement>} */ (host.querySelectorAll("#drive-steering button, #drive-pedals button"))) {
     btn.addEventListener("pointerdown", e => {
       e.preventDefault();
       heldPedals.set(e.pointerId, btn.dataset.pedal);
@@ -204,12 +210,40 @@ export function initGameUI(host) {
   const setDriving = flag => {
     clearPedals();
     host.classList.toggle("driving", !!flag);
-    pedals.hidden = !flag;
+    steering.hidden = pedals.hidden = !flag;
   };
   const driveInput = () => {
     const values = new Set([...heldPedals.values(), ...keyboardPedals]);
-    return { throttle: Number(values.has("forward")) - Number(values.has("reverse")), brake: Number(values.has("brake")) };
+    return {
+      throttle: Number(values.has("forward")) - Number(values.has("reverse")),
+      steer: Number(values.has("right")) - Number(values.has("left")),
+    };
   };
+
+  const farmToggle = document.createElement("button");
+  farmToggle.type = "button";
+  farmToggle.id = "farm-toggle";
+  farmToggle.hidden = true;
+  $(".pace-panel")?.append(farmToggle);
+  let farmContext = "";
+  /** @param {boolean} allowed @param {boolean} active */
+  const setFarmContext = (allowed, active) => {
+    const state = `${!!allowed}:${!!active}:${document.documentElement.lang}`;
+    if (state === farmContext) return;
+    farmContext = state;
+    host.classList.toggle("farming-mode", !!active);
+    farmToggle.hidden = !allowed;
+    farmToggle.setAttribute("aria-pressed", String(!!active));
+    const label = t(active ? "farm.exitMode" : "farm.enterMode");
+    farmToggle.setAttribute("aria-label", label);
+    farmToggle.title = label;
+    farmToggle.innerHTML = ico(active ? "exit" : "sow");
+  };
+  farmToggle.addEventListener("click", () => {
+    const L = /** @type {any} */ (globalThis).atlasLife;
+    const active = L?.setFarmMode?.(!L.farmMode);
+    setFarmContext(!!L?.canFarm, !!active);
+  });
 
   // ---- placement bar (build ghost) ---------------------------------------
   const placeBar = document.createElement("div");
@@ -367,9 +401,6 @@ export function initGameUI(host) {
   const TUT_KEY = "atlas-tutorial-seen";
   const TUT_STEPS = [
     { ev: "move", sel: ".joystick", k: "tut.1" },
-    { ev: "tool", sel: "#hotbar", k: "tut.2" },
-    { ev: "action", sel: "#farm-act", k: "tut.3" },
-    { ev: "drive", sel: "#farm-act", k: "tut.4" },
     { ev: "done", sel: null, k: "tut.5" },
   ];
   const tutCard = document.createElement("div");
@@ -561,25 +592,24 @@ export function initGameUI(host) {
   const life = () => globalThis.atlasLife;
 
   function renderFarm() {
+    const L = life();
+    if (!L?.canFarm) {
+      body.innerHTML = `<div class="game-feature"><img src="${url("assets/icons/crop_paddy.png")}" alt=""><div><h2>${t("hud.farm")}</h2><p>${t("farm.ownAcreHint")}</p></div></div><button type="button" class="gs-act" data-find-acre>${t("farm.findAcre")}</button>`;
+      return;
+    }
+    if (!L.farmMode) {
+      body.innerHTML = `<div class="game-feature"><img src="${url("assets/icons/crop_paddy.png")}" alt=""><div><h2>${t("hud.farm")}</h2><p>${t("game.farmIntro")}</p></div></div><button type="button" class="gs-act" data-enter-farm>${ico("sow")} ${t("farm.enterMode")}</button>`;
+      return;
+    }
     body.innerHTML = `<div class="game-feature"><img src="${url("assets/icons/crop_paddy.png")}" alt=""><div><small>ACTIVITY / 01</small><h2>${t("hud.farm")}</h2><p>${t("game.farmIntro")}</p></div></div><div class="game-tool-grid">${TOOLS.filter(x => x.id !== "hammer").map(x => `<button type="button" data-equip="${x.id}">${ico(x.icon)}<span>${t(x.key)}</span><small>${t("game.farmSelect")}</small></button>`).join("")}</div>`;
   }
 
   function renderGarage() {
     const L = life();
     if (!L) return;
-    const current = L._vehicle?.kind || "buggy";
-    const options = [
-      ["buggy", t("game.buggy"), "assets/icons/buggy.png"],
-      ["sedan", t("game.sedan"), "assets/vehicles/sedan-preview.png"],
-      ["tractor", t("game.tractor"), "assets/vehicles/tractor-preview.png"],
-    ];
-    body.innerHTML = `<p class="garage-intro">${t("game.garageIntro")}</p>` + options.map(([id, name, img]) => {
-      const selected = L._vehicle && current === id;
-      const action = selected
-        ? `<button type="button" class="gs-act" data-drive="1">${L._drive ? t("game.exitDrive") : t("game.drive")}</button>`
-        : `<button type="button" class="gs-act" data-ride="${id}" ${L._drive ? "disabled" : ""}>${t("game.spawnVehicle")} · ₹40</button>`;
-      return `<div class="game-feature vehicle-feature"><img src="${url(img)}" alt=""><div><small>${selected ? t("game.activeVehicle") : t("hud.garage")}</small><h2>${name}</h2>${action}</div></div>`;
-    }).join("");
+    body.innerHTML = `<div class="game-feature"><div><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div></div>` +
+      (L.hasResident ? `<button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button> ` : "") +
+      `<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button>`;
   }
 
   function renderInventory() {
@@ -692,22 +722,9 @@ export function initGameUI(host) {
            "game.penSub",
          )}</small></span>
          <button type="button" class="gs-act" data-herd="1">₹30</button></div>`;
-    const ride = L._vehicle
-      ? `<div class="gs-offer"><span class="gs-o-ico">${ico("buggy")}</span>
-         <span class="gs-o-txt"><b>${t("game.buggy")}</b><small>${t(
-           "game.buggySub",
-         )}</small></span>
-         <button type="button" class="gs-act" data-drive="1">${
-           L._drive ? t("game.exitDrive") : t("game.drive")
-         }</button></div>`
-      : `<div class="gs-offer"><span class="gs-o-ico">${ico("buggy")}</span>
-         <span class="gs-o-txt"><b>${t("game.spawnBuggy")}</b><small>${t(
-           "game.buggySub",
-         )}</small></span>
-         <button type="button" class="gs-act" data-ride="1">₹40</button></div>`;
     body.innerHTML =
       `<div class="gs-sec">${t("game.buildFeet")}</div><div class="gs-grid gs-builds">${structs}</div>` +
-      `<div class="gs-sec">${t("hud.build")}</div>${herd}${ride}`;
+      `<div class="gs-sec">${t("hud.build")}</div>${herd}`;
   }
 
   // Action handlers — ported from the old Life modal (same data-* hooks).
@@ -718,7 +735,22 @@ export function initGameUI(host) {
     if (!L) return;
     const at = L._motor?.() ?? { x: 0, y: 0 };
     try {
-      if (btn.dataset.equip) {
+      if (btn.hasAttribute("data-find-home")) {
+        closeScreens();
+        (/** @type {HTMLButtonElement|null} */ (host.querySelector("#my-home")))?.click();
+        return;
+      } else if (btn.hasAttribute("data-find-acre")) {
+        closeScreens();
+        (/** @type {HTMLButtonElement|null} */ (host.querySelector("#my-acre")))?.click();
+        return;
+      } else if (btn.hasAttribute("data-enter-farm")) {
+        if (!L.setFarmMode(true)) return;
+        setFarmContext(true, true);
+        closeScreens();
+        return;
+      } else if (btn.dataset.equip) {
+        if (!L.farmMode || !L.canFarm) return;
+        setFarmContext(true, true);
         setTool(btn.dataset.equip);
         tutEvent("tool");
         closeScreens();
@@ -752,14 +784,9 @@ export function initGameUI(host) {
         });
         toast(t("game.penReady"), "cow");
         await L.persist();
-      } else if (btn.dataset.ride) {
-        if (L.economy.rupees() < 40) return toast(t("game.poor"), "info");
-        btn.disabled = true;
-        const kind = ["sedan", "tractor"].includes(btn.dataset.ride) ? btn.dataset.ride : "buggy";
-        await L.spawnVehicle(kind);
-        L.economy.spend(40, "vehicle:" + kind);
-        toast(t("game.vehicleReady"), "buggy");
-        await L.persist();
+      } else if (btn.hasAttribute("data-refuel")) {
+        L.refuelVehicle();
+        toast(t("drive.refueled"), "info");
       } else if (btn.dataset.drive != null) {
         if (L._drive) L.exitVehicle?.();
         else if (!L.enterVehicle?.()) return toast(t("game.tooFar"));
@@ -910,10 +937,10 @@ export function initGameUI(host) {
       }
     });
     invBtn.setAttribute("aria-label", t("hud.inventory"));
-    host.querySelector(".joystick")?.setAttribute("data-steer-label", t("drive.steer"));
+    steering.setAttribute("aria-label", t("drive.steer"));
     pedals.setAttribute("aria-label", t("drive.controls"));
-    for (const [name, key] of [["reverse", "drive.reverse"], ["brake", "drive.brake"], ["forward", "drive.accelerate"]]) {
-      const button = pedals.querySelector(`[data-pedal="${name}"]`);
+    for (const [name, key] of [["left", "drive.left"], ["right", "drive.right"], ["reverse", "drive.reverse"], ["forward", "drive.accelerate"]]) {
+      const button = host.querySelector(`[data-pedal="${name}"]`);
       if (button) { const label = button.querySelector("span"); button.setAttribute("aria-label", t(key)); if (label) label.textContent = t(key); }
     }
     delete farmBtn?.dataset.rendered;
@@ -1039,6 +1066,14 @@ export function initGameUI(host) {
     el.hidden = false;
     el.querySelector("b").textContent = sig;
   };
+  /** @param {number|null} amount */
+  const setFuel = (amount) => {
+    const el = /** @type {HTMLElement|null} */ ($("#hud-fuel"));
+    if (!el) return;
+    el.hidden = amount == null;
+    const label = el.querySelector("b");
+    if (label && amount != null) label.textContent = String(Math.max(0, Math.ceil(amount)));
+  };
   // ---- Credits screen (rendered from static/assets/LICENSES.json) ------
   const creditsEl = /** @type {HTMLElement|null} */ ($("#credits-screen"));
   let creditsLoaded = false;
@@ -1110,8 +1145,10 @@ export function initGameUI(host) {
     placeUI,
     tutEvent,
     setSpeed,
+    setFuel,
     setTool: (/** @type {string} */ id) => setTool(id),
     setDriving,
+    setFarmContext,
     clearDriveInput: clearPedals,
     get driveInput() { return driveInput(); },
     toast,
@@ -1267,9 +1304,14 @@ const CSS = `
 /* HUD status chips ---------------------------------------------------- */
 #game-status .gs-chip{background:linear-gradient(180deg,#1d4a2cf2,#143322f2);border:1.5px solid #f0c36a77;color:#fdf6e3;box-shadow:0 4px 14px #0e251670,inset 0 1px 0 #ffffff1f;font:800 15px var(--body);padding:7px 13px;letter-spacing:.02em}
 #game-status .gs-chip .ico{width:18px;height:18px;color:#f0c36a}
+#hud-day{display:none!important}
+#world:not(.farming-mode) #hotbar{display:none!important}
+#world .pace-panel #farm-toggle{display:inline-flex;align-items:center;gap:7px}
+#world .pace-panel #farm-toggle[hidden]{display:none!important}
+#world .pace-panel #farm-toggle .ico{width:20px;height:20px}
 #hud-speed{background:linear-gradient(180deg,#7a3218f2,#5d2510f2);border-color:#ffb27a99}
 #hud-speed .ico{color:#ffb27a}
-#hud-speed i{font:800 11px var(--body);font-style:normal;opacity:.85}
+#hud-speed i,#hud-fuel i{font:800 11px var(--body);font-style:normal;opacity:.85}
 
 /* Hotbar -------------------------------------------------------------- */
 #hotbar{background:linear-gradient(180deg,#143322f0,#0e2516f0);border:1.5px solid #ffffff2e;box-shadow:0 8px 24px #0e251680,inset 0 1px 0 #ffffff17;padding:8px;gap:8px;backdrop-filter:blur(6px)}
@@ -1445,19 +1487,23 @@ const CSS = `
 .char-carousel .cc-stage canvas{transform:rotateY(180deg)}
 #world .world-sheet{z-index:30}
 
-/* Driving: joystick steers, three held pedals control motion, with a
-   dedicated exit button above the playfield. Hide unrelated farm actions. */
-#drive-pedals{position:absolute;z-index:7;right:calc(var(--pad-r,12px) + 8px);bottom:calc(var(--pad-b,12px) + 14px);display:flex;gap:5px;touch-action:none}
-#drive-pedals[hidden]{display:none!important}
-#world.driving .joystick:after{content:attr(data-steer-label);position:absolute;bottom:8px;left:0;width:100%;text-align:center;color:#fff8e7;font:800 9px var(--body);letter-spacing:.08em;pointer-events:none}
-#drive-pedals button{width:52px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;user-select:none;background:#102a22ed;border:1.5px solid #ffdf90;color:#fff5d7;border-radius:7px;font:800 9px var(--body);box-shadow:0 5px 14px #0008}
-#drive-pedals button b{font:900 23px var(--body);line-height:1}
+/* Dedicated driving layout: no walking controls or non-driving HUD. */
+#drive-steering,#drive-pedals{position:absolute;z-index:7;bottom:calc(var(--pad-b,12px) + 14px);display:flex;gap:8px;touch-action:none}
+#drive-steering{left:calc(var(--pad-l,12px) + 8px)}
+#drive-pedals{right:calc(var(--pad-r,12px) + 8px)}
+#drive-steering[hidden],#drive-pedals[hidden]{display:none!important}
+#drive-steering button,#drive-pedals button{width:64px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;user-select:none;background:#102a22ed;border:1.5px solid #ffdf90;color:#fff5d7;border-radius:12px;font:800 10px var(--body);box-shadow:0 5px 14px #0008}
+#drive-steering button .ico,#drive-pedals button .ico{width:27px;height:27px;pointer-events:none}
+#drive-steering button[data-pedal=left] .ico{transform:rotate(180deg)}
+#drive-pedals button[data-pedal=reverse] .ico{transform:rotate(90deg)}
+#drive-pedals button[data-pedal=forward] .ico{transform:rotate(-90deg)}
 #drive-pedals button[data-pedal=forward]{background:#d8b15e;color:#10261b}
-#drive-pedals button:active{filter:brightness(1.3)}
-#world.driving #hotbar,#world.driving #hop,#world.driving #pace,#world.driving #inv-btn,#world.driving #tut-card{display:none!important}
+#drive-steering button:active,#drive-pedals button:active{filter:brightness(1.3)}
+#world.driving :is(#hotbar,#hop,#pace,#inv-btn,#farm-toggle,#tut-card,.joystick,.world-top,.world-hud,.pocket-map,.walk-corner,#hud-rupees,#hud-day,#quest-banner,#toast-stack,#underfoot,.walk-help){display:none!important}
 #world.driving .pace-panel,#world.left-handed.driving .pace-panel{top:calc(var(--pad-t,0px) + 8px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);flex-direction:row;align-items:center}
+#world.left-handed.driving #drive-steering{left:auto;right:calc(var(--pad-r,12px) + 8px)}
 #world.left-handed.driving #drive-pedals{right:auto;left:calc(var(--pad-l,12px) + 8px)}
-@media(max-height:490px){#drive-pedals{bottom:calc(var(--pad-b,8px) + 8px)}#drive-pedals button{width:50px;height:54px}}
+@media(max-height:490px){#drive-steering,#drive-pedals{bottom:calc(var(--pad-b,8px) + 8px)}#drive-steering button,#drive-pedals button{width:60px;height:58px}}
 
 /* In-world HUD shares the lobby's tactical game language without changing
    the safe touch lanes or hit target sizes. */

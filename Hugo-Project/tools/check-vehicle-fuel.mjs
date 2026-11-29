@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createVehicleFuel} from '../static/js/vehicle-fuel.js';
+const data=new Map(), storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+let tank=createVehicleFuel(storage);
+assert.equal(tank.amount,100);
+tank.consume(20,0);assert.equal(tank.amount,100,'idle does not use fuel');
+tank.consume(20,1);assert.equal(tank.amount,98);
+tank=createVehicleFuel(storage);assert.equal(tank.amount,98,'fuel persisted');
+tank.consume(2000,-1);assert.equal(tank.amount,0,'fuel does not go below zero');
+tank=createVehicleFuel(storage);assert.equal(tank.amount,0);
+tank.refuel();assert.equal(createVehicleFuel(storage).amount,100,'refill persisted');
+const first=createVehicleFuel(storage,'owner-one'), second=createVehicleFuel(storage,'owner-two');
+first.consume(50,1);first.flush();
+assert.equal(createVehicleFuel(storage,'owner-one').amount,95,'owner fuel is saved');
+assert.equal(second.amount,100,'different residents have independent tanks');
+assert.equal(createVehicleFuel(storage,'owner-two').amount,100);
+console.log('check-vehicle-fuel PASS');

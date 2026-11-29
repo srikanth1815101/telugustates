@@ -32,11 +32,13 @@ function yieldFor(kind, plotId, salt) {
 }
 
 /**
- * @param {{stageSecondsScale?: number, maxPlots?: number,
+ * @param {{stageSecondsScale?: number, distanceScale?: number, maxPlots?: number,
  *          onEvent?: (type: string, payload: any) => void}} [opts]
  */
 export function createFarming(opts = {}) {
   const scale = opts.stageSecondsScale ?? 1;
+  // Coordinates may be metres (default) or atlas acre units (1/U).
+  const distanceScale = opts.distanceScale ?? 1;
   const maxPlots = opts.maxPlots ?? 64;
   const ecs = createEcs();
   const { Transform, Crop } = ecs.components;
@@ -62,7 +64,7 @@ export function createFarming(opts = {}) {
       if (plots.size >= maxPlots) return { ok: false, why: "plot-cap" };
       for (const [, eid] of plots)
         if (
-          Math.hypot(Transform.x[eid] - x, Transform.z[eid] - z) < 1.2
+          Math.hypot(Transform.x[eid] - x, Transform.z[eid] - z) < 1.2 * distanceScale
         )
           return { ok: false, why: "plot-overlap" };
       const eid = ecs.spawn(Transform, Crop);
@@ -123,7 +125,7 @@ export function createFarming(opts = {}) {
       return { ok: true, kind, qty };
     },
     /** Context for the HUD at a walker position: nearest plot ≤ reach. */
-    actionAt(x, z, reach = 1.6) {
+    actionAt(x, z, reach = 1.6 * distanceScale) {
       let best = null,
         bestD = reach;
       for (const [id, eid] of plots) {
@@ -153,6 +155,8 @@ export function createFarming(opts = {}) {
           stage: Crop.stage[eid],
           stages: CROPS[Crop.type[eid]]?.stages ?? 0,
           wet: Crop.water[eid] > 0.5,
+          sown: Crop.sown[eid],
+          water: Crop.water[eid],
         });
       return out;
     },
@@ -172,9 +176,9 @@ export function createFarming(opts = {}) {
           Transform.x[eid] = p.x;
           Transform.z[eid] = p.z;
           Crop.type[eid] = p.kind;
-          Crop.sown[eid] = p.sown ?? 0;
+          Crop.sown[eid] = p.sown ?? ((p.stage ?? 0) * CROPS[/** @type {keyof typeof CROPS} */ (p.kind)].stageSeconds * scale);
           Crop.stage[eid] = p.stage ?? 0;
-          Crop.water[eid] = p.wet ? 1 : 0;
+          Crop.water[eid] = p.water ?? (p.wet ? 1 : 0);
           plots.set(p.id, eid);
           if (p.id >= nextId) nextId = p.id + 1;
         }

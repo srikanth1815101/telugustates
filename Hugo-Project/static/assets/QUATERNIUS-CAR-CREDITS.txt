@@ -1,0 +1,6 @@
+NormalCar1 — Quaternius, Cars Pack (2018), CC0 1.0 Universal.
+Original pack and license: https://quaternius.com/packs/cars.html
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+GLB conversion from FBX by the Galsen-Life project:
+https://github.com/SarrMouhamadu/galsen-life/blob/936daa7b7af17ad2eff27f9714b014b55385d495/vehicles/clando1.glb
+Embedded as application data in static/js/quaternius-car.js rather than a public standalone model file. Client-side application data can still be extracted with reverse engineering.

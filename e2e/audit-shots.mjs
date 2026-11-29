@@ -191,48 +191,41 @@ await shot("10-settings-character-412x915.png");
 await page.evaluate(() => document.getElementById("hide-sheet")?.click());
 await sleep(400);
 
-// --- 4. sowing context (plot at the walker's feet) -------------------------
-console.log("\n== sow context");
-await page.evaluate(async () => {
-  const L = window.atlasLife;
-  await L.ready();
-  const m = L._motor();
-  L.farming.sow(m.x, m.y, "ragi");
-});
-// Wait for growth stage 1 (ragi: 45 s/stage on the sim clock) so the
-// shot shows the crop model's blades rather than bare stage-0 soil.
-await page
-  .waitForFunction(
-    () => (window.atlasLife.farming.all()[0]?.stage ?? 0) >= 1,
-    { timeout: 120_000, polling: 2000 },
-  )
-  .catch(() => console.log("  ! crop still at stage 0 (clock too slow)"));
-await sleep(1200);
-await shot("04-sow-context-412x915.png");
+// Farming-mode screenshots are captured by test:farm-mode using a selected
+// resident and the actual on-acre opt-in flow, rather than sowing via an API.
 
-// --- 5. vehicle spawn ------------------------------------------------------
-console.log("\n== vehicle spawn");
-await page.evaluate(async () => {
-  await window.atlasLife.ready();
-  await window.atlasLife.spawnVehicle();
+// --- 5. resident car near home ----------------------------------------------
+console.log("\n== resident car near home");
+const resident = JSON.parse(await readFile(join(site, "catalog.json"), "utf8")).houses.find(h => h.court?.gate);
+await page.evaluate(id => {
+  localStorage.setItem("atlas-resident-id-v1",id);
+  localStorage.setItem("atlas-tutorial-seen","1");
+}, resident.u);
+// Use the actual home route, which streams the correct local terrain.
+await page.goto(`${base}/?audit=car#/u/${resident.u}`, {waitUntil:"domcontentloaded",timeout:60000});
+await page.waitForFunction(() => window.atlasWalk?.snapshot?.()?.ready && window.atlasLife?._place && window.__gameUI, {timeout:180000});
+await page.evaluate(() => {
+  window.__gameUI.dismissTitle();
+  const sel=document.getElementById("light"); if(sel) { sel.value="day"; sel.dispatchEvent(new Event("change",{bubbles:true})); }
 });
-await sleep(2000); // let it settle onto its suspension
+await page.waitForFunction(() => window.atlasLife?.hasResident && !!window.atlasLife._vehicle, {timeout:120000});
+await page.evaluate(() => {
+  const L=window.atlasLife, r=L._vehicle.rig, p=r.position(), q=r.rotation();
+  const fx=2*(q.x*q.z+q.w*q.y), fz=1-2*(q.x*q.x+q.y*q.y);
+  const [x,y]=L._unscene(p.x-fx*2.8,p.z-fz*2.8);
+  L._place(x,y,L._ground(x,y));
+});
+await page.waitForFunction(() => document.querySelector('#farm-act')?.dataset.key==='game.drive', {timeout:30000});
+await sleep(1500);
 await shot("05-vehicle-spawn-412x915.png");
 
-// --- 6. riding (drive engaged) --------------------------------------------
+// --- 6. enter through the proximity prompt ----------------------------------
 console.log("\n== vehicle ride");
-await page.evaluate(() => window.__gameUI?.openScreen("garage"));
-await sleep(500);
-const driveBtn = await page.$('#game-screens [data-drive]');
-if (driveBtn) {
-  await driveBtn.click();
-  await page.evaluate(() => window.__gameUI?.closeScreens());
-  await sleep(2000); // rider snap + a couple of frames
-  await shot("06-vehicle-rider-412x915.png");
-} else {
-  problems.push("drive button not found in build screen");
-  await page.evaluate(() => window.__gameUI?.closeScreens());
-}
+await page.click('#farm-act');
+await page.waitForFunction(() => window.atlasLife._drive, {timeout:30000});
+await sleep(2000);
+await shot("06-vehicle-rider-412x915.png");
+await page.evaluate(() => window.atlasLife.exitVehicle());
 
 // --- 7. 360x800 portrait ---------------------------------------------------
 console.log("\n== 360x800");

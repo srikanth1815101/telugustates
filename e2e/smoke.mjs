@@ -244,15 +244,7 @@ await step("3D world boots and streams a patch", async () => {
     const st = await L.status();
     await L.persist();
     const restored = await L.restore();
-    const veh = await L.spawnVehicle();
-    const vp = veh.rig.position();
-    // Phase 3: enter → seated on the chassis → step out beside it.
-    const ride = {
-      entered: L.enterVehicle(),
-      driving: L._drive === true,
-      exited: L.exitVehicle(),
-      afterExit: L._drive === false,
-    };
+    const guestVehicle = await L.spawnVehicle();
 
     // --- visible UI: tabbed game screens (Phase 1) ---
     const invBtn = document.getElementById("inv-btn");
@@ -308,12 +300,7 @@ await step("3D world boots and streams a patch", async () => {
       btn: !!document.getElementById("farm-act"),
       restored,
       quest: st.quests["first-sowing"]?.state ?? null,
-      vehicle: {
-        finite: Number.isFinite(vp.x) && Number.isFinite(vp.y) && Number.isFinite(vp.z),
-        mesh: !!veh.mesh,
-        wheels: veh.rig.controller.numWheels(),
-        ride,
-      },
+      guestVehicle: !!guestVehicle,
       menuState: hub,
       place: place.ok,
       cast: cast.ok ? "ok" : cast.why,
@@ -346,11 +333,7 @@ await step("3D world boots and streams a patch", async () => {
   if (!life.restored) throw new Error("save roundtrip failed");
   if (life.quest !== "complete")
     throw new Error(`first-sowing quest not completed by sow (${life.quest})`);
-  if (!life.vehicle.finite || !life.vehicle.mesh || life.vehicle.wheels !== 4)
-    throw new Error(`vehicle spawn failed: ${JSON.stringify(life.vehicle)}`);
-  const ride = life.vehicle.ride;
-  if (!ride.entered || !ride.driving || !ride.exited || !ride.afterExit)
-    throw new Error(`vehicle enter/exit failed: ${JSON.stringify(ride)}`);
+  if (life.guestVehicle) throw new Error("guest spawned a car");
   if (!life.menuState.btn || !life.menuState.open)
     throw new Error(`game screens missing: ${JSON.stringify(life.menuState)}`);
   if (life.menuState.offers < 1 || life.menuState.builds < 5)
@@ -368,7 +351,7 @@ await step("3D world boots and streams a patch", async () => {
     throw new Error(`slice APIs missing: ${JSON.stringify(life.slices)}`);
   note(`atlasLife ready: ${JSON.stringify(life.st)}`);
   note(
-    `screens offers=${life.menuState.offers} builds=${life.menuState.builds} quests=${life.menuState.quests} · place=${life.place} cast=${life.cast} · meshes ${life.meshes.before}→${life.meshes.after} · quest=${life.quest} vehicle=${life.vehicle.wheels}w`,
+    `screens offers=${life.menuState.offers} builds=${life.menuState.builds} quests=${life.menuState.quests} · place=${life.place} cast=${life.cast} · meshes ${life.meshes.before}→${life.meshes.after} · quest=${life.quest} guest-car=${life.guestVehicle}`,
   );
 });
 

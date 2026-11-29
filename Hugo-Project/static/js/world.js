@@ -52,6 +52,7 @@ import { FootCover, surfaceName } from "./foot-cover.js";
 import { loadPeople } from "./art-library.js";
 import { traveller } from "./traveller.js";
 import { createAvatarSkins } from "./avatar-skins.js";
+import { createVehicleFuel } from "./vehicle-fuel.js";
 import { WalkMotor } from "./walk-motor.js";
 import { loadSurvey, regional, Annotations, horizon } from "./survey.js";
 import { atmosphere, trueNorth, smooth } from "./sky.js";
@@ -72,6 +73,7 @@ const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 const next = () => new Promise((r) => requestAnimationFrame(r));
 export async function expedition(host, a, tr, paper, fail, boundaries) {
   const wallClock = disciplinedClock();
+  let vehicleFuel = createVehicleFuel();
   let calendarAt = Date.now(),
     weatherCell = "";
   // Phase 1 split: preferences live in field-prefs.js; the motor and future
@@ -242,6 +244,46 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     if (!a.shards.includes(shard)) return null;
     return (await get("data/search/" + shard + ".json"))[u] || null;
   };
+  // This is a device-local selection, not proof of account ownership.
+  let boundResident = null;
+  let boundSerial = 0;
+  let farmSlotId = "";
+  let farmSaveQueue = Promise.resolve();
+  let farmSaveElapsed = 0;
+  // Farm slots follow the device-local resident selection, not an account.
+  // Serialize writes so a slow earlier write cannot overwrite a later one.
+  function persistFarm() {
+    if (!farmSlotId || !atlasLife.farming) return farmSaveQueue;
+    const slot = farmSlotId, snapshot = atlasLife.farming.serialise();
+    farmSaveQueue = farmSaveQueue.catch(() => {}).then(() =>
+      atlasLife._save.saveSlot(slot, { farming: snapshot }));
+    return farmSaveQueue;
+  }
+  async function loadBoundResident(id) {
+    const serial = ++boundSerial;
+    boundResident = null;
+    farmMode = false;
+    if (lifeRef?._drive) lifeRef.exitVehicle();
+    lifeRef?.clearVehicle?.();
+    vehicleFuel.flush();
+    const pending = persistFarm();
+    farmSlotId = "";
+    const record = id ? await pinFromName(id) : null;
+    const life = await atlasLife.ready();
+    await pending.catch(() => {});
+    const slot = record ? `farm:${id}` : "";
+    const saved = slot ? await life._save.loadSlot(slot) : null;
+    if (serial !== boundSerial) return;
+    life.farming.restore(saved?.data?.farming ?? { plots: [] });
+    farmSlotId = slot;
+    farmSaveElapsed = 0;
+    if (record) vehicleFuel = createVehicleFuel(globalThis.localStorage, `atlas-vehicle-fuel-v1:${id}`);
+    boundResident = record;
+  }
+  readStoredResidentId().then(loadBoundResident).catch(() => {});
+  const inBoundAcre = (mx, my) => !!boundResident &&
+    Math.floor(mx) === boundResident.c[0] && Math.floor(my) === boundResident.c[1];
+  let farmMode = false;
   const pref = matchMedia("(prefers-reduced-motion:reduce)"),
     gov = new Governor(deviceTier(renderer)),
     tiles = new Tiles(a),
@@ -1029,6 +1071,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   });
   on(window, "atlas:resident-bound", async (e) => {
     const id = e.detail;
+    await loadBoundResident(id);
     if (id) {
       const found = await pinFromName(id);
       if (found) preferred = found;
@@ -2326,6 +2369,18 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       lifeRef._scene3d = scene;
       lifeRef._T = T;
 
+      // The locally selected resident gets one car near their house. It is
+      // created only when the player approaches, to avoid distant physics work.
+      if (boundResident?.court?.gate && !lifeRef._vehicle && !lifeRef._carLoading &&
+          Math.hypot(motor.x - boundResident.court.gate[0], motor.y - boundResident.court.gate[1]) * U < 100 &&
+          performance.now() > (lifeRef._carRetryAt || 0)) {
+        const owner = lifeRef;
+        owner._carLoading = owner.spawnVehicle().catch((e) => {
+          owner._carRetryAt = performance.now() + 10000;
+          console.warn("[car]", e);
+        }).finally(() => { owner._carLoading = null; });
+      }
+
       // --- placement ghost (Phase 4): walk-and-rotate preview before
       // committing a build. All state lives on lifeRef so game-ui can
       // drive it through the same provider pattern as _face/_place.
@@ -2509,10 +2564,16 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       if (lifeRef._vehicle) {
         const rig = lifeRef._vehicle.rig;
         const pedals = lifeRef._drive && act ? window.__gameUI?.driveInput : null;
-        const driveF = pedals?.brake ? 0 : pedals?.throttle || f;
-        const stickF = driveF, stickR = r;
+        const requestedF = pedals?.throttle || f;
+        if (lifeRef._drive) vehicleFuel.consume(h, requestedF);
+        const driveF = vehicleFuel.amount > 0 ? requestedF : 0;
+        if (lifeRef._drive) window.__gameUI?.setFuel?.(vehicleFuel.amount);
+        const driveR = pedals?.steer || r;
+        const stickF = driveF, stickR = driveR;
         if (lifeRef._drive) {
-          rig.input(driveF, r, pedals?.brake || 0);
+          // Looking forward along +Z, screen-right is chassis -X.
+          // Rapier's positive steer turns +X, so invert the user input.
+          rig.input(driveF, -driveR, 0);
           r = 0;
           f = 0;
         } else {
@@ -2736,8 +2797,19 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
       lifeRef._meshesN = lifeRef._meshes?.count ?? 0;
 
+      // Farming mode is explicitly selected and applies only on the
+      // locally selected resident's assigned acre. Walk away to leave it.
+      const farmHere = inBoundAcre(motor.x, motor.y) && !lifeRef._drive;
+      if (!farmHere) farmMode = false;
+      window.__gameUI?.setFarmContext?.(farmHere, farmMode);
       // --- farming: growth + contextual button (fishing overrides it) ---
-      if (lifeRef.farming) lifeRef.farming.tick(h);
+      if (lifeRef.farming) {
+        lifeRef.farming.tick(h);
+        if (farmSlotId && (farmSaveElapsed += h) >= 10) {
+          farmSaveElapsed = 0;
+          persistFarm().catch(() => {});
+        }
+      }
       if (lifeRef.farming && lifeRef._scene3d) {
         if (!lifeRef._meshes)
           lifeRef._meshes = createLifeMeshes(scene, T, (mx, my, hh) =>
@@ -2794,7 +2866,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           mode = { kind: "fish", op: "cast" };
           key = "game.cast";
           uiMode = "cast";
-        } else if (!key && lifeRef.farming) {
+        } else if (!key && farmMode && farmHere && lifeRef.farming) {
           let act = lifeRef.farming.actionAt(motor.x, motor.y);
           const equipped = window.__gameUI?.tool || "seeds";
           if (equipped === "water" || equipped === "sickle") {
@@ -3241,15 +3313,23 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   }
   on(document, "visibilitychange", () => {
     waterStamp = null;
-    if (document.hidden) bookmark(true, true);
+    if (document.hidden) {
+      vehicleFuel.flush();
+      persistFarm().catch(() => {});
+      bookmark(true, true);
+    }
     neutral();
     last = 0;
   });
   on(window, "pagehide", () => {
+    vehicleFuel.flush();
+    persistFarm().catch(() => {});
     bookmark(true, true);
     neutral();
   });
   on(window, "atlas:host-pause", () => {
+    vehicleFuel.flush();
+    persistFarm().catch(() => {});
     bookmark(true, true);
     hostPaused = true;
     neutral();
@@ -4746,6 +4826,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     stop() {
       if (dead) return;
       dead = true;
+      vehicleFuel.flush();
+      persistFarm().catch(() => {});
       job++;
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -4781,23 +4863,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       host.hidden = true;
       document.body.classList.remove("walking");
       delete window.atlasWalk;
-      if (globalThis.atlasLife?._vehicle) {
-        const { rig, mesh } = globalThis.atlasLife._vehicle;
-        rig?.dispose();
-        if (mesh) {
-          scene.remove(mesh);
-          mesh.traverse?.((o) => {
-            o.geometry?.dispose?.();
-            if (o.material) {
-              const mats = Array.isArray(o.material) ? o.material : [o.material];
-              for (const m of mats) m.dispose?.();
-            }
-          });
-          mesh.geometry?.dispose();
-          mesh.material?.dispose();
-        }
-        globalThis.atlasLife._vehicle = null;
-      }
+      // The car template is shared by the model cache; only free this rig's
+      // physics world and remove its clone, not the cached geometry/material.
+      globalThis.atlasLife?.clearVehicle?.();
       globalThis.atlasLife?._meshes?.dispose();
       lifeRef = null;
       delete globalThis.atlasLife;
@@ -4866,8 +4934,12 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
       window.__gameUI?.tutEvent?.("action");
       avatarSkins?.playAction();
-      if (!L.farming) return;
+      if (!L.farming || !farmMode || !inBoundAcre(at.x, at.y)) return;
       const act = farmAct.act;
+      if (act.id != null) {
+        const plot = L.farming.all().find((p) => p.id === act.id);
+        if (!plot || !inBoundAcre(plot.x, plot.z)) return;
+      }
       if (act.mode === "sow") {
         const face = L._face(at.x, at.y);
         if ((face.depth ?? 0) > 0.35) return toast("Too wet to sow here");
@@ -4890,6 +4962,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           toast(`Harvested ${r.qty} ${r.kind}`);
         } else toast("Not ready yet");
       } else return;
+      await persistFarm();
       await L.persist();
     } catch (e) {
       console.warn("[farm]", e);
@@ -4921,6 +4994,10 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     trading: null,
     livestock: null,
     _p: null,
+    get hasResident() { return !!boundResident; },
+    get canFarm() { const at = this._motor?.(); return !!at && !this._drive && inBoundAcre(at.x, at.y); },
+    get farmMode() { return farmMode; },
+    setFarmMode(flag) { farmMode = !!flag && this.canFarm; return farmMode; },
     ready() {
       if (!this._p)
         this._p = (async () => {
@@ -4951,7 +5028,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           this._questDefs = INTRO_QUESTS;
           this.economy = createEconomy();
           const ev = (t, p) => this.event(t, p);
-          this.farming = createFarming({ onEvent: ev });
+          this.farming = createFarming({ onEvent: ev, distanceScale: 1 / U });
           this.fishing = createFishing({ onEvent: ev });
           this.building = createBuilding({
             groundY: (x, z) => (this._ground ? this._ground(x, z) : 0),
@@ -5048,124 +5125,75 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       });
       return s.livestock;
     },
-    /** Spawn a Rapier buggy at the walker (own physics world + box mesh). */
-    async spawnVehicle(kind = "buggy") {
+    /** Remove the current local car, for example when the selected resident changes. */
+    clearVehicle() {
+      const v = this._vehicle;
+      this._vehicle = null;
+      if (!v) return;
+      this._scene3d?.remove(v.mesh);
+      v.rig.dispose();
+      v.phys.world.free();
+    },
+    /** Create the one car at the selected resident's house, not at the player. */
+    async spawnVehicle() {
       const s = await this.ready();
-      if (!["buggy", "sedan", "tractor"].includes(kind)) throw new Error("Unknown vehicle");
-      if (this._vehicle?.kind === kind) return this._vehicle;
-      if (this._drive) throw new Error("Exit the vehicle before switching");
-      const [phys, veh] = await Promise.all([
-        import("./physics.js"),
-        import("./vehicles.js"),
+      const resident = boundResident, serial = boundSerial;
+      if (!resident?.court?.gate || !s._scene || !s._scene3d) return null;
+      if (this._vehicle) return this._vehicle;
+      const at = s._motor?.();
+      if (!at || Math.hypot(at.x-resident.court.gate[0], at.y-resident.court.gate[1]) * U >= 100) return null;
+      const angle = resident.court.a || 0;
+      const fx = Math.sin(angle), fy = -Math.cos(angle), rx = Math.cos(angle), ry = Math.sin(angle);
+      const [gx, gy] = resident.court.gate;
+      const [phys, veh, models] = await Promise.all([
+        import("./physics.js"), import("./vehicles.js"), import("./game-models.js"),
       ]);
-      const at = s._motor?.() ?? { x: 0, y: 0 };
-      const base = s._scene?.(at.x, at.y) ?? [0, 0, 0];
-      // Stand the buggy ~2.2 m in front of the walker (spawn above ground so
-      // it settles down instead of intersecting the walker/terrain).
-      const yaw = at.yaw ?? 0;
-      const scene = [
-        base[0] - Math.sin(yaw) * 2.2,
-        base[1],
-        base[2] - Math.cos(yaw) * 2.2,
-      ];
-      // Scene coordinates can exceed 200 km; Rapier uses 32-bit floats.
-      // Keep this vehicle's physics world local while sampling the same
-      // absolute scene terrain and returning scene-space positions to callers.
-      const origin = { x: scene[0], z: scene[2] };
+      const tpl = await models.loadDefaultCar();
+      if (serial !== boundSerial || resident !== boundResident || dead) return null;
+      // Pick a clear spot in front of the home, including clearance for the
+      // car body and the follow camera. Commons can contain a cart or well.
+      const solids = L?.solids || [], homes = L?.camHomes || [];
+      let spot = null;
+      for (const forward of [11, 15, 19, 23]) {
+        for (const side of [4, -4, 8, -8, 12, -12]) {
+          const px = gx + (forward*fx + side*rx)/U, py = gy + (forward*fy + side*ry)/U;
+          const samples = [0, -3, -6].map(d => [px + d*fx/U, py + d*fy/U]);
+          if (samples.some(([x,y]) => solids.some(o => clearance(o,x,y) < 2.6) ||
+              homes.some(h => houseBlocked(h,x,y,false,2.0)))) continue;
+          if ((s._face(px,py)?.depth ?? 0) > .2) continue;
+          spot = [px,py]; break;
+        }
+        if (spot) break;
+      }
+      if (!spot) throw new Error("No clear parking space near home");
+      const scenePos = s._scene(...spot);
+      const origin = { x: scenePos[0], z: scenePos[2] };
       const p = await phys.AtlasPhysics.create({
-        heightAt: (x, z) => (s._sceneHeight ? s._sceneHeight(x + origin.x, z + origin.z) : 0),
+        heightAt: (x,z) => s._sceneHeight(x + origin.x, z + origin.z),
       });
-      p.syncTiles(0, 0);
-      p.flush();
-      const rig = veh.createVehicleRig({
-        R: p.R,
-        world: p.world,
-        x: scene[0],
-        origin,
-        // Ride height: the chassis hangs ~0.86 m over its wheels at rest
-        // (suspension 0.42 + wheel radius 0.34 below the axle at −0.1).
-        // Spawning lower embeds the body in the terrain and it rolls onto
-        // its side (docs/audit phone-01); this drops it 9 cm onto the
-        // suspension instead.
-        y: (s._sceneHeight ? s._sceneHeight(scene[0], scene[2]) : scene[1]) + 0.95,
-        z: scene[2],
-        // Face the same way the walker faces (walk yaw is the reverse
-        // of the chassis +z axis) so the rider looks over the bonnet.
-        yaw: (at.yaw ?? 0) + Math.PI,
-      });
-      let mesh = null;
-      if (this._scene3d && this._T) {
-        const G = this._T;
-        // Pipeline GLB (named chassis/hood/seat/steering/wheel_* nodes on
-        // the physics axle positions); primitives only as fallback.
-        const { loadGameModel } = await import("./game-models.js");
-        const tpl = await loadGameModel(kind === "buggy" ? "buggy" : `../vehicles/${kind}`);
-        if (!tpl && kind !== "buggy") {
-          p.world.free();
-          throw new Error(`Vehicle model unavailable: ${kind}`);
-        }
-        if (tpl) {
-          const model = tpl.clone(true);
-          if (kind === "buggy") {
-            mesh = model;
-          } else {
-            // Kenney models have their origin on the ground; the Rapier
-            // chassis origin is at ride height. Keep the model local to it.
-            mesh = new G.Group();
-            model.scale.setScalar(1.35);
-            model.position.y = -0.88;
-            mesh.add(model);
-          }
-          mesh.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-          mesh.userData.wheels = {
-            fl: mesh.getObjectByName(kind === "buggy" ? "wheel_fl" : "wheel-front-left"),
-            fr: mesh.getObjectByName(kind === "buggy" ? "wheel_fr" : "wheel-front-right"),
-            rl: mesh.getObjectByName(kind === "buggy" ? "wheel_rl" : "wheel-back-left"),
-            rr: mesh.getObjectByName(kind === "buggy" ? "wheel_rr" : "wheel-back-right"),
-          };
-          this._scene3d.add(mesh);
-        } else {
-        // Little farm buggy: red body, hood, seat back, handlebar, 4 wheels.
-        mesh = new G.Group();
-        const add = (geo, mat, x, y, z) => {
-          const m = new G.Mesh(geo, mat);
-          m.position.set(x, y, z);
-          m.castShadow = true;
-          mesh.add(m);
-          return m;
-        };
-        const red = new G.MeshLambertMaterial({ color: 0xb5462f });
-        const dark = new G.MeshLambertMaterial({ color: 0x3a3a3a });
-        add(new G.BoxGeometry(1.1, 0.4, 2.3), red, 0, 0.05, 0);
-        add(new G.BoxGeometry(0.9, 0.22, 0.7), red, 0, 0.34, -0.75);
-        add(new G.BoxGeometry(0.85, 0.5, 0.25), dark, 0, 0.5, 0.55);
-        add(new G.BoxGeometry(0.7, 0.06, 0.06), dark, 0, 0.55, -0.35);
-        const wheelGeo = new G.CylinderGeometry(0.34, 0.34, 0.2, 12);
-        wheelGeo.rotateZ(Math.PI / 2);
-        const wheelMat = new G.MeshLambertMaterial({ color: 0x17181c });
-        for (const [wx, wz] of [
-          [-0.5, -0.85],
-          [0.5, -0.85],
-          [-0.5, 0.85],
-          [0.5, 0.85],
-        ]) {
-          const w = new G.Mesh(wheelGeo, wheelMat);
-          w.position.set(wx, -0.42, wz);
-          w.castShadow = true;
-          mesh.add(w);
-        }
-        this._scene3d.add(mesh);
-        }
+      if (serial !== boundSerial || resident !== boundResident || dead || this._vehicle) {
+        p.world.free();
+        return this._vehicle ?? null;
       }
-      // Swap only once the replacement is ready; never dispose shared GLTF
-      // geometry, because the loader caches templates for subsequent spawns.
-      const previous = this._vehicle;
-      this._vehicle = { rig, phys: p, mesh, kind };
-      if (previous) {
-        previous.rig.dispose();
-        if (previous.mesh) this._scene3d?.remove(previous.mesh);
-        previous.phys.world.free();
-      }
+      p.syncTiles(0,0); p.flush();
+      const rig = veh.createVehicleRig({ R:p.R, world:p.world, x:scenePos[0], z:scenePos[2], origin,
+        y:s._sceneHeight(scenePos[0],scenePos[2]) + .95, yaw:Math.atan2(fx,-fy) });
+      const mesh = new this._T.Group(), model = tpl.clone(true);
+      // Converted model is ground based, 4.4m long, and faces -Z. The rig
+      // faces +Z and is 3.4m long. Do not alter the original shared template.
+      model.scale.setScalar(3.4 / 4.4);
+      model.rotation.y = Math.PI;
+      model.position.y = -.86;
+      mesh.add(model);
+      mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      mesh.userData.wheels = {
+        fl: mesh.getObjectByName("NormalCar1_FrontRightWheel"),
+        fr: mesh.getObjectByName("NormalCar1_FrontLeftWheel"),
+        rl: mesh.getObjectByName("NormalCar1_BackWheels"),
+        rr: null,
+      };
+      this._scene3d.add(mesh);
+      this._vehicle = { rig, phys:p, mesh, kind:"car", owner:resident.u };
       return this._vehicle;
     },
     /**
@@ -5175,7 +5203,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
      */
     enterVehicle() {
       const v = this._vehicle;
-      if (!v || this._drive) return !!this._drive;
+      if (!v || !boundResident || v.owner !== boundResident.u || this._drive) return !!this._drive;
       const m = this._motor();
       const sp = this._scene(m.x, m.y);
       const vp = v.rig.position();
@@ -5189,6 +5217,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     exitVehicle() {
       if (!this._drive) return false;
       this._drive = false;
+      vehicleFuel.flush();
+      window.__gameUI?.setFuel?.(null);
       window.__gameUI?.setDriving?.(false);
       const v = this._vehicle;
       if (v) {
@@ -5205,6 +5235,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
       return true;
     },
+    /** Device-local tank; a garage refill is currently free. */
+    refuelVehicle() { if (boundResident) vehicleFuel.refuel(); },
+    get vehicleFuel() { return vehicleFuel.amount; },
     /** Set driving inputs for the spawned vehicle (all optional). */
     drive(throttle = 0, steer = 0, brake = 0) {
       this._vehicle?.rig.input(throttle, steer, brake);
@@ -5216,7 +5249,6 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         inventory: s.inventory.serialise(),
         quests: s.quests.serialise(),
         economy: s.economy.serialise(),
-        farming: s.farming.serialise(),
         fishing: s.fishing.serialise(),
         building: s.building.serialise(),
         ...(s.livestock ? { livestock: s.livestock.serialise() } : {}),
@@ -5230,20 +5262,38 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       s.inventory.restore(rec.data.inventory);
       s.quests.restore(rec.data.quests);
       s.economy.restore(rec.data.economy);
-      s.farming.restore(rec.data.farming);
       s.fishing.restore(rec.data.fishing);
       s.building.restore(rec.data.building);
       if (s.livestock) s.livestock.restore(rec.data.livestock);
       return true;
     },
-    export() {
-      return this.ready().then((s) => s._save.exportSlot("default"));
+    async export() {
+      const s = await this.ready();
+      await this.persist();
+      const raw = await s._save.exportSlot("default");
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (boundResident) data.selectedFarm = { residentId: boundResident.u, state: s.farming.serialise() };
+      return JSON.stringify(data);
     },
     async import(json) {
       const s = await this.ready();
+      const serial = boundSerial;
       const rec = await s._save.importSlot(json, "default");
       if (!rec) return null;
       await this.restore();
+      // Only restore explicitly labelled crops to the matching local selection.
+      // Old shared saves cannot safely be assigned to an unknown resident.
+      try {
+        const farm = JSON.parse(json).selectedFarm;
+        if (serial === boundSerial && boundResident && farm?.residentId === boundResident.u &&
+            Array.isArray(farm.state?.plots)) {
+          const plots = farm.state.plots.filter(p => p && Number.isSafeInteger(p.id) && p.id > 0 &&
+            Number.isFinite(p.x) && Number.isFinite(p.z) && inBoundAcre(p.x, p.z));
+          s.farming.restore({ ...farm.state, plots });
+          await persistFarm();
+        }
+      } catch { /* The shared slot import was already validated independently. */ }
       return rec;
     },
     async status() {

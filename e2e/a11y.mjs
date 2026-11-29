@@ -234,6 +234,7 @@ await step("touch targets: ≥44 px for primary controls", async () => {
       "#farm-act",
       ".pace-panel button",
       "#world .world-btn",
+      "#world .world-top button",
     ];
     const small = [];
     let checked = 0;
