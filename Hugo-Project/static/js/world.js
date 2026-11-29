@@ -614,7 +614,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     }, "image/png");
   }
   ui = fieldHUD(host, deck, on, tr, {
-    leave: () => paper(true),
+    leave: () => { ui.close(); paper(true); },
     zoomTo: (distance) =>
       zoom((mode === "ground" ? (third ? follow : 0.09) : goal.r) / distance),
     classLabel: (u) => msg("resident." + recordKind(a.recordStats, u)),
@@ -2783,10 +2783,22 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           key = "game.cast";
           uiMode = "cast";
         } else if (!key && lifeRef.farming) {
-          const act = lifeRef.farming.actionAt(motor.x, motor.y);
-          mode = { kind: "farm", act };
-          uiMode = act.mode;
-          key =
+          let act = lifeRef.farming.actionAt(motor.x, motor.y);
+          const equipped = window.__gameUI?.tool || "seeds";
+          if (equipped === "water" || equipped === "sickle") {
+            const wanted = equipped === "water" ? "water" : "harvest";
+            if (act.id != null) act = { ...act, mode: wanted };
+            else { act = { mode: wanted }; disabled = true; }
+          } else if (equipped === "rod") {
+            // Fishing needs water; keep the action visible but disabled on land.
+            mode = { kind: "fish", op: "cast" };
+            uiMode = "cast";
+            key = "game.cast";
+            disabled = true;
+          }
+          if (!key) mode = { kind: "farm", act };
+          if (!key) uiMode = act.mode;
+          if (!key) key =
             act.mode === "sow"
               ? "game.sow"
               : act.mode === "water"
@@ -5029,9 +5041,11 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       return s.livestock;
     },
     /** Spawn a Rapier buggy at the walker (own physics world + box mesh). */
-    async spawnVehicle() {
+    async spawnVehicle(kind = "buggy") {
       const s = await this.ready();
-      if (this._vehicle) return this._vehicle;
+      if (!["buggy", "sedan", "tractor"].includes(kind)) throw new Error("Unknown vehicle");
+      if (this._vehicle?.kind === kind) return this._vehicle;
+      if (this._drive) throw new Error("Exit the vehicle before switching");
       const [phys, veh] = await Promise.all([
         import("./physics.js"),
         import("./vehicles.js"),
@@ -5072,15 +5086,29 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         // Pipeline GLB (named chassis/hood/seat/steering/wheel_* nodes on
         // the physics axle positions); primitives only as fallback.
         const { loadGameModel } = await import("./game-models.js");
-        const tpl = await loadGameModel("buggy");
+        const tpl = await loadGameModel(kind === "buggy" ? "buggy" : `../vehicles/${kind}`);
+        if (!tpl && kind !== "buggy") {
+          p.world.free();
+          throw new Error(`Vehicle model unavailable: ${kind}`);
+        }
         if (tpl) {
-          mesh = tpl.clone(true);
+          const model = tpl.clone(true);
+          if (kind === "buggy") {
+            mesh = model;
+          } else {
+            // Kenney models have their origin on the ground; the Rapier
+            // chassis origin is at ride height. Keep the model local to it.
+            mesh = new G.Group();
+            model.scale.setScalar(1.35);
+            model.position.y = -0.88;
+            mesh.add(model);
+          }
           mesh.traverse((m) => { if (m.isMesh) m.castShadow = true; });
           mesh.userData.wheels = {
-            fl: mesh.getObjectByName("wheel_fl"),
-            fr: mesh.getObjectByName("wheel_fr"),
-            rl: mesh.getObjectByName("wheel_rl"),
-            rr: mesh.getObjectByName("wheel_rr"),
+            fl: mesh.getObjectByName(kind === "buggy" ? "wheel_fl" : "wheel-front-left"),
+            fr: mesh.getObjectByName(kind === "buggy" ? "wheel_fr" : "wheel-front-right"),
+            rl: mesh.getObjectByName(kind === "buggy" ? "wheel_rl" : "wheel-back-left"),
+            rr: mesh.getObjectByName(kind === "buggy" ? "wheel_rr" : "wheel-back-right"),
           };
           this._scene3d.add(mesh);
         } else {
@@ -5116,7 +5144,15 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         this._scene3d.add(mesh);
         }
       }
-      this._vehicle = { rig, phys: p, mesh };
+      // Swap only once the replacement is ready; never dispose shared GLTF
+      // geometry, because the loader caches templates for subsequent spawns.
+      const previous = this._vehicle;
+      this._vehicle = { rig, phys: p, mesh, kind };
+      if (previous) {
+        previous.rig.dispose();
+        if (previous.mesh) this._scene3d?.remove(previous.mesh);
+        previous.phys.world.free();
+      }
       return this._vehicle;
     },
     /**

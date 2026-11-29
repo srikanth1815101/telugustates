@@ -3,6 +3,17 @@ title: en
 code: en
 ---
 {
+ "game.vehicleReady": "Vehicle ready nearby",
+ "game.vehicleFailed": "Vehicle unavailable. Please try again.",
+ "game.sedan": "Sedan",
+ "game.tractor": "Tractor",
+ "game.spawnVehicle": "Spawn",
+ "game.activeVehicle": "ACTIVE VEHICLE",
+ "hud.farm": "Farm",
+ "hud.garage": "Garage",
+ "game.farmIntro": "Choose a tool, then use the action button in the world.",
+ "game.garageIntro": "Choose a vehicle and spawn it nearby. Walk up to it to enter. Exit before switching vehicles.",
+ "game.farmSelect": "Equip",
  "details.acre": "1 acre · 63.6 × 63.6 metres",
  "details.art": "Art credits",
  "details.close": "Close details",

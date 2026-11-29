@@ -2224,6 +2224,69 @@
    "license": "CC0-1.0",
    "sha256": "3511603a87ed0c7d2adf313c9db1e901f4929a3e504babf33e410148f88f0be1",
    "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/vehicles/sedan.glb",
+   "name": "Kenney Car Kit - sedan.glb",
+   "author": "Kenney",
+   "source": "https://github.com/basedmaxs/kenney-assets/tree/main/car-kit",
+   "license": "CC0-1.0",
+   "sha256": "b532ea7d2c59f7f6b22b138cf1955218a2c1898f1cea932af4d3fd563c3959b7",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/vehicles/tractor.glb",
+   "name": "Kenney Car Kit - tractor.glb",
+   "author": "Kenney",
+   "source": "https://github.com/basedmaxs/kenney-assets/tree/main/car-kit",
+   "license": "CC0-1.0",
+   "sha256": "48b30b3e4bb0adb48378c473dc27ee5ae4d9296ec758c85816f17121a3ce8371",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/vehicles/Textures/colormap.png",
+   "name": "Kenney Car Kit - Textures/colormap.png",
+   "author": "Kenney",
+   "source": "https://github.com/basedmaxs/kenney-assets/tree/main/car-kit",
+   "license": "CC0-1.0",
+   "sha256": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/vehicles/License.txt",
+   "name": "Kenney Car Kit - License.txt",
+   "author": "Kenney",
+   "source": "https://github.com/basedmaxs/kenney-assets/tree/main/car-kit",
+   "license": "CC0-1.0",
+   "sha256": "79b34f0cfb181e1cd1c9b9a8cda8d77b63d49681764f6399df4dea027c98c38b",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/vehicles/sedan-preview.png",
+   "name": "Kenney Car Kit - sedan-preview.png",
+   "author": "Kenney",
+   "source": "https://github.com/basedmaxs/kenney-assets/tree/main/car-kit",
+   "license": "CC0-1.0",
+   "sha256": "ff8d1ebbfd3bb1bcab7694c8b2386cf7a4e45e7fad7bf7db818c8f0d7f76e9df",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/vehicles/tractor-preview.png",
+   "name": "Kenney Car Kit - tractor-preview.png",
+   "author": "Kenney",
+   "source": "https://github.com/basedmaxs/kenney-assets/tree/main/car-kit",
+   "license": "CC0-1.0",
+   "sha256": "508f2956beaca5466430a1235ba8b25b222ed237a28dce70d14083f4117cd774",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/lobby-world.jpg",
+   "name": "Telugu States lobby illustration",
+   "author": "AI-generated for Telugu States",
+   "source": "Generated for this project",
+   "license": "Project artwork",
+   "sha256": "2e401a251603d434268bfb2076baeefc90d4a357070141b6cd789ae4d8e6620c",
+   "verified_on": "2026-11-28"
   }
  ]
 }

@@ -32,3 +32,14 @@
   for = "/hydraulics/*"
   [headers.values]
     Cache-Control = "public, max-age=86400"
+
+# The service worker and the unhashed entry must discover new deployments.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/dist/entry.js"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"

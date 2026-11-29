@@ -55,6 +55,8 @@ const TOOLS = [
 ];
 
 const TABS = [
+  { id: "farm", icon: "sow", key: "hud.farm" },
+  { id: "garage", icon: "buggy", key: "hud.garage" },
   { id: "inventory", icon: "backpack", key: "hud.inventory" },
   { id: "journal", icon: "journal", key: "hud.journal" },
   { id: "market", icon: "store", key: "hud.market" },
@@ -435,7 +437,7 @@ export function initGameUI(host) {
     setTimeout(() => {
       title.hidden = true;
       statusEl.hidden = false;
-      hotbar.hidden = false;
+      hotbar.hidden = !!open;
     }, 320);
     localStorage.setItem("atlas-title-seen", "1");
     navigator.vibrate?.(12);
@@ -461,7 +463,9 @@ export function initGameUI(host) {
 
   function renderBody() {
     if (!open) return;
-    if (open === "inventory") renderInventory();
+    if (open === "farm") renderFarm();
+    else if (open === "garage") renderGarage();
+    else if (open === "inventory") renderInventory();
     else if (open === "journal") renderJournal();
     else if (open === "market") renderMarket();
     else if (open === "build") renderBuild();
@@ -511,6 +515,28 @@ export function initGameUI(host) {
   });
 
   const life = () => globalThis.atlasLife;
+
+  function renderFarm() {
+    body.innerHTML = `<div class="game-feature"><img src="${url("assets/icons/crop_paddy.png")}" alt=""><div><small>ACTIVITY / 01</small><h2>${t("hud.farm")}</h2><p>${t("game.farmIntro")}</p></div></div><div class="game-tool-grid">${TOOLS.filter(x => x.id !== "hammer").map(x => `<button type="button" data-equip="${x.id}">${ico(x.icon)}<span>${t(x.key)}</span><small>${t("game.farmSelect")}</small></button>`).join("")}</div>`;
+  }
+
+  function renderGarage() {
+    const L = life();
+    if (!L) return;
+    const current = L._vehicle?.kind || "buggy";
+    const options = [
+      ["buggy", t("game.buggy"), "assets/icons/buggy.png"],
+      ["sedan", t("game.sedan"), "assets/vehicles/sedan-preview.png"],
+      ["tractor", t("game.tractor"), "assets/vehicles/tractor-preview.png"],
+    ];
+    body.innerHTML = `<p class="garage-intro">${t("game.garageIntro")}</p>` + options.map(([id, name, img]) => {
+      const selected = L._vehicle && current === id;
+      const action = selected
+        ? `<button type="button" class="gs-act" data-drive="1">${L._drive ? t("game.exitDrive") : t("game.drive")}</button>`
+        : `<button type="button" class="gs-act" data-ride="${id}" ${L._drive ? "disabled" : ""}>${t("game.spawnVehicle")} · ₹40</button>`;
+      return `<div class="game-feature vehicle-feature"><img src="${url(img)}" alt=""><div><small>${selected ? t("game.activeVehicle") : t("hud.garage")}</small><h2>${name}</h2>${action}</div></div>`;
+    }).join("");
+  }
 
   function renderInventory() {
     const L = life();
@@ -642,13 +668,18 @@ export function initGameUI(host) {
 
   // Action handlers — ported from the old Life modal (same data-* hooks).
   screens.addEventListener("click", async (e) => {
-    const btn = /** @type {HTMLElement|null} */ (e.target.closest("button"));
+    const btn = /** @type {HTMLButtonElement|null} */ (e.target.closest("button"));
     if (!btn) return;
     const L = life();
     if (!L) return;
     const at = L._motor?.() ?? { x: 0, y: 0 };
     try {
-      if (btn.dataset.offer != null) {
+      if (btn.dataset.equip) {
+        setTool(btn.dataset.equip);
+        tutEvent("tool");
+        closeScreens();
+        return;
+      } else if (btn.dataset.offer != null) {
         const day = Math.floor(Date.now() / 86400000);
         const offer = L.trading.offers(day)[Number(btn.dataset.offer)];
         const r = L.trading.execute(offer, day);
@@ -678,9 +709,12 @@ export function initGameUI(host) {
         toast(t("game.penReady"), "cow");
         await L.persist();
       } else if (btn.dataset.ride) {
-        if (!L.economy.spend(40, "buggy").ok) return toast(t("game.poor"), "info");
-        await L.spawnVehicle();
-        toast(t("game.buggyReady"), "buggy");
+        if (L.economy.rupees() < 40) return toast(t("game.poor"), "info");
+        btn.disabled = true;
+        const kind = ["sedan", "tractor"].includes(btn.dataset.ride) ? btn.dataset.ride : "buggy";
+        await L.spawnVehicle(kind);
+        L.economy.spend(40, "vehicle:" + kind);
+        toast(t("game.vehicleReady"), "buggy");
         await L.persist();
       } else if (btn.dataset.drive != null) {
         if (L._drive) L.exitVehicle?.();
@@ -690,6 +724,8 @@ export function initGameUI(host) {
       } else return;
       renderBody();
     } catch (err) {
+      btn.disabled = false;
+      toast(t("game.vehicleFailed"), "info");
       console.warn("[game-ui]", err);
     }
   });
@@ -902,7 +938,8 @@ export function initGameUI(host) {
           showBanner(`${t("game.questDone")} — ${def?.title ?? id}`);
         }
       }
-      if (open) renderBody();
+      // Do not replace active controls under a player's pointer every tick.
+      if (open && open !== "farm" && open !== "garage") renderBody();
     } catch (e) {
       console.warn("[game-ui tick]", e);
     }
@@ -1094,7 +1131,7 @@ const CSS = `
 .ts-icon{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff1f;color:#f9f4e6;display:grid;place-items:center;cursor:pointer}
 .ts-icon .ico{width:20px;height:20px}
 .ts-lang{min-height:46px;border-radius:999px;border:1px solid #ffffff44;background:#ffffff1f;color:#f9f4e6;font:700 12px var(--body);padding:0 14px;cursor:pointer}
-#game-screens{position:absolute;inset:0;z-index:8;background:#0e251666;display:grid;place-items:end center;padding:0}
+#game-screens{position:absolute;inset:0;z-index:15;background:#0e251666;display:grid;place-items:end center;padding:0}
 #game-screens .gs-panel{width:min(520px,100%);max-height:82dvh;display:flex;flex-direction:column;background:#fdf7e9;border-radius:18px 18px 0 0;box-shadow:0 -8px 32px #0e251655;animation:gs-up .22s ease;overscroll-behavior:contain}
 @keyframes gs-up{from{transform:translateY(40px);opacity:0}}
 .gs-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}
@@ -1235,6 +1272,10 @@ const CSS = `
   #hotbar .hb-slot{width:42px;height:42px}
 }
 
+/* Activity cards use the actual shipped model previews, not marketing art. */
+.game-feature{display:flex;gap:18px;align-items:center;padding:20px;margin:0 0 18px;border:1px solid #eac57466;background:linear-gradient(125deg,#294e37,#10281e);border-radius:12px;color:#f9f2df}
+.game-feature img{width:110px;height:110px;object-fit:contain;flex:none}.game-feature small{color:#ebc678;letter-spacing:.15em;font-size:10px;font-weight:800}.game-feature h2{font:900 24px var(--body);margin:5px 0;color:#fff8e9}.game-feature p{font:400 13px/1.45 var(--body);color:#d0dfd2;margin:0 0 12px}.game-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.game-tool-grid button{display:flex;align-items:center;gap:10px;min-height:66px;padding:10px;border:1px solid #ffffff35;border-radius:9px;background:#1f4430;color:#fff;text-align:left}.game-tool-grid button .ico{width:26px;height:26px;color:#e9c574}.game-tool-grid button span{font-weight:800;flex:1}.game-tool-grid button small{color:#d8c384;font-size:10px}.gs-tabs{overflow-x:auto;scrollbar-width:none}.gs-tabs [role=tab]{min-width:60px;flex-shrink:0}@media(max-width:380px){.game-feature img{width:80px;height:80px}.game-feature{padding:14px;gap:10px}}
+
 /* Screens: full game page with a bottom tab bar ----------------------- */
 #game-screens .gs-panel{width:min(560px,100%);max-height:94dvh;height:94dvh;border-radius:22px 22px 0 0;border:1.5px solid #ffffff30;border-bottom:0;background:#f7f2e2;overflow:hidden}
 .gs-head{order:0;background:linear-gradient(135deg,#1d4a2c,#143322);border-bottom:2px solid #f0c36a66;padding:15px 18px;border-radius:20px 20px 0 0}
@@ -1253,6 +1294,19 @@ const CSS = `
 .gs-act:active{transform:scale(.95)}
 .gs-money{font:800 17px var(--body)}
 .gs-tabs button,.gs-act,.gs-x,.gs-slot{touch-action:manipulation}
+
+/* Game hub: dark, high-contrast surfaces consistent with the lobby. */
+#game-screens .gs-panel{background:#10251d;border-color:#c7a65770;border-radius:8px 8px 0 0}
+#game-screens .gs-head{background:#122d22;border-radius:6px 6px 0 0}
+#game-screens .gs-head b{font:900 20px var(--body);text-transform:uppercase;letter-spacing:.1em}
+#game-screens .gs-body{background:linear-gradient(160deg,#17362a,#0b1e18);color:#f3f1df}
+#game-screens .gs-tabs{background:#0c2019;border-color:#ffffff30;box-shadow:0 -6px 22px #0006}
+#game-screens .gs-tabs button{color:#d7e1d6;border-radius:6px}
+#game-screens .gs-tabs button[aria-selected=true]{background:#ad8540;color:#101d17;border-color:#f6d58d}
+#game-screens .gs-slot,#game-screens .gs-offer{background:#1d3b2d;border-color:#ffffff30;color:#f5f4e6;border-radius:8px;box-shadow:none}
+#game-screens .gs-sec,#game-screens .gs-empty,#game-screens .gs-o-txt small{color:#d6dfce}
+#game-screens .gs-o-txt b,#game-screens .gs-money,#game-screens .gs-slot b{color:#f5f4e6}
+#game-screens .gs-act{background:linear-gradient(120deg,#f4d48b,#dbab50);border-color:#ffe4a5;color:#1a2c20;border-radius:5px;box-shadow:none}
 
 /* Toasts --------------------------------------------------------------- */
 .toast{border-radius:14px;border:1.5px solid #ffffff2b;font:700 13.5px var(--body);box-shadow:0 8px 22px #0e251680;background:linear-gradient(180deg,#1d4a2cf5,#143322f5);color:#f6f1e3}
@@ -1337,6 +1391,18 @@ const CSS = `
 #gs-character .cc-stage canvas,
 .char-carousel .cc-stage canvas{transform:rotateY(180deg)}
 #world .world-sheet{z-index:30}
+
+/* In-world HUD shares the lobby's tactical game language without changing
+   the safe touch lanes or hit target sizes. */
+#hotbar{background:#0a1d18ed;border:1px solid #d6b87377;border-radius:7px;box-shadow:0 8px 24px #0008}
+#hotbar .hb-slot{border-radius:6px;background:#244638;color:#f8f4df;border-color:#ffffff38;box-shadow:none}
+#hotbar .hb-slot[aria-pressed=true]{background:#d8b15e;color:#10261b;border-color:#ffdf90;box-shadow:0 0 0 2px #d8b15e55;transform:translateY(-4px)}
+#world .pace-panel button{border-radius:9px;background:#102a22ed;border-color:#ffffff75;box-shadow:0 5px 14px #0006}
+#world .pace-panel #farm-act{border-radius:7px;background:linear-gradient(120deg,#f4d58b,#dba84a);border-color:#ffe5ab;color:#15291d;box-shadow:0 5px 14px #0006}
+#world .world-top #world-menu,#world .world-top .holding-icon{border-radius:8px}
+#game-status .gs-chip{border-radius:5px;background:#102a22e8;box-shadow:0 4px 14px #0006}
+#tut-card{border-radius:8px;background:#102a22f5;box-shadow:0 10px 28px #0009}
+#world .world-sheet .sheet-head strong{font:900 20px var(--body);text-transform:uppercase;letter-spacing:.1em}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

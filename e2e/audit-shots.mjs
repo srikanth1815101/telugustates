@@ -221,7 +221,7 @@ await shot("05-vehicle-spawn-412x915.png");
 
 // --- 6. riding (drive engaged) --------------------------------------------
 console.log("\n== vehicle ride");
-await page.evaluate(() => window.__gameUI?.openScreen("build"));
+await page.evaluate(() => window.__gameUI?.openScreen("garage"));
 await sleep(500);
 const driveBtn = await page.$('#game-screens [data-drive]');
 if (driveBtn) {

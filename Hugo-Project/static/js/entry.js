@@ -1,7 +1,10 @@
 import { primeFieldAudio } from "./soundscape.js";
+import { createLobby } from "./lobby.js";
 primeFieldAudio();
 document.body.classList.add("public-edition", "paper-map");
+const lobby = createLobby();
 await import("./public-home.js");
+lobby.ready();
 
 // PWA: offline-after-first-load (same-origin cache only).
 if (

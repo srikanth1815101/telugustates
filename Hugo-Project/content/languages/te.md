@@ -3,6 +3,17 @@ title: te
 code: te
 ---
 {
+ "game.vehicleReady": "వాహనం సమీపంలో సిద్ధంగా ఉంది",
+ "game.vehicleFailed": "వాహనం అందుబాటులో లేదు. మళ్లీ ప్రయత్నించండి.",
+ "game.sedan": "కారు",
+ "game.tractor": "ట్రాక్టర్",
+ "game.spawnVehicle": "తీసుకురండి",
+ "game.activeVehicle": "ప్రస్తుత వాహనం",
+ "hud.farm": "వ్యవసాయం",
+ "hud.garage": "గ్యారేజ్",
+ "game.farmIntro": "ఒక పనిముట్టు ఎంచుకుని, ప్రపంచంలో చర్య బటన్‌ను నొక్కండి.",
+ "game.garageIntro": "వాహనాన్ని ఎంచుకుని సమీపంలోకి తెచ్చుకోండి. దగ్గరకు వెళ్లి ఎక్కండి. మార్చే ముందు దిగండి.",
+ "game.farmSelect": "ఎంచుకోండి",
  "details.acre": "1 ఎకరం · 63.6 × 63.6 మీటర్లు",
  "details.art": "చిత్రాల మూలాలు",
  "details.close": "వివరాలు మూసివేయి",

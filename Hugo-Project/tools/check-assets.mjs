@@ -107,6 +107,21 @@ for (const [name, spec] of Object.entries(MODELS)) {
   console.log(`  ${name.padEnd(18)} ${String(n).padStart(4)} tris  ${String(bytes.length).padStart(6)} B`);
 }
 
+// External CC0 vehicles ship separately from the procedural pipeline.
+for (const f of ["sedan.glb", "tractor.glb", "Textures/colormap.png", "License.txt", "sedan-preview.png", "tractor-preview.png"]) {
+  const rel = `assets/vehicles/${f}`;
+  try {
+    const bytes = await readFile(join(staticRoot, rel));
+    if (licMap.get(rel)?.sha256 !== sha256(bytes)) fail(`${rel}: missing or stale license hash`);
+    if (f.endsWith(".glb")) {
+      const { json } = await parseGlb(join(staticRoot, rel));
+      for (const need of ["body", "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"])
+        if (!json.nodes?.some(n => n.name === need)) fail(`${rel}: missing ${need}`);
+      if (!json.images?.some(image => image.uri === "Textures/colormap.png")) fail(`${rel}: missing texture reference`);
+    }
+  } catch (err) { fail(`${rel}: ${err.message}`); }
+}
+
 // orphans: files on disk that the spec doesn't know about
 for (const f of await readdir(modelDir)) {
   const name = f.replace(/\.glb$/, "");

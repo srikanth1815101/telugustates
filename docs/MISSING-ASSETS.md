@@ -69,9 +69,10 @@ what should replace what.
   source-file redistribution; will be credited in Credits). Downloads
   require a CGTrader account/session and the host is outside the
   sandbox allowlist (github/npm/pypi only), and no GitHub mirror of
-  these exact packs exists (code search checked). Until a network path
-  exists, the in-game buggy and farm structures stay the CC0
-  procedural GLBs from make-models.mjs. Replacing them later: download
+  these exact packs exists (code search checked). Until those files are supplied, the buggy and farm structures use the CC0
+  procedural GLBs from make-models.mjs. A Kenney Car Kit CC0 sedan and
+  tractor are also available in the garage (the same physics rig is used
+  for all three). These are alternatives, not the requested CGTrader packs. Replacing them later: download
   the FBX/OBJ packs, convert through `tools/import-characters.mjs`’s
   meshopt step (or a make-models-style harness), re-bake icons, and
   update LICENSES.json — the CI gate will enforce size/licence then.
@@ -87,3 +88,18 @@ what should replace what.
 When a pack is added later: run `tools/make-models.mjs`-style
 registration (file + sha256 + licence in `LICENSES.json`), keep
 `tools/check-assets.mjs` green, and re-run the e2e + audit shots.
+
+## Lobby follow-up — available vehicle assets
+
+The garage offers a procedural buggy plus a sedan and tractor from Kenney's
+CC0 Car Kit, vendored from the `basedmaxs/kenney-assets` GitHub mirror.
+The original `License.txt` and shared colour atlas are bundled in
+`static/assets/vehicles/`, with asset hashes in `assets/LICENSES.json`.
+The previews are rendered from the same shipped GLBs. All three currently
+share one driving physics rig; the tractor is a drivable vehicle, not a
+functional farming implement. Only one vehicle is active at a time. The
+CGTrader car and farm packs remain unavailable until the owner supplies the
+licensed source files.
+
+The lobby background is AI-generated promotional artwork, not a gameplay
+screenshot or a representation of the missing CGTrader models.

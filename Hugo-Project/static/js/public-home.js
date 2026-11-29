@@ -554,6 +554,7 @@ function paper(show) {
   w?.setPaper(show);
   document.body.classList.toggle("paper-map", show);
   if (show) {
+    if (w && document.body.classList.contains("walking")) window.dispatchEvent(new Event("atlas:return-lobby"));
     document.body.classList.remove("walking");
     $("#world").hidden = true;
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});

@@ -306,3 +306,21 @@ other checks exercise tool selection and sprint. The final battery passed:
 build, all checks, smoke, slices (10/10), accessibility (6/6), playability
 (14/14), and screenshot capture. `npm run typecheck` remains red (227 existing
 errors); actual on-device playability and frame rate have not been measured.
+
+
+## Game lobby and garage follow-up
+
+The home route now opens a game lobby rather than the community web page.
+The atlas remains available through Community; deep links continue to work.
+Farm and Garage launch directly into dedicated tabs, while Settings → Leave
+returns to the lobby. In the world, farm tool selection now affects the
+contextual action. The garage offers a buggy, CC0 sedan, and CC0 tractor;
+spawning replaces the active vehicle. These use a shared driving rig, and
+the tractor does not yet implement ploughing. The requested CGTrader packs
+have not been imported; see `MISSING-ASSETS.md`.
+
+`npm run test:lobby` covers the default lobby, mobile layouts, language
+toggle, actual sowing, spawning and entering all three models, touch-driving
+the sedan, returning to the lobby, and accessing the community atlas. New
+audit screenshots 11–15 show the lobby, game menus and sedan. This is automated
+Chromium testing, not a physical Android device or APK release validation.
