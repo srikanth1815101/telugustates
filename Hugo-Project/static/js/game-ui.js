@@ -6,7 +6,7 @@
 // @ts-check
 import { url } from "./grid.js";
 import { msg } from "./messages.js";
-import { KIND_MODEL, CHARACTERS } from "../../tools/model-spec.mjs";
+import { KIND_MODEL, CHARACTERS } from "./model-spec.mjs";
 import { VEHICLES } from "./vehicle-catalog.js";
 
 const SPRITE = url("icons/sprite.svg");

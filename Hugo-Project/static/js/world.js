@@ -27,7 +27,7 @@ import { SimClock } from "./sim-clock.js";
 import { createLifeMeshes } from "./life-meshes.js";
 import { initGameUI } from "./game-ui.js";
 import { preloadGameModels } from "./game-models.js";
-import { MODELS } from "../../tools/model-spec.mjs";
+import { MODELS } from "./model-spec.mjs";
 import { dampGround } from "./regional-weather.js";
 import { RunoffWindow } from "./rain-ground.js";
 import { calendar, windowLight, disciplinedClock } from "./world-calendar.js";
