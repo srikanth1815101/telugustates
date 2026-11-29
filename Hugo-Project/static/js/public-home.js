@@ -530,9 +530,10 @@ async function showLedger(button) {
   if (!dlg) return;
   let rows = [];
   try {
-    const res = await fetch(url("ledger.json"));
-    if (!res.ok) throw Error(String(res.status));
-    rows = (await res.json())?.entries ?? [];
+    // Read through the catalog, which the Android app live-syncs. Fetching
+    // ledger.json directly would only ever see the copy baked into the
+    // installed APK, so new transactions would never appear without an update.
+    rows = (await get("data/ledger.json")) || [];
   } catch {
     if (button) button.disabled = false;
     return;
@@ -566,6 +567,13 @@ async function showLedger(button) {
     head.className = "ledger-pop-head";
     const date = document.createElement("b");
     date.textContent = e.date;
+    if (e.time) {
+      // Two batches can land on one day; the time is what tells them apart.
+      const time = document.createElement("span");
+      time.className = "ledger-time";
+      time.textContent = `${e.time} IST`;
+      date.append(time);
+    }
     head.append(date);
     if (e.houses_added) {
       const houses = document.createElement("small");

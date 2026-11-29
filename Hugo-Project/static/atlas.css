@@ -3114,3 +3114,12 @@ html[lang="te"] .eyebrow {
   .ledger-latest { margin: 0 8px 10px; padding: 7px 8px; }
     .ledger-all-btn { font-size: 11px; padding: 4px 9px; }
 }
+
+/* Batches can share a day, so the transaction time is what tells them apart. */
+.ledger-time {
+  margin-left: 5px;
+  color: #6b8567;
+  font: 620 9.5px/1.2 var(--mono);
+  letter-spacing: 0.2px;
+}
+.ledger-pop-head .ledger-time { font-size: 10px; }

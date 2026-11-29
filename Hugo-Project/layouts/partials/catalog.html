@@ -2,6 +2,11 @@
 {{- $pins := newScratch -}}{{- $hamlet := newScratch -}}{{- $limits := newScratch -}}{{- $settlements := .Data.settlements.villages | default slice -}}
 {{- range $v := $settlements -}}{{- range $name, $pin := $v.homes -}}{{- $pins.Set $name $pin -}}{{- $hamlet.Set $name $v.id -}}{{- end -}}{{- range $v.reserve -}}{{- $limits.Set (printf "%v,%v" (index . 0) (index . 1)) true -}}{{- end -}}{{- end -}}
 {{- $pages := .RegularPages -}}{{- $homes := where $pages "Section" "houses" -}}
+{{- /* The ledger travels inside catalog.json, not as its own file: the Android
+       app only live-syncs catalog.json, so anything outside it can never reach
+       an installed app without an APK update. */}}
+{{- $ledger := slice -}}
+{{- with index .Data "resource_ledger" -}}{{- with .entries -}}{{- $ledger = . -}}{{- end -}}{{- end -}}
 {{- $districts := slice -}}{{- $pools := dict -}}{{- range where $pages "Section" "districts" -}}
   {{- $districts = $districts | append .Params.district -}}{{- $pools = merge $pools (dict (string .Params.district.id) (transform.Unmarshal (dict "format" "yaml") .RawContent)) -}}
 {{- end -}}
@@ -37,4 +42,4 @@
 {{- else if eq .Section "resources" -}}{{- $resources = merge $resources (dict $p.resource $p.balance) -}}{{- end -}}{{- end -}}
 {{- range $v := $settlements -}}{{- $id := string $v.d -}}{{- $bundle := index $roads $id | default dict -}}{{- $paths := ($bundle.paths | default slice) | append $v.paths -}}{{- $sites := ($bundle.settlements | default slice) | append (dict "id" $v.id "hub" $v.hub "shade" $v.shade "count" (len $v.homes) "square" $v.square "capacity" $v.capacity) -}}{{- $roads = merge $roads (dict $id (merge $bundle (dict "paths" $paths "settlements" $sites))) -}}{{- end -}}
 {{- $home := dict "title" .Home.Title "title_te" .Home.Params.title_te "intro" .Home.Params.intro "intro_te" .Home.Params.intro_te -}}
-{{- dict "home" $home "houses" $houses "districts" $districts "roads" $roads "trails" $trails "places" $places "resources" $resources "world" $world "languages" $langs | jsonify -}}
+{{- dict "home" $home "houses" $houses "districts" $districts "roads" $roads "trails" $trails "places" $places "resources" $resources "world" $world "languages" $langs "ledger" $ledger | jsonify -}}

@@ -29,7 +29,7 @@
   <div class="ledger-latest">
     <div class="ledger-what">
       <span class="ledger-badge" data-msg="home.ledgerLatest">LATEST</span>
-      <b class="ledger-date">{{ index . "date" }}</b>
+      <b class="ledger-date">{{ index . "date" }}{{ with index . "time" }}<span class="ledger-time">{{ . }} IST</span>{{ end }}</b>
       <small class="ledger-note">{{ if $houses }}{{ $houses }} <span data-msg="home.ledgerHouses">houses</span> · {{ end }}{{ index . "note" }}</small>
     </div>
     <div class="ledger-deltas">

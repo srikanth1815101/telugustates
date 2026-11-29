@@ -112,19 +112,46 @@ try {
       /id=["']?ledger-all-btn["'\s>]/.test(homeHtml),
       "The collapsed ledger needs a button to open the full history",
     );
-    // The dialog reads its rows from the generated ledger.json, so that file
-    // must exist and carry every batch.
-    const ledgerJson = JSON.parse(
-      await fs.readFile(path.join(tmp, "ledger.json"), "utf8"),
-    );
-    assert.equal(
-      ledgerJson?.entries?.length,
-      entries.length,
-      `ledger.json should hold all ${entries.length} batches`,
+    // The dialog reads its rows out of catalog.json, because that is the only
+    // file the Android app live-syncs. A separate ledger.json would be frozen
+    // into whichever APK the reader installed, so new transactions would never
+    // reach them without an update — assert the rows travel with the catalog.
+    const catalog = JSON.parse(
+      await fs.readFile(path.join(tmp, "catalog.json"), "utf8"),
     );
     assert(
-      entries.every((e, i) => ledgerJson.entries[i].date === e.date),
-      "ledger.json must keep the ledger order, newest first",
+      Array.isArray(catalog.ledger),
+      "catalog.json must carry the ledger so installed apps receive it",
+    );
+    assert.equal(
+      catalog.ledger.length,
+      entries.length,
+      `catalog.json should hold all ${entries.length} batches`,
+    );
+    assert(
+      entries.every((e, i) => catalog.ledger[i].date === e.date),
+      "catalog.json must keep the ledger order, newest first",
+    );
+    // Dates are the reader's only way to tell batches apart, so they have to be
+    // distinguishable and in order. Two batches may share a day, but the list
+    // as published must never run backwards.
+    // Each batch needs a real timestamp: several land on the same day, and
+    // without the time the reader cannot tell one row from another.
+    for (const e of catalog.ledger) {
+      assert(
+        /^\d{2}:\d{2}$/.test(e.time ?? ""),
+        `Ledger ${e.date} needs a HH:MM time, got ${JSON.stringify(e.time)}`,
+      );
+    }
+    const stamps = catalog.ledger.map((e) => `${e.date}T${e.time}`);
+    assert(
+      stamps.every((s, i) => i === 0 || stamps[i - 1] >= s),
+      `Ledger must be newest-first, got ${stamps.join(", ")}`,
+    );
+    assert.equal(
+      new Set(stamps).size,
+      stamps.length,
+      "Ledger batches must each carry a distinct date and time: " + stamps.join(", "),
     );
   }
   assert(
