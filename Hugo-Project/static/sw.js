@@ -1,7 +1,7 @@
-/* Offline-after-first-load shell. Navigations and the Vite entry are
-   network-first so a deployed game update is visible on the next launch;
+/* Offline-after-first-load shell. Documents, styles and the unhashed Vite
+   entry use network-first so a deploy cannot mix old CSS with new markup;
    content-hashed assets remain stale-while-revalidate. */
-const CACHE = "atlas-v2";
+const CACHE = "atlas-v3";
 const SHELL = [
   "/", "/manifest.webmanifest", "/art/logo-128.png", "/art/icon-192.png",
   "/art/logo.png", "/atlas.css", "/living.css", "/lobby.css",
@@ -24,11 +24,13 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);
-    const refresh = fetch(req).then(res => {
+    const networkFirst = req.mode === "navigate" || url.pathname === "/dist/entry.js" ||
+      req.destination === "style" || url.pathname.endsWith(".css");
+    const refresh = fetch(networkFirst ? new Request(req, { cache: "no-cache" }) : req).then(res => {
       if (res.ok && res.type === "basic") event.waitUntil(cache.put(req, res.clone()));
       return res;
     });
-    if (req.mode === "navigate" || url.pathname === "/dist/entry.js") {
+    if (networkFirst) {
       try { return await refresh; } catch (err) { if (hit) return hit; throw err; }
     }
     if (hit) { event.waitUntil(refresh.catch(() => {})); return hit; }

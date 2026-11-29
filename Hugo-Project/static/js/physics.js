@@ -179,11 +179,15 @@ export class AtlasPhysics {
     return out;
   }
 
-  /** Fixed-step world advance (1/120 slices, capped catch-up). */
-  step(dt) {
+  /** Fixed-step world advance (1/120 slices, capped catch-up).
+   * @param {number} dt
+   * @param {(step: number) => void} [beforeStep] Runs once per physics tick.
+   */
+  step(dt, beforeStep) {
     let n = 0;
     this.clock.advance(dt, (sdt) => {
       this.world.timestep = sdt;
+      beforeStep?.(sdt);
       this.world.step();
       this.stepped++;
       n++;

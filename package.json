@@ -20,7 +20,8 @@
     "test:a11y": "node e2e/a11y.mjs",
     "audit:shots": "node e2e/audit-shots.mjs",
     "test:play": "node e2e/playability.mjs",
-    "test:lobby": "node e2e/lobby.mjs"
+    "test:lobby": "node e2e/lobby.mjs",
+    "test:sw": "node e2e/sw-updates.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

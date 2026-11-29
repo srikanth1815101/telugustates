@@ -343,3 +343,25 @@ forward/reverse direction, left/right steering, braking, and upright stability
 on flat and sloped terrain. The lobby test exercises the on-screen pedals,
 phone layouts, and avatar retention. These are automated browser/simulation
 checks, not proof of flicker-free behaviour on every Android device.
+
+## Netlify mobile follow-up
+
+The Netlify deployment served revision `28c58b080742`, so the earlier
+lobby and driving work was present on the server. This does not establish
+which version a particular browser displayed. A service-worker probe did
+reproduce a mixed deployment: after a stylesheet changed, the first reload
+still used the previous CSS while the entry JS was network-first. Stylesheets
+now revalidate network-first with an offline cache fallback, and the worker
+cache version is bumped. `npm run test:sw` exercises first-reload updates and
+an offline reload.
+
+A separate Rapier probe showed that using actual scene coordinates near
+230 km causes severe float quantization: an otherwise identical flat-ground
+3-second drive covered ~20.1 m versus ~25.5 m near the origin. Vehicle
+physics now uses a local origin while rendering and APIs use scene positions;
+the terrain sample maps between those frames. The raycast vehicle is updated
+on each fixed physics tick, spawn height samples its actual destination, and
+heightfield tiles stream as it moves. `check-driving` checks the same run at
+15–144 fps and at atlas-scale coordinates; the lobby test also checks the
+scene-to-local relationship. These are automated checks, not proof of natural
+handling, Android performance, or a complete game redesign.

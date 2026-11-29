@@ -43,3 +43,9 @@
   for = "/dist/entry.js"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
+
+# Styles use stable names; revalidate them along with the application entry.
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"

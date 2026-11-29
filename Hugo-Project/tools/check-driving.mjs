@@ -35,3 +35,29 @@ for(const [name, result] of Object.entries({forward,reverse,right,left,slope})) 
   assert.ok(result.brakeDrift<.4,`${name} failed to brake: ${JSON.stringify(result)}`);
 }
 console.log('check-driving PASS',JSON.stringify({forward,reverse,right,left,slope}));
+
+// Frame-rate independence and the real atlas-scale coordinate regression.
+// At 230 km, Rapier's float position rounds away small per-tick movement;
+// scene coordinates must be translated into a local physics frame.
+async function frameScenario(fps, sceneBase) {
+  const origin={x:sceneBase,z:sceneBase};
+  const p=await AtlasPhysics.create({heightAt:()=>0,tileSize:100,grid:32});
+  p.syncTiles(0,0);p.flush();
+  const rig=createVehicleRig({R:p.R,world:p.world,x:sceneBase,y:.95,z:sceneBase,yaw:0,origin});
+  const frame=(t,b)=>{rig.input(t,0,b);p.step(1/fps,dt=>rig.step(dt))};
+  for(let i=0;i<fps*2;i++)frame(0,1);
+  const start=rig.position();
+  for(let i=0;i<fps*3;i++)frame(1,0);
+  const end=rig.position();
+  const out={distance:end.z-start.z,local:rig.chassis.translation(),scene:end};
+  assert.ok(Math.abs(out.local.z)<100, 'physics should stay in local coordinates');
+  assert.ok(Math.abs(rig.serialise().z-end.z)<1e-6, 'serialized position must stay in scene coordinates');
+  p.world.free();return out;
+}
+const originRun=await frameScenario(120,0);
+for(const fps of [15,30,60,120,144]) {
+  const far=await frameScenario(fps,231802);
+  assert.ok(Math.abs(far.distance-originRun.distance)<.35,
+    `${fps} fps or large map coordinates change travel: ${far.distance} vs ${originRun.distance}`);
+}
+console.log('check-driving PASS local coordinates and 15–144 fps consistency');

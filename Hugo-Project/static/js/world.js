@@ -2520,8 +2520,16 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           // brake let the buggy roll away down the audit slope.
           rig.input(0, 0, 1);
         }
-        rig.step(h);
-        lifeRef._vehicle.phys.step(h);
+        // Rapier's controller must be updated at each fixed physics tick,
+        // not just once per render frame (which varies widely on phones).
+        lifeRef._vehicle.phys.step(h, (step) => rig.step(step));
+        const localPos = rig.chassis.translation();
+        const vehiclePhysics = lifeRef._vehicle.phys;
+        const tile = vehiclePhysics.tileOf(localPos.x, localPos.z).join(":");
+        if (tile !== lifeRef._vehicle.tile) {
+          vehiclePhysics.syncTiles(localPos.x, localPos.z);
+          lifeRef._vehicle.tile = tile;
+        }
         const vp = rig.position();
         const vr = rig.rotation();
         if (lifeRef._vehicle.mesh) {
@@ -5060,21 +5068,26 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         base[1],
         base[2] - Math.cos(yaw) * 2.2,
       ];
+      // Scene coordinates can exceed 200 km; Rapier uses 32-bit floats.
+      // Keep this vehicle's physics world local while sampling the same
+      // absolute scene terrain and returning scene-space positions to callers.
+      const origin = { x: scene[0], z: scene[2] };
       const p = await phys.AtlasPhysics.create({
-        heightAt: (x, z) => (s._sceneHeight ? s._sceneHeight(x, z) : 0),
+        heightAt: (x, z) => (s._sceneHeight ? s._sceneHeight(x + origin.x, z + origin.z) : 0),
       });
-      p.syncTiles(scene[0], scene[2]);
+      p.syncTiles(0, 0);
       p.flush();
       const rig = veh.createVehicleRig({
         R: p.R,
         world: p.world,
         x: scene[0],
+        origin,
         // Ride height: the chassis hangs ~0.86 m over its wheels at rest
         // (suspension 0.42 + wheel radius 0.34 below the axle at −0.1).
         // Spawning lower embeds the body in the terrain and it rolls onto
         // its side (docs/audit phone-01); this drops it 9 cm onto the
         // suspension instead.
-        y: scene[1] + 0.95,
+        y: (s._sceneHeight ? s._sceneHeight(scene[0], scene[2]) : scene[1]) + 0.95,
         z: scene[2],
         // Face the same way the walker faces (walk yaw is the reverse
         // of the chassis +z axis) so the rider looks over the bonnet.

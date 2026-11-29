@@ -89,6 +89,9 @@ try {
    await page.click(`[data-ride=${kind}]`);
    await page.waitForFunction(k=>window.atlasLife?._vehicle?.kind===k,{timeout:120000},kind);
    assert.ok(await page.evaluate(k=>{const mesh=window.atlasLife._vehicle.mesh; return !!mesh && !!mesh.getObjectByName(k==='buggy'?'wheel_fl':'wheel-front-left');},kind),`${kind} model not loaded`);
+   const space=await page.evaluate(()=>{const r=window.atlasLife._vehicle.rig,p=r.position(),l=r.chassis.translation();return {world:p,local:l, ground:window.atlasLife._sceneHeight(p.x,p.z)};});
+   assert.ok(Math.abs(space.local.x)<3 && Math.abs(space.local.z)<3,`vehicle is not in local physics coordinates: ${JSON.stringify(space)}`);
+   assert.ok(Math.abs(space.world.y-space.ground)<2,`spawn height not near terrain: ${JSON.stringify(space)}`);
    if (kind !== 'buggy') assert.ok(await page.evaluate(()=>{let found=false;window.atlasLife._vehicle.mesh.traverse(m=>{if(m.material?.map?.image) found=true});return found;}), `${kind} texture not loaded`);
    await page.waitForSelector('[data-drive]',{timeout:30000});
    await page.click('[data-drive]');

@@ -5,13 +5,16 @@
 
 /**
  * @param {{R: any, world: any, x?: number, y?: number, z?: number,
- *          yaw?: number}} opts  R = initialised rapier module.
+ *          yaw?: number, origin?: {x: number, z: number}}} opts
+ * Positions are scene metres; origin is subtracted inside Rapier to keep
+ * the 32-bit physics coordinates close to zero.
  */
 export function createVehicleRig(opts) {
   const { R, world } = opts;
+  const origin = opts.origin ?? { x: 0, z: 0 };
   const chassis = world.createRigidBody(
     R.RigidBodyDesc.dynamic()
-      .setTranslation(opts.x ?? 0, opts.y ?? 0.9, opts.z ?? 0)
+      .setTranslation((opts.x ?? 0) - origin.x, opts.y ?? 0.9, (opts.z ?? 0) - origin.z)
       .setRotation(quatFromYaw(R, opts.yaw ?? 0))
       .enabledRotations(false, true, false)
       .setLinearDamping(0.6)
@@ -78,12 +81,12 @@ export function createVehicleRig(opts) {
     },
     /** Current front-wheel steer angle in radians (for wheel visuals). */
     steerAngle: () => steeringAngle,
-    position: () => chassis.translation(),
+    position: () => { const p = chassis.translation(); return { x: p.x + origin.x, y: p.y, z: p.z + origin.z }; },
     rotation: () => chassis.rotation(),
     speed: () => v.currentVehicleSpeed(),
     serialise() {
       const p = chassis.translation();
-      return { x: p.x, y: p.y, z: p.z, throttle, steer };
+      return { x: p.x + origin.x, y: p.y, z: p.z + origin.z, throttle, steer };
     },
     dispose() {
       world.removeRigidBody(chassis);
