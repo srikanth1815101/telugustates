@@ -8,7 +8,7 @@ district_id: 8
 record_kind: community
 approved: true
 area_acres: 1
-added: '2026-11-28'
+added: '2026-11-29'
 archetype: street-shop
 size_m:
 - 11.61
