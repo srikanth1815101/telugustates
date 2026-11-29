@@ -133,6 +133,9 @@ try {
  assert.ok(await page.$eval('.lobby-character img',e=>e.src.includes('char_m_casual.png')),'lobby did not reflect character selection');
  console.log('PASS character filters, selection and lobby return');
  assert.deepEqual(errors,[]);
+ // Release the first WebGL scene before opening another: otherwise software
+ // rendering two worlds concurrently can starve the preload on CI.
+ await page.close();
  // Fresh visits with a chosen resident start at the home, while a saved
  // walking position is restored before the lobby becomes interactive.
  const ctx=await browser.createBrowserContext(), savedPage=await ctx.newPage();
