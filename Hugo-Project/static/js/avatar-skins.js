@@ -6,7 +6,11 @@
 // only the chosen skin ever downloads, and failures fall back to the
 // classic walker forever.
 // @ts-check
-import { loadGameModel } from "./game-models.js";
+import { loadGameModel, loadRealisticMale } from "./game-models.js";
+
+// Imported characters face +Z. The walk motor's heading faces -Z at yaw 0.
+/** @param {number} yaw */
+export const modelFacingYaw = yaw => yaw + Math.PI;
 
 const IDLE = "Idle";
 const WALK = "Walk";
@@ -16,8 +20,9 @@ const ACT = "Interact";
 /**
  * @param {THREE.Scene} scene
  * @param {typeof import("../vendor/three.module.min.js")} T
+ * @param {any} renderer
  */
-export function createAvatarSkins(scene, T) {
+export function createAvatarSkins(scene, T, renderer) {
   /** @type {THREE.Group | null} */
   let root = null;
   /** @type {THREE.AnimationMixer | null} */
@@ -40,7 +45,8 @@ export function createAvatarSkins(scene, T) {
     if (want === current) return true;
     let g = null;
     if (want) {
-      g = await loadGameModel(want);
+      try { g = want === "real_male" ? await loadRealisticMale(renderer) : await loadGameModel(want); }
+      catch (e) { console.warn("[avatar]", e); return false; }
       if (!g || version !== requestVersion) return false;
     }
     if (version !== requestVersion) return false;
@@ -65,6 +71,9 @@ export function createAvatarSkins(scene, T) {
     idle?.reset().fadeIn(0.12).play();
     locomotion = IDLE;
     root = g;
+    // A newly loaded skin has no current world transform yet. Keep it hidden
+    // until update() applies both the transform and the driving/room state.
+    g.visible = false;
     scene.add(g);
     return true;
   }
@@ -77,7 +86,7 @@ export function createAvatarSkins(scene, T) {
     if (!root || !mixer) return;
     mixer.update(dt);
     root.position.set(s.x, s.y, s.z);
-    root.rotation.y = s.yaw;
+    root.rotation.y = modelFacingYaw(s.yaw);
     root.visible = !s.hidden;
     if (actUntil > 0) {
       actUntil -= dt;
@@ -120,6 +129,7 @@ export function createAvatarSkins(scene, T) {
     set,
     update,
     playAction,
+    hide() { if (root) root.visible = false; },
     get active() {
       return !!root;
     },

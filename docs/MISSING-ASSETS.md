@@ -101,31 +101,27 @@ licensed source files.
 The lobby background is AI-generated promotional artwork, not a gameplay
 screenshot or a representation of the missing CGTrader models.
 
-## Owner-supplied car pack (Drive)
+## Current Drive car and realistic avatar
 
-The owner supplied `LowPoly_Cars_01_fbx.FBX`, `textures.rar` and a Blend file
-in the Drive folder `Raw models`. The FBX and texture archive have been
-retrieved locally for inspection; none of these raw files is committed. The
-folder did not contain the farm packs or a human character. The matching
-CGTrader product page describes the cars as Royalty Free, No AI. CGTrader's
-terms limit redistribution to an incorporated product, so publishing a raw
-FBX or a directly downloadable GLB in this public source tree needs a rights
-review or separate permission. The cars have **not** yet been converted or
-integrated. A safe distribution approach must be settled before shipping them.
+The owner supplied `LowPoly_Cars_01_fbx.FBX` and `textures.rar` in Drive and
+confirmed permission to use them. `car_a01_002` and its colour atlas are
+converted using `tools/embed-drive-car.mjs`; four wheel meshes are separated
+from the combined source mesh. The asset is incorporated into the game loader,
+not published as a separate FBX or GLB. See `static/assets/DRIVE-CAR-CREDITS.txt`.
+The matching CGTrader listing says Royalty Free, No AI. Original source files
+remain ignored, and client code cannot prevent extraction by reverse engineering.
 
-Source: https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly
+The default player is a CC0 MakeHuman/MPFB2 body and retargeted Quaternius
+animations from the UIC campus game project. The body uses its 20,000-triangle
+LOD, KTX2 textures and idle/walk/run/crouch clips; the crouch clip is used for
+interactions. Asset and dependency credits and hashes are in `LICENSES.json`.
+The model is more realistic than the old procedural figure, but is not a
+custom Indian character or an exact match for the reference image.
+
+Source car: https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly
 Terms: https://www.cgtrader.com/pages/terms-and-conditions
+Character credits: https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md
 
-## Current single-car asset
-
-The old procedural buggy and Kenney vehicles have been removed. The user
-approved the CC0 Quaternius Cars Pack as an alternative to the supplied
-CGTrader files. NormalCar1 is included as application data, with credits at
-`static/assets/QUATERNIUS-CAR-CREDITS.txt`; its conversion corrects zero-alpha
-MASK materials in the Galsen-Life GLB mirror. `tools/embed-quaternius-car.mjs`
-recreates the embedded module, and `tools/check-assets.mjs` checks its wheel
-nodes, material alpha and license hash. It is not a standalone model download;
-client-side game assets remain extractable by reverse engineering.
-
-The CGTrader original remains ignored under `google_drive/` and is not used.
-The farm pack and additional realistic character/animation work remain missing.
+The supplied folder did not contain a farming pack. Farm structures, crops,
+and the surrounding terrain remain the existing stylized game assets; they
+are not at the visual fidelity of the user's reference images.

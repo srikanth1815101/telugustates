@@ -107,20 +107,38 @@ for (const [name, spec] of Object.entries(MODELS)) {
   console.log(`  ${name.padEnd(18)} ${String(n).padStart(4)} tris  ${String(bytes.length).padStart(6)} B`);
 }
 
-// The Quaternius car is incorporated into the JavaScript bundle rather than
+// The licensed Drive car is incorporated into the JavaScript bundle rather than
 // published as a standalone model. Validate the embedded glTF and its license.
-const carSource = await readFile(join(staticRoot, "js/quaternius-car.js"), "utf8");
-const encodedCar = carSource.match(/export default "([A-Za-z0-9+/=]+)";/)?.[1];
-if (!encodedCar) fail("embedded Quaternius car missing");
+const carSource = await readFile(join(staticRoot, "js/game-models.js"), "utf8");
+const encodedCar = carSource.match(/const embeddedDriveCar = "([A-Za-z0-9+/=]+)";/)?.[1];
+if (!encodedCar) fail("embedded Drive car missing");
 else {
   const bytes = Buffer.from(encodedCar, "base64");
   const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString("utf8"));
-  for (const name of ["NormalCar1", "NormalCar1_FrontLeftWheel", "NormalCar1_FrontRightWheel", "NormalCar1_BackWheels"])
+  for (const name of ["DriveCar", "DriveCar_FrontLeftWheel", "DriveCar_FrontRightWheel", "DriveCar_BackLeftWheel", "DriveCar_BackRightWheel"])
     if (!json.nodes?.some(n => n.name === name)) fail(`embedded car missing ${name}`);
   if (!json.materials?.every(m => m.alphaMode !== "MASK" && (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 1))
     fail("embedded car contains invisible alpha-masked materials");
-  if (licMap.get("js/quaternius-car.js")?.sha256 !== sha256(Buffer.from(carSource)))
+  if (licMap.get("js/game-models.js")?.sha256 !== sha256(Buffer.from(carSource)))
     fail("embedded car license hash missing or stale");
+}
+
+// The realistic CC0 body has KTX2 textures and a separate, retargeted clip
+// file. Verify both inputs and the animation names required by the runtime.
+for (const rel of ["assets/human/player_base.glb", "assets/human/player_anims_cc0.glb"]) {
+  const {json,bytes}=await parseGlb(join(staticRoot,rel));
+  if (licMap.get(rel)?.sha256 !== sha256(bytes)) fail(`${rel}: license hash missing or stale`);
+  if (rel.includes("player_base")) {
+    if (!(json.extensionsUsed || []).includes("KHR_texture_basisu")) fail(`${rel}: KTX2 texture metadata missing`);
+    if (!json.nodes?.some(n=>n.name==='player_LOD1')) fail(`${rel}: mobile LOD missing`);
+  } else {
+    for (const clip of ['idle','walk','run','crouch_idle'])
+      if (!json.animations?.some(a=>a.name===clip)) fail(`${rel}: missing ${clip} animation`);
+  }
+}
+for (const rel of ["art/lobby-village.jpg", "art/drive-car-preview.png", "art/real-male-preview.png"]) {
+  const bytes=await readFile(join(staticRoot,rel));
+  if (licMap.get(rel)?.sha256 !== sha256(bytes)) fail(`${rel}: license hash missing or stale`);
 }
 
 // orphans: files on disk that the spec doesn't know about

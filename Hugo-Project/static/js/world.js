@@ -1,3 +1,5 @@
+import { vehicleCanTravel } from "./vehicle-contacts.js";
+import { makeSteeringPivot, prepareWheelSuspension, animateCarWheels } from "./car-wheels.js";
 import { laneSoil } from "./lane-soil.js";
 import { hamletScene, marks, updateRouteLeaves } from "./hamlet-scene.js";
 import { pathTo, guideStep, drawHolding } from "./hamlet-route.js";
@@ -407,7 +409,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   scene.add(avatar);
   // Pack character skins (Quaternius CC0) replace the walker when chosen
   // in Settings; "" keeps the classic procedural traveller.
-  const avatarSkins = createAvatarSkins(scene, T);
+  const avatarSkins = createAvatarSkins(scene, T, renderer);
   globalThis.__avatarSkins = avatarSkins; // e2e hook
   if (prefs.skin) {
     avatarSkins.set(prefs.skin).then((ok) => {
@@ -2244,7 +2246,6 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   }
   // Wheel-spin accumulator for the buggy visuals — outside ground() so it
   // survives the per-frame call.
-  let vehicleSpin = 0;
   // Engine note (WebAudio, synthesised — no asset, no network) + dust
   // puff pool for the wheels.
   let engine = null,
@@ -2583,7 +2584,20 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         }
         // Rapier's controller must be updated at each fixed physics tick,
         // not just once per render frame (which varies widely on phones).
+        const beforePos = rig.position(), beforeRot = rig.rotation();
         lifeRef._vehicle.phys.step(h, (step) => rig.step(step));
+        const afterPos = rig.position(), afterRot = rig.rotation();
+        if (lifeRef._drive && !vehicleCanTravel(
+          {x:beforePos.x, z:beforePos.z, q:beforeRot},
+          {x:afterPos.x, z:afterPos.z, q:afterRot},
+          S.atlas, [...(L.solids || []), ...(L.nearCover || [])], L.camHomes || [])) {
+          const current = rig.chassis.translation();
+          rig.chassis.setTranslation({x:beforePos.x-lifeRef._vehicle.physOrigin.x, y:current.y, z:beforePos.z-lifeRef._vehicle.physOrigin.z}, true);
+          rig.chassis.setRotation(beforeRot, true);
+          const velocity = rig.chassis.linvel();
+          rig.chassis.setLinvel({x:0,y:velocity.y,z:0}, true);
+          rig.chassis.setAngvel({x:0,y:0,z:0}, true);
+        }
         const localPos = rig.chassis.translation();
         const vehiclePhysics = lifeRef._vehicle.phys;
         const tile = vehiclePhysics.tileOf(localPos.x, localPos.z).join(":");
@@ -2599,15 +2613,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           vm.quaternion.set(vr.x, vr.y, vr.z, vr.w);
           const wh = vm.userData && vm.userData.wheels;
           if (wh && wh.fl) {
-            // Visual wheel spin: s = v·t / r (chassis-local axle is X).
-            vehicleSpin += ((rig.speed() || 0) * h) / 0.34;
             const st = rig.steerAngle ? rig.steerAngle() : 0;
-            for (const k of ["fl", "fr", "rl", "rr"]) {
-              const w = wh[k];
-              if (!w) continue;
-              w.rotation.x = vehicleSpin;
-              if (k === "fl" || k === "fr") w.rotation.y = st;
-            }
+            animateCarWheels(wh, rig.controller, st);
           }
         }
         if (lifeRef._drive) {
@@ -2684,7 +2691,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           const held = Math.hypot(lv0.x, lv0.y, lv0.z) < 0.6;
           if (stickF === 0 && stickR === 0 && v.rightT > 0.7) {
             const prb = v.rig.chassis;
-            prb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+            // Keep the vertical suspension motion: cancelling it every frame
+            // can arrest the car above its settled ride height.
+            prb.setLinvel({ x: 0, y: lv0.y, z: 0 }, true);
             prb.setAngvel({ x: 0, y: 0, z: 0 }, true);
           }
           // Right the chassis when it is nearly stopped and lying on
@@ -3247,6 +3256,11 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         ),
       ],
       homes: L.camHomes,
+      cameraVehicle: !lifeRef._drive && lifeRef._vehicle ? (() => {
+        const rig = lifeRef._vehicle.rig, p = rig.position(), q = rig.rotation();
+        return { x:p.x, y:p.y, z:p.z,
+          fx:2 * (q.x * q.z + q.w * q.y), fz:1 - 2 * (q.x * q.x + q.y * q.y) };
+      })() : null,
       fences: (L.sc?.userData.blocks || []).filter(
         ([a, b, c, d]) =>
           x > a - 0.13 && x < c + 0.13 && y > b - 0.13 && y < d + 0.13,
@@ -5169,6 +5183,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const scenePos = s._scene(...spot);
       const origin = { x: scenePos[0], z: scenePos[2] };
       const p = await phys.AtlasPhysics.create({
+        // Vehicles need metre-scale samples. The 1 km / 64 grid used for
+        // distant terrain interpolates across 15.6 m and visibly sinks/floats.
+        tileSize: 64, grid: 64,
         heightAt: (x,z) => s._sceneHeight(x + origin.x, z + origin.z),
       });
       if (serial !== boundSerial || resident !== boundResident || dead || this._vehicle) {
@@ -5179,21 +5196,22 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const rig = veh.createVehicleRig({ R:p.R, world:p.world, x:scenePos[0], z:scenePos[2], origin,
         y:s._sceneHeight(scenePos[0],scenePos[2]) + .95, yaw:Math.atan2(fx,-fy) });
       const mesh = new this._T.Group(), model = tpl.clone(true);
-      // Converted model is ground based, 4.4m long, and faces -Z. The rig
-      // faces +Z and is 3.4m long. Do not alter the original shared template.
-      model.scale.setScalar(3.4 / 4.4);
-      model.rotation.y = Math.PI;
-      model.position.y = -.86;
+      // The Drive car is ground based, 3.8 m long and points along +Z.
+      // Align its tyres to the raycast chassis's level-ground ride height.
+      model.position.y = -.7694;
       mesh.add(model);
       mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
       mesh.userData.wheels = {
-        fl: mesh.getObjectByName("NormalCar1_FrontRightWheel"),
-        fr: mesh.getObjectByName("NormalCar1_FrontLeftWheel"),
-        rl: mesh.getObjectByName("NormalCar1_BackWheels"),
-        rr: null,
+        fl: mesh.getObjectByName("DriveCar_FrontLeftWheel"),
+        fr: mesh.getObjectByName("DriveCar_FrontRightWheel"),
+        rl: mesh.getObjectByName("DriveCar_BackLeftWheel"),
+        rr: mesh.getObjectByName("DriveCar_BackRightWheel"),
       };
+      mesh.userData.wheels.flSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fl);
+      mesh.userData.wheels.frSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fr);
+      prepareWheelSuspension(mesh.userData.wheels);
       this._scene3d.add(mesh);
-      this._vehicle = { rig, phys:p, mesh, kind:"car", owner:resident.u };
+      this._vehicle = { rig, phys:p, physOrigin:origin, mesh, kind:"car", owner:resident.u };
       return this._vehicle;
     },
     /**
@@ -5209,6 +5227,10 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const vp = v.rig.position();
       if (Math.hypot(vp.x - sp[0], vp.z - sp[2]) > 3.4) return false;
       this._drive = true;
+      // Do not leave the on-foot character visible for the frame in which
+      // the player enters the vehicle.
+      avatar.visible = false;
+      avatarSkins.hide();
       window.__gameUI?.setDriving?.(true);
       engineAudio();
       return true;

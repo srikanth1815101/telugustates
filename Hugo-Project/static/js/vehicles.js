@@ -26,12 +26,12 @@ export function createVehicleRig(opts) {
   );
   const v = world.createVehicleController(chassis);
   const rest = 0.42,
-    radius = 0.34;
+    radius = 0.323;
   const wheels = [
-    [-0.78, 1.05],
-    [0.78, 1.05],
-    [-0.78, -1.05],
-    [0.78, -1.05],
+    [-0.654, 1.207],
+    [0.654, 1.207],
+    [-0.654, -1.073],
+    [0.654, -1.073],
   ];
   for (const [lx, lz] of wheels) {
     v.addWheel({ x: lx, y: -0.1, z: lz }, { x: 0, y: -1, z: 0 }, { x: 1, y: 0, z: 0 }, rest, radius);
@@ -83,7 +83,9 @@ export function createVehicleRig(opts) {
     steerAngle: () => steeringAngle,
     position: () => { const p = chassis.translation(); return { x: p.x + origin.x, y: p.y, z: p.z + origin.z }; },
     rotation: () => chassis.rotation(),
-    speed: () => v.currentVehicleSpeed(),
+    // Rapier's currentVehicleSpeed includes vertical suspension movement.
+    // The dashboard and dust should reflect horizontal travel instead.
+    speed: () => { const vel = chassis.linvel(); return Math.hypot(vel.x, vel.z); },
     serialise() {
       const p = chassis.translation();
       return { x: p.x + origin.x, y: p.y, z: p.z + origin.z, throttle, steer };

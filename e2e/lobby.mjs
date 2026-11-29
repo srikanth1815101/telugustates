@@ -74,6 +74,9 @@ try {
    const a=lum(fg),b=lum(bg);return {fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
  });
  assert.ok(marketContrast.ratio>=4.5,`market text contrast ${JSON.stringify(marketContrast)}`);
+ await page.waitForFunction(()=>window.__avatarSkins?.id==='real_male' && window.__avatarSkins.visible,{timeout:60000});
+ assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'real_male','new players should start with the animated male character');
+ assert.equal(await page.evaluate(()=>window.__avatarSkins.playAction()),true,'realistic male interaction animation missing');
  await page.evaluate(async()=>{await Promise.all([window.atlasLife.setAvatar('char_f_worker'),window.atlasLife.setAvatar('char_m_farmer')]);});
  await page.waitForFunction(()=>window.__avatarSkins?.id==='char_m_farmer' && window.__avatarSkins.visible,{timeout:60000});
  assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'char_m_farmer','latest skin selection lost');
@@ -100,5 +103,11 @@ try {
  await page.click('.lobby-return');
  assert.equal(await page.$eval('#game-lobby',e=>e.hidden),false);
  console.log('PASS community atlas remains accessible');
+ await page.click('[data-lobby=character]');
+ await page.waitForFunction(()=>document.querySelector('#game-lobby').hidden && document.querySelector('#game-screens:not([hidden]) .character-stage'),{timeout:120000});
+ await page.screenshot({path:'docs/audit/25-character-settings.png'});
+ await page.click('[data-avatar="char_m_casual"]');
+ await page.waitForFunction(()=>window.atlasLife.getAvatar().skin==='char_m_casual' && document.querySelector('[data-avatar="char_m_casual"]').getAttribute('aria-pressed')==='true',{timeout:60000});
+ console.log('PASS character tab opens and applies a character');
  assert.deepEqual(errors,[]);
 } finally { await browser.close(); await new Promise(r=>server.close(r)); }

@@ -2217,12 +2217,165 @@
    "verified_on": "2026-11-28"
   },
   {
-   "file": "js/quaternius-car.js",
-   "name": "Quaternius NormalCar1 (embedded car)",
-   "author": "Quaternius",
-   "source": "https://quaternius.com/packs/cars.html",
+   "file": "js/game-models.js",
+   "name": "Cars Pack car_a01_002 (incorporated)",
+   "author": "ilkhom23",
+   "source": "User-supplied Cars Pack 41 objects via Google Drive; https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "2fcf5424c50ead94ca9be153883dab9bbfa5836045825bb0eb0b066fb54394c8",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/lobby-village.jpg",
+   "name": "Telugu village lobby background",
+   "author": "AI-generated for Telugu States",
+   "source": "Generated for this project",
+   "license": "Project artwork",
+   "sha256": "d35d256ae6c77b33b5af0c86e21b3778fd36ce911644c59370308bdc87685412",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/drive-car-preview.png",
+   "name": "Rendered preview of incorporated car_a01_002",
+   "author": "ilkhom23; preview rendered for Telugu States",
+   "source": "User-supplied Cars Pack; in-game model render",
+   "license": "CGTrader Royalty Free (no AI)",
+   "sha256": "66e992095f78dd578ce1110c41a28808fbfa08e184392524eb25ae9725212c64",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/human/player_base.glb",
+   "name": "player_base.glb",
+   "author": "UIC campus game project artist (MPFB2 / MakeHuman)",
+   "source": "https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md",
    "license": "CC0-1.0",
-   "sha256": "8f50583c3a5aba020405f3ccb53196ec08670166c471ecd218b58b65f8272482",
+   "sha256": "efc00efe4f8c1cb0f7fbe9cfbcead36ba10659fdd1e4772d74aac6e97c3c1d61",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "assets/human/player_anims_cc0.glb",
+   "name": "player_anims_cc0.glb",
+   "author": "Quaternius (retargeted by UIC campus game)",
+   "source": "https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md",
+   "license": "CC0-1.0",
+   "sha256": "68b085a5dc3986b5f4b81177670ee403da6ebb87cb0e6cef7acd1926e1aa8bad",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/real-male-preview.png",
+   "name": "art/real-male-preview.png",
+   "author": "UIC campus game project artist",
+   "source": "Rendered from CC0 MakeHuman model; https://github.com/sthak34-sudo/UIC-campus-game/blob/30ba616d9d8e0c38d67016a864ce056157f370f7/CREDITS.md",
+   "license": "CC0-1.0",
+   "sha256": "cd33bce2eaa39c14dd7bb8492d51ce0589e6e2795ac69f8fcb0abe28d54c1d88",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/loaders/KTX2Loader.js",
+   "name": "vendor/jsm/loaders/KTX2Loader.js",
+   "author": "three.js authors",
+   "source": "https://github.com/mrdoob/three.js",
+   "license": "MIT",
+   "sha256": "468143c5e5e6a3103eb262963c80a19c0e1a6490df4b6cdf383420b59c450942",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/utils/WorkerPool.js",
+   "name": "vendor/jsm/utils/WorkerPool.js",
+   "author": "three.js authors",
+   "source": "https://github.com/mrdoob/three.js",
+   "license": "MIT",
+   "sha256": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/math/ColorSpaces.js",
+   "name": "vendor/jsm/math/ColorSpaces.js",
+   "author": "three.js authors",
+   "source": "https://github.com/mrdoob/three.js",
+   "license": "MIT",
+   "sha256": "cc35c01c793cd17ccded7bc8142abffd3ce0d60dd6de8d5d216983bd05aee262",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/ktx-parse.module.js",
+   "name": "vendor/jsm/libs/ktx-parse.module.js",
+   "author": "Don McCurdy",
+   "source": "https://github.com/donmccurdy/ktx-parse",
+   "license": "MIT",
+   "sha256": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/zstddec.module.js",
+   "name": "vendor/jsm/libs/zstddec.module.js",
+   "author": "Don McCurdy and contributors",
+   "source": "https://github.com/donmccurdy/zstddec",
+   "license": "MIT AND BSD-3-Clause",
+   "sha256": "5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/basis/basis_transcoder.js",
+   "name": "vendor/jsm/libs/basis/basis_transcoder.js",
+   "author": "Binomial LLC",
+   "source": "https://github.com/BinomialLLC/basis_universal",
+   "license": "Apache-2.0",
+   "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/libs/basis/basis_transcoder.wasm",
+   "name": "vendor/jsm/libs/basis/basis_transcoder.wasm",
+   "author": "Binomial LLC",
+   "source": "https://github.com/BinomialLLC/basis_universal",
+   "license": "Apache-2.0",
+   "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/basis-LICENSE.txt",
+   "name": "basis-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "Apache-2.0",
+   "sha256": "065fcf48d6af21c0b75e23be5ed5753aee75c892e1c2cf178fa6736305614a5c",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/ktx-parse-LICENSE.txt",
+   "name": "ktx-parse-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "MIT",
+   "sha256": "79847431f9ecef9cf399085cb863452e71a6dab99738f4f0c1ea06c6484b5692",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/three-LICENSE.txt",
+   "name": "three-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "MIT",
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/zstd-LICENSE.txt",
+   "name": "zstd-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "BSD-3-Clause",
+   "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "vendor/jsm/licenses/zstddec-LICENSE.txt",
+   "name": "zstddec-LICENSE.txt",
+   "author": "See license text",
+   "source": "Original project license",
+   "license": "MIT",
+   "sha256": "8d078b49fc02bd63c1beaf4ddc629a8b48e4ba6a435415408c8209e2a5c3aacf",
    "verified_on": "2026-11-28"
   }
  ]

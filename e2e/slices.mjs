@@ -264,6 +264,10 @@ await step("characters: carousel arrows swap the pack skin", async () => {
     document.querySelector('.char-carousel .cc-arrow[data-cc="1"]')?.click();
     await new Promise((res) => setTimeout(res, 500));
     document.querySelector('.char-carousel .cc-arrow[data-cc="1"]')?.click();
+    await new Promise((res) => setTimeout(res, 500));
+    // The two classic characters use a glyph; advance once more to a pack
+    // character before checking the image and loaded skin.
+    document.querySelector('.char-carousel .cc-arrow[data-cc="1"]')?.click();
     await new Promise((res) => setTimeout(res, 900));
     const after = src();
     return {

@@ -1,0 +1,10 @@
+Default car: car_a01_002 from Cars Pack 41 Objects Cars Tyres Trucks Lowpoly
+Creator: ilkhom23 (https://www.cgtrader.com/designers/ilkhom23)
+Source: User-provided Google Drive pack; FBX and color texture converted for
+incorporation into the game using tools/embed-drive-car.mjs. The individual
+wheels were separated for animation, and the asset was scaled for the rig.
+License: CGTrader Royalty Free License (no AI). Subject to applicable asset
+and platform terms; no machine-learning training. The model is not offered as
+an independent download. The source files are not included in this repository.
+Client-delivered game assets cannot be made impossible to extract by reverse
+engineering.

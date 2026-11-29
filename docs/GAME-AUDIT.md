@@ -416,3 +416,29 @@ screenshots passed in headless Chromium. Typecheck remains record-only: 226
 errors, matching the prior baseline. These checks do not establish performance
 or controls on a physical Android device. Vehicle position resets near home on
 re-entry; obstacle avoidance for driving remains incomplete.
+
+
+## Drive car and new game UI follow-up
+
+The supplied `car_a01_002` and texture atlas are incorporated into the loader;
+the original FBX and RAR are not in the public build. Four wheel meshes are
+separated and use dedicated steering pivots, signed Rapier wheel rotation,
+and visual suspension travel. Vehicle-only terrain uses a 1 m grid, versus the
+previous 15.625 m grid. A flat-ground rig probe measures the settled body
+offset; the browser test compares all four tyre bottoms with the actual home
+surface. A swept, three-disc footprint stops the chassis against streamed
+solids and houses and allows backing away. These are approximations: the
+chassis remains locked upright and obstacle coverage follows streamed world
+collision data, not a complete physics scene.
+
+The lobby now has a full-screen village backdrop, play and game tabs; Farm,
+Garage and Character panels use a green/gold game presentation. New users
+start with the CC0 MakeHuman male using Quaternius motion clips, with existing
+selections retained. Its authored +Z forward axis is corrected to match the
+walk motor's -Z heading. Generated lobby art and car/character preview images
+are marked as such and are not evidence of game-world visual fidelity. The
+existing world is still stylized and does not reproduce the reference art.
+Device-local selection is not proof of ownership. The branch is not an Android
+release: physical Android performance, control feel, model loading, install and
+upgrade remain to be checked. Do not call the full redesign finished based on
+headless tests or screenshots alone.

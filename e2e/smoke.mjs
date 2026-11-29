@@ -138,16 +138,19 @@ page.on("console", (msg) => {
     fail(`console warning: ${text.slice(0, 300)}`);
 });
 page.on("pageerror", (e) => fail(`pageerror: ${String(e).slice(0, 400)}`));
+// GLTFLoader creates blob URLs for embedded textures. They carry the
+// creator's origin and are local memory, not an external network request.
+const localURL = u => { try { return new URL(u).origin === base; } catch { return false; } };
 page.on("requestfailed", (r) => {
   const u = r.url();
-  if (u.startsWith(base)) fail(`request failed: ${u} — ${r.failure()?.errorText}`);
+  if (localURL(u)) fail(`request failed: ${u} — ${r.failure()?.errorText}`);
   else external.add(u);
 });
 page.on("response", (r) => {
   const u = r.url();
-  if (u.startsWith(base) && r.status() >= 400)
+  if (localURL(u) && r.status() >= 400)
     fail(`HTTP ${r.status()}: ${u.slice(base.length)}`);
-  else if (!u.startsWith(base)) external.add(u);
+  else if (!localURL(u)) external.add(u);
 });
 
 async function step(name, fn) {

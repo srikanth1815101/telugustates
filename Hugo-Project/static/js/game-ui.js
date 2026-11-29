@@ -55,6 +55,7 @@ const TOOLS = [
 ];
 
 const TABS = [
+  { id: "character", icon: "walk", key: "menu.character" },
   { id: "farm", icon: "sow", key: "hud.farm" },
   { id: "garage", icon: "buggy", key: "hud.garage" },
   { id: "inventory", icon: "backpack", key: "hud.inventory" },
@@ -315,7 +316,8 @@ export function initGameUI(host) {
 
   // ---- character carousel (Settings → edit character) --------------------
   const SKINS = [
-    { id: "", label: t("game.classicW"), icon: null },
+    { id: "real_male", label: `${t("game.whoM")} · ${t("game.ch.casual")}`, icon: url("art/real-male-preview.png") },
+    { id: "classic-woman", label: t("game.classicW"), icon: null },
     { id: "classic-man", label: t("game.classicM"), icon: null },
     ...Object.keys(CHARACTERS).map((k) => {
       const role = k.startsWith("char_m_")
@@ -537,7 +539,8 @@ export function initGameUI(host) {
 
   function renderBody() {
     if (!open) return;
-    if (open === "farm") renderFarm();
+    if (open === "character") renderCharacter();
+    else if (open === "farm") renderFarm();
     else if (open === "garage") renderGarage();
     else if (open === "inventory") renderInventory();
     else if (open === "journal") renderJournal();
@@ -591,6 +594,15 @@ export function initGameUI(host) {
 
   const life = () => globalThis.atlasLife;
 
+  function renderCharacter() {
+    const L = life();
+    if (!L) return;
+    const avatar = L.getAvatar();
+    const selected = avatar.skin || (avatar.walker === "man" ? "classic-man" : "classic-woman");
+    const skin = SKINS.find(x => x.id === selected) || SKINS[0];
+    body.innerHTML = `<section class="character-stage"><div class="character-portrait">${skin.icon ? `<img src="${skin.icon}" alt="">` : ico("walk")}</div><div><small>${t("menu.character")}</small><h2>${skin.label}</h2></div></section><div class="character-choices">${SKINS.map(x => `<button type="button" data-avatar="${x.id}" aria-pressed="${x.id === selected}" aria-label="${x.label}">${x.icon ? `<img src="${x.icon}" alt="">` : ico("walk")}<span>${x.label}</span></button>`).join("")}</div>`;
+  }
+
   function renderFarm() {
     const L = life();
     if (!L?.canFarm) {
@@ -607,8 +619,9 @@ export function initGameUI(host) {
   function renderGarage() {
     const L = life();
     if (!L) return;
-    body.innerHTML = `<div class="game-feature"><div><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div></div>` +
-      (L.hasResident ? `<button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button> ` : "") +
+    const fuel = Math.max(0, Math.min(100, Math.round(L.vehicleFuel || 0)));
+    body.innerHTML = `<section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div>${L.hasResident ? `<img src="${url("art/drive-car-preview.png")}" alt="">` : ico("buggy", "garage-placeholder")}</section>` +
+      (L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button> ` : "") +
       `<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button>`;
   }
 
@@ -735,7 +748,12 @@ export function initGameUI(host) {
     if (!L) return;
     const at = L._motor?.() ?? { x: 0, y: 0 };
     try {
-      if (btn.hasAttribute("data-find-home")) {
+      if (btn.hasAttribute("data-avatar")) {
+        btn.disabled = true;
+        await L.setAvatar(btn.dataset.avatar);
+        if (open === "character") renderCharacter();
+        return;
+      } else if (btn.hasAttribute("data-find-home")) {
         closeScreens();
         (/** @type {HTMLButtonElement|null} */ (host.querySelector("#my-home")))?.click();
         return;
@@ -786,6 +804,7 @@ export function initGameUI(host) {
         await L.persist();
       } else if (btn.hasAttribute("data-refuel")) {
         L.refuelVehicle();
+        renderGarage();
         toast(t("drive.refueled"), "info");
       } else if (btn.dataset.drive != null) {
         if (L._drive) L.exitVehicle?.();
@@ -1516,6 +1535,39 @@ const CSS = `
 #game-status .gs-chip{border-radius:5px;background:#102a22e8;box-shadow:0 4px 14px #0006}
 #tut-card{border-radius:8px;background:#102a22f5;box-shadow:0 10px 28px #0009}
 #world .world-sheet .sheet-head strong{font:900 20px var(--body);text-transform:uppercase;letter-spacing:.1em}
+
+/* Reference-inspired game panels and controls, preserving safe touch lanes. */
+#game-screens{place-items:center;background:#071c15a8;padding:12px}
+#game-screens .gs-panel{width:min(720px,100%);height:92dvh;max-height:92dvh;border:2px solid #f2ecc0aa;border-radius:22px;background:#0b3928ef;box-shadow:0 15px 40px #00180fb0}
+#game-screens .gs-head{background:linear-gradient(#286d49,#124630);border-radius:19px 19px 0 0;border-bottom:2px solid #e5da9a88}
+#game-screens .gs-head b{letter-spacing:.02em;color:#fff9e6}
+#game-screens .gs-body{background:linear-gradient(145deg,#215d40ee,#0d372cf2);color:#fff8e8}
+#game-screens .gs-tabs{background:#0c3a2f;border-top:2px solid #e4d9a177;gap:5px}
+#game-screens .gs-tabs button{border:1px solid #fff5c155;border-radius:13px;color:#fff9e6;background:linear-gradient(#236a46,#12442f)}
+#game-screens .gs-tabs button[aria-selected=true]{color:#15381f;background:linear-gradient(#ffe77a,#f4ad15);border-color:#fff1b4}
+#game-screens .gs-act{border-radius:999px;min-height:48px;color:#173619;background:linear-gradient(#ffe87c,#f5ad1a);border:2px solid #fff0a6;box-shadow:0 3px 0 #966a1a;font-weight:900}
+#game-screens .gs-act .ico{width:20px;height:20px;vertical-align:middle}
+#game-screens .gs-slot,#game-screens .gs-offer{border-radius:14px;border-color:#e6e4be90;background:#184c36}
+.game-feature{background:linear-gradient(125deg,#2e8052,#10432f);border:2px solid #efe9bca0;border-radius:18px}
+.game-tool-grid button{border:2px solid #e9e4b786;border-radius:17px;background:linear-gradient(#2f804e,#124832)}
+.game-tool-grid button .ico{color:#fff4b8}
+.character-stage{display:flex;align-items:center;gap:22px;padding:12px 20px;margin-bottom:12px;border:2px solid #f1e5b78a;border-radius:18px;background:radial-gradient(circle at 24% 50%,#84bb68,#2f7548 45%,#14432e)}
+.character-stage small{font:800 11px var(--body);color:#ffe57c;letter-spacing:.1em;text-transform:uppercase}.character-stage h2{font:900 24px var(--body);color:#fff9e4;margin:5px 0}.character-portrait{width:150px;height:150px;display:grid;place-items:center;flex:none}.character-portrait img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 5px #001b12b0)}.character-portrait svg{width:80px;height:80px;color:#fff7cc}
+.character-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.character-choices button{min-height:112px;border:2px solid #e9e3b985;border-radius:14px;background:#266344;color:#fff9e8;font:800 11px var(--body);padding:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.character-choices button img{width:75px;height:75px;object-fit:contain}.character-choices button svg{width:50px;height:70px}.character-choices button[aria-pressed=true]{border-color:#ffe473;background:#457e37;box-shadow:0 0 0 2px #ffd45180}
+.garage-stage{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:200px;padding:18px;margin-bottom:14px;border:2px solid #f1e5b78a;border-radius:18px;background:radial-gradient(circle at 75% 50%,#86bf69,#2f7548 48%,#14432e)}
+.garage-stage img{width:55%;max-width:360px;object-fit:contain;filter:drop-shadow(0 12px 6px #001f18a0)}
+.garage-placeholder{width:95px;height:95px;color:#fff3bd;opacity:.85}.garage-copy h2{font:900 25px var(--body);margin:5px 0;color:white}.garage-copy small{font:800 11px var(--body);letter-spacing:.12em;color:#ffdf6c}.garage-copy p{font:600 13px/1.4 var(--body);color:#edf5dc;margin:0}
+.garage-fuel{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 15px;border:2px solid #e8e2b78a;border-radius:14px;background:#0d3629}.garage-fuel .ico{width:28px;height:28px;color:#ffdf68}.garage-fuel span{flex:1;display:grid;gap:4px}.garage-fuel span b{font-size:12px}.garage-fuel i{display:block;height:9px;border-radius:9px;background:#ffffff35;overflow:hidden}.garage-fuel em{display:block;height:100%;background:linear-gradient(90deg,#39c04a,#a8f153);border-radius:9px}.garage-fuel strong{font-size:15px;color:white}
+#world .pace-panel button,#world .world-top #world-menu,#world .world-top .holding-icon{border-radius:50%;background:linear-gradient(#286c49ee,#113e2dec);border:2px solid #e7e9c5b0;color:#fff8e4}
+#world .pace-panel #farm-act{border-radius:22px;background:linear-gradient(#ffe57a,#ecab2a);border:2px solid #fff0ad;color:#153c24}
+#hotbar{border-radius:17px;background:#224e35dc;border:2px solid #e7d69aa8}
+#hotbar .hb-slot{border-radius:12px;background:linear-gradient(#34754b,#17492f);border-color:#f6e8b87a;color:#fffbe7}
+#hotbar .hb-slot[aria-pressed=true]{background:linear-gradient(#ffe47b,#f0a815);border-color:#fff6b9;color:#173a20}
+#drive-steering button,#drive-pedals button{border-radius:22px;background:linear-gradient(#347650ec,#103c2eec);border:2px solid #e4e8b8c7;color:#fff9e2;box-shadow:inset 0 2px 2px #ffffff45,0 5px 14px #0008}
+#drive-pedals button[data-pedal=forward]{background:linear-gradient(#ffe37a,#f3ab19);color:#163a20;border-color:#fff2b7}
+#game-status .gs-chip{border-radius:999px;background:#103e2dea;border:2px solid #dce2ac9c;color:#fff9e4}
+@media(max-height:550px) and (min-width:601px){#game-screens .gs-panel{width:min(920px,98%);height:96dvh;max-height:96dvh}#game-screens .gs-head{padding:5px 14px}#game-screens .gs-tabs{order:1;padding:4px 8px}.gs-tabs button{min-height:45px}.gs-body{order:2;padding:8px 14px}.character-stage{min-height:100px;padding:4px 15px}.character-portrait{width:100px;height:100px}.garage-stage{min-height:110px;margin-bottom:8px;padding:8px}.garage-stage img{max-height:110px}.garage-fuel{margin-bottom:7px;padding:6px 12px}}
+@media(max-width:380px){.garage-stage{min-height:170px;padding:12px}.garage-copy h2{font-size:20px}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

@@ -43,7 +43,7 @@ try {
  assert.equal(await page.evaluate(()=>!!window.atlasLife._vehicle),false,'guest must not have car');
  await page.evaluate(id=>window.dispatchEvent(new CustomEvent('atlas:resident-bound',{detail:id})),record.u);
  await page.waitForFunction(()=>window.atlasLife.hasResident && !!window.atlasLife._vehicle,{timeout:120000});
- const info=await page.evaluate(()=>{const L=window.atlasLife,v=L._vehicle,p=v.rig.position();return {kind:v.kind,owner:v.owner,position:L._unscene(p.x,p.z),nodes:[...['NormalCar1','NormalCar1_FrontLeftWheel','NormalCar1_FrontRightWheel'].map(n=>!!v.mesh.getObjectByName(n))]}});
+ const info=await page.evaluate(()=>{const L=window.atlasLife,v=L._vehicle,p=v.rig.position();return {kind:v.kind,owner:v.owner,position:L._unscene(p.x,p.z),nodes:[...['DriveCar','DriveCar_FrontLeftWheel','DriveCar_FrontRightWheel','DriveCar_BackLeftWheel','DriveCar_BackRightWheel'].map(n=>!!v.mesh.getObjectByName(n))]}});
  assert.equal(info.kind,'car');assert.equal(info.owner,record.u);assert.ok(info.nodes.every(Boolean),JSON.stringify(info));
  assert.ok(await page.evaluate(()=>{const mats=[];window.atlasLife._vehicle.mesh.traverse(o=>{if(o.isMesh) mats.push(o.material)});return mats.length>0 && mats.every(m=>m.opacity===1 && !m.transparent && m.alphaTest===0)}),'car materials must not be invisible');
  assert.ok(Math.hypot(info.position[0]-record.court.gate[0],info.position[1]-record.court.gate[1])*63.615<29,`car not at house: ${JSON.stringify(info)}`);
@@ -52,10 +52,43 @@ try {
  await place(vp);
  await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.key==='game.drive' && !document.querySelector('#farm-act').hidden,{timeout:30000});
  await new Promise(r=>setTimeout(r,2500));
- await page.screenshot({path:'docs/audit/18-quaternius-car-near-home.png'});
+ // Compare vehicle heightfield to the same surface used by the game at
+ // offsets away from the chassis, and verify wheel steering has its own pivot.
+ const terrainProbe=await page.evaluate(()=>{
+   const L=window.atlasLife,v=L._vehicle, p=v.rig.position(), origin=v.rig.position();
+   const o=v.rig.chassis.translation(), ox=origin.x-o.x, oz=origin.z-o.z;
+   const samples=[];
+   for(const dx of [-10,-6,6,10]) for(const dz of [-10,-6,6,10]) {
+     const x=o.x+dx,z=o.z+dz, physics=v.phys.groundY(x,z), visible=L._sceneHeight(x+ox,z+oz);
+     samples.push({physics,visible,diff:Math.abs(physics-visible)});
+   }
+   const wheels=v.mesh.userData.wheels;v.mesh.updateMatrixWorld(true);
+   const contacts=['fl','fr','rl','rr'].map(key=>{
+     const pos=wheels[key].getWorldPosition(new L._T.Vector3());
+     const ground=L._sceneHeight(pos.x,pos.z);
+     return {key,ground,bottom:pos.y-.323, difference:pos.y-.323-ground};
+   });
+   return {samples,contacts,pivot:!!wheels.flSteering && wheels.fl.parent===wheels.flSteering && wheels.fr.parent===wheels.frSteering};
+ });
+ assert.ok(terrainProbe.pivot,'front wheels must steer around separate pivots');
+ assert.ok(terrainProbe.contacts.every(s=>Math.abs(s.difference)<.16),`tyre contact differs from world ground: ${JSON.stringify(terrainProbe.contacts)}`);
+ assert.ok(terrainProbe.samples.every(s=>s.physics!==null && s.diff<.25),`vehicle terrain disagrees with world: ${JSON.stringify(terrainProbe.samples)}`);
+ // Stand behind the parked car: the camera-to-avatar sightline must not
+ // cut through the body (the usual home-spawn approach on a phone).
+ await page.evaluate(()=>{const L=window.atlasLife,r=L._vehicle.rig,p=r.position(),q=r.rotation();
+   const fx=2*(q.x*q.z+q.w*q.y),fz=1-2*(q.x*q.x+q.y*q.y);
+   const [x,y]=L._unscene(p.x-fx*2.8,p.z-fz*2.8);L._place(x,y,L._ground(x,y));});
+ await new Promise(r=>setTimeout(r,2000));
+ const cameraHitsCar=await page.evaluate(()=>{const L=window.atlasLife,T=L._T,v=L._vehicle,
+   c=new T.Vector3(...window.atlasWalk.snapshot().camera),m=L._motor(),p=L._scene(m.x,m.y),
+   target=new T.Vector3(p[0],p[1]+1,p[2]);v.mesh.updateMatrixWorld(true);
+   return new T.Raycaster(c,target.clone().sub(c).normalize(),0,c.distanceTo(target)).intersectObject(v.mesh,true).length;});
+ assert.equal(cameraHitsCar,0,'parked car obstructs the walking camera');
+ await page.screenshot({path:'docs/audit/21-drive-car-near-home.png'});
  await page.click('#farm-act');await page.waitForFunction(()=>window.atlasLife._drive,{timeout:30000});
+ assert.equal(await page.evaluate(()=>window.__avatarSkins.visible),false,'avatar must be hidden while driving');
  await new Promise(r=>setTimeout(r,2500));
- await page.screenshot({path:'docs/audit/19-quaternius-car-driving.png'});
+ await page.screenshot({path:'docs/audit/22-drive-car-driving.png'});
  for (const [width,height] of [[412,915],[360,800],[800,360]]) for (const mirrored of [false,true]) {
    await page.evaluate(m=>document.querySelector('#world').classList.toggle('left-handed',m),mirrored);
    await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -64,7 +97,7 @@ try {
      return {name:el.id||el.dataset.pedal,w:r.width,h:r.height,ok:!!hit&&(hit===el||el.contains(hit)),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};
    }));
    assert.ok(controls.length===5 && controls.every(x=>x.w>=44&&x.h>=44&&x.ok&&x.inside),`drive controls ${width}x${height} mirrored=${mirrored}: ${JSON.stringify(controls)}`);
-   if(width===800 && !mirrored) await page.screenshot({path:'docs/audit/20-quaternius-car-landscape.png'});
+   if(width===800 && !mirrored) await page.screenshot({path:'docs/audit/23-drive-car-landscape.png'});
  }
  await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -83,7 +116,12 @@ try {
  assert.ok(Math.hypot(emptyEnd.x-emptyStart.x,emptyEnd.z-emptyStart.z)<.5,`empty tank moved: ${JSON.stringify({emptyStart,emptyEnd})}`);
  await page.click('#farm-act');await page.waitForFunction(()=>!window.atlasLife._drive,{timeout:30000});
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));
- await page.waitForSelector('[data-refuel]'); await page.click('[data-refuel]');
+ await page.waitForSelector('[data-refuel]');
+ assert.ok(await page.$('.garage-stage img'),'selected resident garage must display the actual car preview');
+ assert.equal(await page.$eval('.garage-fuel strong',el=>el.textContent),'0%');
+ await page.screenshot({path:'docs/audit/24-drive-car-garage.png'});
+ await page.click('[data-refuel]');
+ assert.equal(await page.$eval('.garage-fuel strong',el=>el.textContent),'100%','refuel display is stale');
  assert.equal(await page.evaluate(()=>window.atlasLife.vehicleFuel),100,'refill failed');
  await page.click('#gs-close');
  await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.key==='game.drive',{timeout:30000});
