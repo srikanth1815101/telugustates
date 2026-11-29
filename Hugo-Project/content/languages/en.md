@@ -3,6 +3,11 @@ title: en
 code: en
 ---
 {
+ "drive.steer": "STEER",
+ "drive.controls": "Driving controls",
+ "drive.reverse": "Reverse",
+ "drive.brake": "Brake",
+ "drive.accelerate": "Gas",
  "game.vehicleReady": "Vehicle ready nearby",
  "game.vehicleFailed": "Vehicle unavailable. Please try again.",
  "game.sedan": "Sedan",
@@ -68,7 +73,7 @@ code: en
  "footer.rights": "Virtual acres; not land ownership.",
  "game.buggy": "Buggy",
  "game.buggyReady": "Buggy ready",
- "game.buggySub": "Drive with the joystick",
+ "game.buggySub": "Joystick to steer · Gas to drive",
  "game.buildFail": "Cannot build: {why}",
  "game.buildFeet": "Build at your feet",
  "game.built": "Built {what}",
@@ -78,7 +83,7 @@ code: en
  "credits.loading": "Reading the licence ledger…",
  "credits.none": "No licence entries yet.",
  "game.drive": "Drive",
- "game.driving": "Driving — joystick to move",
+ "game.driving": "Steer with the joystick · hold Gas to drive",
  "game.emptyInv": "Nothing here yet.",
  "game.exitDrive": "Exit",
  "game.fishing": "Fishing…",

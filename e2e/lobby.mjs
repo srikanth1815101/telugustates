@@ -77,6 +77,9 @@ try {
    const a=lum(fg),b=lum(bg);return {fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
  });
  assert.ok(marketContrast.ratio>=4.5,`market text contrast ${JSON.stringify(marketContrast)}`);
+ await page.evaluate(async()=>{await Promise.all([window.atlasLife.setAvatar('char_f_worker'),window.atlasLife.setAvatar('char_m_farmer')]);});
+ await page.waitForFunction(()=>window.__avatarSkins?.id==='char_m_farmer' && window.__avatarSkins.visible,{timeout:60000});
+ assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'char_m_farmer','latest skin selection lost');
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));
  await page.waitForSelector('[data-ride]');
  await page.screenshot({path:'docs/audit/13-garage-412x915.png'});
@@ -90,22 +93,45 @@ try {
    await page.waitForFunction(()=>window.atlasLife._drive,{timeout:30000});
    if (kind === 'sedan') {
      await page.click('#gs-close');
-     const before=await page.evaluate(()=>{const p=window.atlasLife._vehicle.rig.position(); return {x:p.x,z:p.z}});
-     const box=await (await page.$('.joystick')).boundingBox(), x=box.x+box.width/2, y=box.y+box.height/2;
+     await page.waitForFunction(()=>window.__avatarSkins && !window.__avatarSkins.visible,{timeout:30000});
+     for (const [width,height] of [[412,915],[360,800],[800,360]]) for (const mirrored of [false,true]) {
+       await page.evaluate(m=>document.querySelector('#world').classList.toggle('left-handed',m),mirrored);
+       await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+       const controls=await page.evaluate(()=>[...document.querySelectorAll('#drive-pedals button, .joystick, #farm-act')].map(el=>{
+         const r=el.getBoundingClientRect(), hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+         return {name:el.id||el.dataset.pedal, x:r.x,y:r.y,w:r.width,h:r.height,ok:!!hit&&(hit===el||el.contains(hit)),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};
+       }));
+       assert.ok(controls.length===5 && controls.every(x=>x.ok&&x.inside),`drive controls ${width}x${height} mirrored=${mirrored}: ${JSON.stringify(controls)}`);
+     }
+     await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
+     await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+     const hiddenFrames=await page.evaluate(()=>new Promise(resolve=>{let n=0,all=true;const frame=()=>{all&&=!window.__avatarSkins.visible;if(++n===12)resolve(all);else requestAnimationFrame(frame)};requestAnimationFrame(frame)}));
+     assert.equal(hiddenFrames,true,'character flickered on while driving');
+     const before=await page.evaluate(()=>{const v=window.atlasLife._vehicle.rig,p=v.position(),q=v.rotation();return {x:p.x,z:p.z,fx:2*(q.x*q.z+q.w*q.y),fz:1-2*(q.x*q.x+q.y*q.y)}});
+     const box=await (await page.$('[data-pedal=forward]')).boundingBox(), x=box.x+box.width/2, y=box.y+box.height/2;
      const cdp=await page.createCDPSession();
      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
-     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-38,id:1}]});
-     await new Promise(r=>setTimeout(r,2000));
+     await page.waitForFunction(b=>{const p=window.atlasLife._vehicle.rig.position();return (p.x-b.x)*b.fx+(p.z-b.z)*b.fz>.08;},{timeout:20000,polling:200},before);
+     assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),1,'gas not held');
+     assert.equal(await page.evaluate(()=>window.__avatarSkins.visible),false,'character visible inside vehicle');
      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0,'gas stuck after release');
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:2}]});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+     assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0,'gas stuck after touch cancel');
      await cdp.detach();
-     const after=await page.evaluate(()=>{const p=window.atlasLife._vehicle.rig.position();return {x:p.x,z:p.z}});
-     assert.ok(Math.hypot(after.x-before.x,after.z-before.z)>.05,'touch joystick did not move sedan');
-     console.log(`PASS touch drives sedan ${(Math.hypot(after.x-before.x,after.z-before.z)).toFixed(2)}m`);
+     const after=await page.evaluate(()=>{const v=window.atlasLife._vehicle.rig,p=v.position(),q=v.rotation();return {x:p.x,z:p.z,up:1-2*(q.x*q.x+q.z*q.z)}});
+     const forward=(after.x-before.x)*before.fx+(after.z-before.z)*before.fz;
+     assert.ok(forward>.05,`gas moved opposite the bonnet: ${forward}`);
+     assert.ok(after.up>.98,`car tipped over: ${after.up}`);
+     console.log(`PASS touch gas moved forward ${forward.toFixed(2)}m, car upright`);
      await page.screenshot({path:'docs/audit/15-sedan-drive-412x915.png'});
      await page.evaluate(()=>window.__gameUI.openScreen('garage'));
    }
    await page.click('[data-drive]');
    await page.waitForFunction(()=>!window.atlasLife._drive,{timeout:30000});
+   await page.waitForFunction(()=>window.__avatarSkins?.visible,{timeout:30000});
+   assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'char_m_farmer','character changed after driving');
    console.log(`PASS ${kind} model spawned, entered and exited`);
  }
  await page.waitForSelector('[data-drive]',{timeout:120000});

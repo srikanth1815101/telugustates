@@ -27,6 +27,7 @@ export function createAvatarSkins(scene, T) {
   let current = "";
   let locomotion = "";
   let actUntil = 0;
+  let requestVersion = 0;
 
   /**
    * Swap the active skin. `id` "" returns to the classic walker.
@@ -35,12 +36,14 @@ export function createAvatarSkins(scene, T) {
    */
   async function set(id) {
     const want = id || "";
+    const version = ++requestVersion;
     if (want === current) return true;
     let g = null;
     if (want) {
       g = await loadGameModel(want);
-      if (!g) return false;
+      if (!g || version !== requestVersion) return false;
     }
+    if (version !== requestVersion) return false;
     if (root) {
       scene.remove(root);
       mixer?.stopAllAction();
@@ -122,6 +125,9 @@ export function createAvatarSkins(scene, T) {
     },
     get id() {
       return current;
+    },
+    get visible() {
+      return !!root?.visible;
     },
   };
 }

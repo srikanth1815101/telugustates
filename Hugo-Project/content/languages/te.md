@@ -3,6 +3,11 @@ title: te
 code: te
 ---
 {
+ "drive.steer": "దిశ",
+ "drive.controls": "వాహన నియంత్రణలు",
+ "drive.reverse": "వెనుకకు",
+ "drive.brake": "బ్రేక్",
+ "drive.accelerate": "వేగం",
  "game.vehicleReady": "వాహనం సమీపంలో సిద్ధంగా ఉంది",
  "game.vehicleFailed": "వాహనం అందుబాటులో లేదు. మళ్లీ ప్రయత్నించండి.",
  "game.sedan": "కారు",
@@ -68,7 +73,7 @@ code: te
  "footer.rights": "వర్చువల్ ఎకరాలు మాత్రమే; భూ యాజమాన్యం కాదు.",
  "game.buggy": "బగ్గీ",
  "game.buggyReady": "బగ్గీ సిద్ధం",
- "game.buggySub": "జాయ్‌స్టిక్‌తో నడపండి",
+ "game.buggySub": "జాయ్‌స్టిక్‌తో దిశ మార్చి గ్యాస్ నొక్కండి",
  "game.buildFail": "నిర్మించలేము: {why}",
  "game.buildFeet": "మీ కాళ్ళ దగ్గర నిర్మించండి",
  "game.built": "{what} నిర్మించబడింది",
@@ -78,7 +83,7 @@ code: te
  "credits.loading": "లైసెన్స్ జాబితా చదువుతోంది…",
  "credits.none": "లైసెన్స్ నమోదులు లేవు.",
  "game.drive": "నడపండి",
- "game.driving": "నడుపుతున్నాం — జాయ్‌స్టిక్",
+ "game.driving": "జాయ్‌స్టిక్‌తో దిశ మార్చి గ్యాస్ నొక్కండి",
  "game.emptyInv": "ఇంకా ఏమీ లేదు.",
  "game.exitDrive": "దిగండి",
  "game.fishing": "చేపలు పడుతోంది…",

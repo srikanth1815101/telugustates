@@ -614,7 +614,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     }, "image/png");
   }
   ui = fieldHUD(host, deck, on, tr, {
-    leave: () => { ui.close(); paper(true); },
+    leave: () => { window.__gameUI?.clearDriveInput?.(); ui.close(); paper(true); },
     zoomTo: (distance) =>
       zoom((mode === "ground" ? (third ? follow : 0.09) : goal.r) / distance),
     classLabel: (u) => msg("resident." + recordKind(a.recordStats, u)),
@@ -2508,9 +2508,11 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       // --- vehicle: inputs, physics step, mesh, optional ride ---
       if (lifeRef._vehicle) {
         const rig = lifeRef._vehicle.rig;
-        const stickF = f, stickR = r;
+        const pedals = lifeRef._drive && act ? window.__gameUI?.driveInput : null;
+        const driveF = pedals?.brake ? 0 : pedals?.throttle || f;
+        const stickF = driveF, stickR = r;
         if (lifeRef._drive) {
-          rig.input(f, -r, 0);
+          rig.input(driveF, r, pedals?.brake || 0);
           r = 0;
           f = 0;
         } else {
@@ -2555,6 +2557,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           // Walk yaw points opposite the chassis +z (see spawn note),
           // so add PI to face the rider over the bonnet.
           motor.yaw = Math.atan2(fwd.x, fwd.z) + Math.PI;
+          if (!input.isLooking() && now - Math.max(input.lastLook(), lastPadLook) > 1200)
+            yaw = turn(yaw, motor.yaw, 1 - Math.exp(-h * 2.5));
         }
         // Engine note + wheel dust (only while driving, and moving). The
         // context is created on the enter click so autoplay policy is happy.
@@ -2979,18 +2983,6 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           (poi.y ?? poi[1]) - motor.y,
         ) - motor.yaw
       : 0;
-    // Pack skin locomotion: Idle/Walk/Run follow the motor, hidden while
-    // driving (the camera rides the car) or in first person.
-    if (avatarSkins?.active) {
-      avatarSkins.update(h, {
-        x: avatar.position.x,
-        y: avatar.position.y,
-        z: avatar.position.z,
-        yaw: avatar.rotation.y,
-        speed: motor.speed,
-        hidden: !avatar.visible || !!lifeRef._drive,
-      });
-    }
     // Vendor: idle stand with a slow ground-aware pose (same rig path
     // as the walker, speed 0 → the stand clip).
     if (lifeRef._stall?.npc) {
@@ -3056,9 +3048,16 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
     }
     promptDoor();
-    avatar.visible = third && !roomOwner;
+    avatar.visible = third && !roomOwner && !lifeRef._drive;
     avatar.position.set(...point);
     avatar.rotation.set(0, heading, 0);
+    // Synchronise the skinned actor after this frame's transform and visibility.
+    // Updating from the prior frame caused one-frame flicker/lag and made the
+    // classic walker reappear over the vehicle when driving.
+    if (avatarSkins?.active) avatarSkins.update(h, {
+      x: avatar.position.x, y: avatar.position.y, z: avatar.position.z,
+      yaw: avatar.rotation.y, speed: motor.speed, hidden: !avatar.visible,
+    });
     floorShade.visible = third && !roomOwner && motor.depth < 0.1;
     floorShade.position.set(point[0], g + 0.009, point[2]);
     if (
@@ -4987,6 +4986,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       if (id === "classic-man" || id === "classic-woman") {
         const style = id === "classic-man" ? "man" : "woman";
         const ok = await this.setSkin("");
+        if (!ok) return false;
         if (prefs.walker !== style) {
           const fabric = walker.metrics().clothing;
           walker.dispose();
@@ -5168,6 +5168,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const vp = v.rig.position();
       if (Math.hypot(vp.x - sp[0], vp.z - sp[2]) > 3.4) return false;
       this._drive = true;
+      window.__gameUI?.setDriving?.(true);
       engineAudio();
       return true;
     },
@@ -5175,6 +5176,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     exitVehicle() {
       if (!this._drive) return false;
       this._drive = false;
+      window.__gameUI?.setDriving?.(false);
       const v = this._vehicle;
       if (v) {
         const vp = v.rig.position();

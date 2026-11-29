@@ -11,9 +11,10 @@ export function createVehicleRig(opts) {
   const { R, world } = opts;
   const chassis = world.createRigidBody(
     R.RigidBodyDesc.dynamic()
-      .setTranslation(opts.x ?? 0, (opts.y ?? 0) + 0.9, opts.z ?? 0)
+      .setTranslation(opts.x ?? 0, opts.y ?? 0.9, opts.z ?? 0)
       .setRotation(quatFromYaw(R, opts.yaw ?? 0))
-      .setLinearDamping(0.4)
+      .enabledRotations(false, true, false)
+      .setLinearDamping(0.6)
       .setAngularDamping(2.0),
   );
   world.createCollider(
@@ -41,6 +42,7 @@ export function createVehicleRig(opts) {
 
   let throttle = 0,
     steer = 0,
+    steeringAngle = 0,
     brake = 0;
 
   return {
@@ -54,10 +56,19 @@ export function createVehicleRig(opts) {
     },
     /** One physics step (call at a fixed rate, e.g. 1/120). */
     step(dt) {
-      const engine = throttle * 65;
+      // Rapier applies positive wheel force toward chassis -Z. Models face +Z.
+      const q = chassis.rotation(), velocity = chassis.linvel();
+      // Use the chassis +Z direction: Rapier's reported speed is not
+      // reliably signed when reversing.
+      const speed = velocity.x * (2 * (q.x * q.z + q.w * q.y)) +
+        velocity.z * (1 - 2 * (q.x * q.x + q.y * q.y));
+      const limited = (throttle > 0 && speed > 10) || (throttle < 0 && speed < -5);
+      const engine = limited ? 0 : -throttle * 24;
+      if (throttle || steer) chassis.wakeUp();
       // Front wheels steer; all four get drive + brake.
-      v.setWheelSteering(0, steer * 0.42);
-      v.setWheelSteering(1, steer * 0.42);
+      steeringAngle = steer * 0.42 / (1 + Math.abs(speed) * 0.16);
+      v.setWheelSteering(0, steeringAngle);
+      v.setWheelSteering(1, steeringAngle);
       for (let i = 0; i < 4; i++) {
         v.setWheelEngineForce(i, i < 2 ? engine * 0.5 : engine * 0.5);
         // Idle hold is strong enough to park on a hillside.
@@ -66,7 +77,7 @@ export function createVehicleRig(opts) {
       v.updateVehicle(dt);
     },
     /** Current front-wheel steer angle in radians (for wheel visuals). */
-    steerAngle: () => steer * 0.42,
+    steerAngle: () => steeringAngle,
     position: () => chassis.translation(),
     rotation: () => chassis.rotation(),
     speed: () => v.currentVehicleSpeed(),

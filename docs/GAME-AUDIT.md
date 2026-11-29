@@ -324,3 +324,22 @@ toggle, actual sowing, spawning and entering all three models, touch-driving
 the sedan, returning to the lobby, and accessing the community atlas. New
 audit screenshots 11–15 show the lobby, game menus and sedan. This is automated
 Chromium testing, not a physical Android device or APK release validation.
+
+## Driving controls and character follow-up
+
+A Rapier reproduction confirmed that positive throttle moved toward the
+vehicle's rear and that the on-screen steering sign was reversed. Driving
+now uses the joystick for steering (its vertical axis still works), plus
+hold-to-use Gas, Brake and Reverse pedals. The unrelated farming bar is
+hidden while driving. The camera follows the car's direction unless the
+player is actively looking around. The vehicle rig constrains pitch and roll
+for stability; it therefore does not yet simulate realistic body lean on
+slopes. Acceleration, steering at speed, and reverse speed are limited.
+
+The pack-avatar transform is now updated from the current frame rather than
+the previous frame, the procedural avatar is hidden while driving, and
+concurrent skin loads discard stale selections. `check-driving.mjs` tests
+forward/reverse direction, left/right steering, braking, and upright stability
+on flat and sloped terrain. The lobby test exercises the on-screen pedals,
+phone layouts, and avatar retention. These are automated browser/simulation
+checks, not proof of flicker-free behaviour on every Android device.

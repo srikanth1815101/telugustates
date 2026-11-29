@@ -168,6 +168,49 @@ export function initGameUI(host) {
   });
   setTool("seeds");
 
+  // Dedicated hold-to-drive controls. Pointer capture keeps each pedal held
+  // even if a thumb drifts; cancel/blur always clears it to avoid stuck gas.
+  const pedals = document.createElement("div");
+  pedals.id = "drive-pedals";
+  pedals.hidden = true;
+  host.querySelector(".joystick")?.setAttribute("data-steer-label", t("drive.steer"));
+  pedals.setAttribute("role", "group");
+  pedals.setAttribute("aria-label", t("drive.controls"));
+  pedals.innerHTML = `<button type="button" data-pedal="reverse" aria-label="${t("drive.reverse")}"><b>▼</b><span>${t("drive.reverse")}</span></button><button type="button" data-pedal="brake" aria-label="${t("drive.brake")}"><b>Ⅱ</b><span>${t("drive.brake")}</span></button><button type="button" data-pedal="forward" aria-label="${t("drive.accelerate")}"><b>▲</b><span>${t("drive.accelerate")}</span></button>`;
+  host.append(pedals);
+  const heldPedals = new Map();
+  const keyboardPedals = new Set();
+  const clearPedals = () => { heldPedals.clear(); keyboardPedals.clear(); };
+  for (const btn of pedals.querySelectorAll("button")) {
+    btn.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      heldPedals.set(e.pointerId, btn.dataset.pedal);
+      btn.setPointerCapture(e.pointerId);
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+      btn.addEventListener(event, e => { heldPedals.delete((/** @type {PointerEvent} */ (e)).pointerId); });
+    btn.addEventListener("keydown", e => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); keyboardPedals.add(btn.dataset.pedal); }
+    });
+    btn.addEventListener("keyup", e => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); keyboardPedals.delete(btn.dataset.pedal); }
+    });
+    btn.addEventListener("blur", () => keyboardPedals.delete(btn.dataset.pedal));
+  }
+  host.querySelector("#world-menu")?.addEventListener("click", clearPedals);
+  window.addEventListener("blur", clearPedals);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearPedals(); });
+  /** @param {boolean} flag */
+  const setDriving = flag => {
+    clearPedals();
+    host.classList.toggle("driving", !!flag);
+    pedals.hidden = !flag;
+  };
+  const driveInput = () => {
+    const values = new Set([...heldPedals.values(), ...keyboardPedals]);
+    return { throttle: Number(values.has("forward")) - Number(values.has("reverse")), brake: Number(values.has("brake")) };
+  };
+
   // ---- placement bar (build ghost) ---------------------------------------
   const placeBar = document.createElement("div");
   placeBar.id = "place-bar";
@@ -472,6 +515,7 @@ export function initGameUI(host) {
   }
 
   function openScreen(name) {
+    clearPedals();
     open = name;
     screens.hidden = false;
     host.classList.add("ui-modal");
@@ -866,6 +910,12 @@ export function initGameUI(host) {
       }
     });
     invBtn.setAttribute("aria-label", t("hud.inventory"));
+    host.querySelector(".joystick")?.setAttribute("data-steer-label", t("drive.steer"));
+    pedals.setAttribute("aria-label", t("drive.controls"));
+    for (const [name, key] of [["reverse", "drive.reverse"], ["brake", "drive.brake"], ["forward", "drive.accelerate"]]) {
+      const button = pedals.querySelector(`[data-pedal="${name}"]`);
+      if (button) { const label = button.querySelector("span"); button.setAttribute("aria-label", t(key)); if (label) label.textContent = t(key); }
+    }
     delete farmBtn?.dataset.rendered;
     renderFarmBtn();
     if (open) renderBody();
@@ -1061,6 +1111,9 @@ export function initGameUI(host) {
     tutEvent,
     setSpeed,
     setTool: (/** @type {string} */ id) => setTool(id),
+    setDriving,
+    clearDriveInput: clearPedals,
+    get driveInput() { return driveInput(); },
     toast,
     dismissTitle,
     get tool() {
@@ -1391,6 +1444,20 @@ const CSS = `
 #gs-character .cc-stage canvas,
 .char-carousel .cc-stage canvas{transform:rotateY(180deg)}
 #world .world-sheet{z-index:30}
+
+/* Driving: joystick steers, three held pedals control motion, with a
+   dedicated exit button above the playfield. Hide unrelated farm actions. */
+#drive-pedals{position:absolute;z-index:7;right:calc(var(--pad-r,12px) + 8px);bottom:calc(var(--pad-b,12px) + 14px);display:flex;gap:5px;touch-action:none}
+#drive-pedals[hidden]{display:none!important}
+#world.driving .joystick:after{content:attr(data-steer-label);position:absolute;bottom:8px;left:0;width:100%;text-align:center;color:#fff8e7;font:800 9px var(--body);letter-spacing:.08em;pointer-events:none}
+#drive-pedals button{width:52px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;user-select:none;background:#102a22ed;border:1.5px solid #ffdf90;color:#fff5d7;border-radius:7px;font:800 9px var(--body);box-shadow:0 5px 14px #0008}
+#drive-pedals button b{font:900 23px var(--body);line-height:1}
+#drive-pedals button[data-pedal=forward]{background:#d8b15e;color:#10261b}
+#drive-pedals button:active{filter:brightness(1.3)}
+#world.driving #hotbar,#world.driving #hop,#world.driving #pace,#world.driving #inv-btn,#world.driving #tut-card{display:none!important}
+#world.driving .pace-panel,#world.left-handed.driving .pace-panel{top:calc(var(--pad-t,0px) + 8px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);flex-direction:row;align-items:center}
+#world.left-handed.driving #drive-pedals{right:auto;left:calc(var(--pad-l,12px) + 8px)}
+@media(max-height:490px){#drive-pedals{bottom:calc(var(--pad-b,8px) + 8px)}#drive-pedals button{width:50px;height:54px}}
 
 /* In-world HUD shares the lobby's tactical game language without changing
    the safe touch lanes or hit target sizes. */
