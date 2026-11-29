@@ -18,12 +18,19 @@ export function createLobby() {
       <button class="lobby-play" data-lobby="play"><span><small data-copy="begin">YOUR ADVENTURE</small><strong data-copy="play">ENTER WORLD</strong></span><b>▶</b></button>
       <button class="lobby-home" data-lobby="home" data-copy="home">MY HOME &amp; ACRE →</button></div>
       <p class="lobby-status" role="status" aria-live="polite"></p><p class="lobby-art-note" data-copy="artNote">LOBBY ARTWORK · IN-GAME VEHICLE MAY DIFFER</p></div>`;
+  // Unbundled development can run without Vite's compile-time revision.
+  const revision = typeof __GAME_REVISION__ === "undefined" ? "source" : __GAME_REVISION__;
+  const build = document.createElement("small");
+  build.className = "lobby-build";
+  build.textContent = `BUILD ${revision}`;
+  build.setAttribute("aria-label", `Game build ${revision}`);
+  el.querySelector(".lobby-art-note").append(document.createTextNode(" · "), build);
   document.body.append(el);
   const copy = {
     en: {community:"COMMUNITY",kicker:"YOUR WORLD AWAITS",heading:"MAKE YOUR<br><em>OWN WAY.</em>",intro:"Explore, build a farm, and find your place in a living Telugu world.",activity:"ACTIVITIES",farm:"FARM",farmSub:"Grow your fields",vehicle:"VEHICLE",garage:"GARAGE",garageSub:"Get your buggy",destination:"DESTINATION",world:"TELUGU STATES",exploreSub:"Open world · Solo",begin:"YOUR ADVENTURE",play:"ENTER WORLD",home:"MY HOME & ACRE →",artNote:"LOBBY ARTWORK · IN-GAME VEHICLE MAY DIFFER"},
     te: {community:"కమ్యూనిటీ",kicker:"మీ ప్రపంచం సిద్ధంగా ఉంది",heading:"మీ దారి<br><em>మీరే సృష్టించండి.</em>",intro:"అన్వేషించండి, వ్యవసాయం చేయండి, తెలుగు ప్రపంచంలో మీ స్థానం కనుగొనండి.",activity:"కార్యకలాపాలు",farm:"వ్యవసాయం",farmSub:"పంటలు పండించండి",vehicle:"వాహనం",garage:"గ్యారేజ్",garageSub:"బగ్గీ తెచ్చుకోండి",destination:"గమ్యం",world:"తెలుగు రాష్ట్రాలు",exploreSub:"ప్రపంచం · ఒంటరిగా",begin:"మీ ప్రయాణం",play:"ప్రపంచంలోకి",home:"నా ఇల్లు & ఎకరం →",artNote:"లాబీ చిత్రం · గేమ్ వాహనం భిన్నంగా ఉండవచ్చు"},
   };
-  function translate() { const dict = copy[document.documentElement.lang === "te" ? "te" : "en"]; for (const n of el.querySelectorAll("[data-copy]")) { if (n.dataset.copy === "heading") n.innerHTML = dict.heading; else n.textContent = dict[n.dataset.copy]; } }
+  function translate() { const dict = copy[document.documentElement.lang === "te" ? "te" : "en"]; for (const n of el.querySelectorAll("[data-copy]")) { if (n.dataset.copy === "heading") n.innerHTML = dict.heading; else if (n.dataset.copy === "artNote") { n.firstChild.textContent = dict.artNote; } else n.textContent = dict[n.dataset.copy]; } }
   const back = document.createElement("button");
   back.type = "button";
   back.className = "lobby-return";

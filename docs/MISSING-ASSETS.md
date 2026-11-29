@@ -103,3 +103,18 @@ licensed source files.
 
 The lobby background is AI-generated promotional artwork, not a gameplay
 screenshot or a representation of the missing CGTrader models.
+
+## Owner-supplied car pack (Drive)
+
+The owner supplied `LowPoly_Cars_01_fbx.FBX`, `textures.rar` and a Blend file
+in the Drive folder `Raw models`. The FBX and texture archive have been
+retrieved locally for inspection; none of these raw files is committed. The
+folder did not contain the farm packs or a human character. The matching
+CGTrader product page describes the cars as Royalty Free, No AI. CGTrader's
+terms limit redistribution to an incorporated product, so publishing a raw
+FBX or a directly downloadable GLB in this public source tree needs a rights
+review or separate permission. The cars have **not** yet been converted or
+integrated. A safe distribution approach must be settled before shipping them.
+
+Source: https://www.cgtrader.com/free-3d-models/car/concept-car/cars-pack-41-objects-cars-tyres-trucks-lowpoly
+Terms: https://www.cgtrader.com/pages/terms-and-conditions

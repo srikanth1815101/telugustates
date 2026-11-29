@@ -34,6 +34,7 @@ try {
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForSelector('#game-lobby:not([hidden])');
+ assert.match(await page.$eval('.lobby-build',e=>e.textContent), /^BUILD (?:[a-f0-9]{7,12}|unknown|source)(?:\+changes)?$/i);
  await page.waitForFunction(()=>document.querySelector('#district-grid')?.children.length>0,{timeout:120000});
  await mkdir('docs/audit',{recursive:true});
  await page.screenshot({path:'docs/audit/11-lobby-412x915.png'});
@@ -53,6 +54,7 @@ try {
  assert.equal(await page.$eval('#game-lobby [data-lobby=play]',e=>e.textContent.includes('ENTER WORLD')),true);
  await page.click('[data-lobby=language]');
  assert.equal(await page.evaluate(()=>document.documentElement.lang),'te');
+ assert.ok(await page.$('.lobby-build'), 'build identifier disappears after language switch');
  await page.click('[data-lobby=language]');
  assert.equal(await page.evaluate(()=>document.documentElement.lang),'en');
  await page.click('[data-lobby=farm]');
