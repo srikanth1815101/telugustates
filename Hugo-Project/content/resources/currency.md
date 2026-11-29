@@ -1,6 +1,6 @@
 ---
 title: Currency
 resource: currency
-balance: 816
+balance: 939
 ---
 Recorded virtual balance. Changing a house does not mint this resource.

@@ -54,6 +54,14 @@ try {
     );
   }
   execFileSync("hugo", ["--source", root, "--destination", tmp, "--minify"]);
+  // One read of the ledger, used both to validate the running balance against
+  // content/resources/*.md and to check what the home page actually prints.
+  const ledger = JSON.parse(
+      await fs.readFile(path.join(root, "data/resource_ledger.json"), "utf8"),
+    ),
+    entries = ledger?.entries ?? [];
+  assert(Array.isArray(entries) && entries.length > 0,
+    "data/resource_ledger.json must list at least one batch");
   const homeHtml = await fs.readFile(path.join(tmp, "index.html"), "utf8");
   const legalHtml = await fs.readFile(
     path.join(tmp, "legal/index.html"),
@@ -79,6 +87,73 @@ try {
       !homeHtml.includes(">02<"),
     "Home page header must show editorial hero card, 1 Home + 1 Acre pillar, treasury resources + 1=1 icon rates without bottom #economy card",
   );
+  // The ledger is collapsed on purpose: only the newest batch may be printed in
+  // the hero, and the rest must arrive through the button so the page does not
+  // grow with every batch. A regression that inlines them all would otherwise
+  // pass silently, because the markup would still be valid.
+  {
+    // Count the inline rows rather than matching date strings: two batches can
+    // share a date, so looking for text would be ambiguous. Exactly one batch
+    // may be printed in the hero, and it must be the newest.
+    const inline = [...homeHtml.matchAll(/class=["']?ledger-date["']?>([^<]+)</g)].map(
+      (m) => m[1],
+    );
+    assert.equal(
+      inline.length,
+      1,
+      `Hero must print exactly one batch inline, found ${inline.length}`,
+    );
+    assert.equal(
+      inline[0],
+      entries[0].date,
+      "The batch printed inline must be the newest one",
+    );
+    assert(
+      /id=["']?ledger-all-btn["'\s>]/.test(homeHtml),
+      "The collapsed ledger needs a button to open the full history",
+    );
+    // The dialog reads its rows out of catalog.json, because that is the only
+    // file the Android app live-syncs. A separate ledger.json would be frozen
+    // into whichever APK the reader installed, so new transactions would never
+    // reach them without an update — assert the rows travel with the catalog.
+    const catalog = JSON.parse(
+      await fs.readFile(path.join(tmp, "catalog.json"), "utf8"),
+    );
+    assert(
+      Array.isArray(catalog.ledger),
+      "catalog.json must carry the ledger so installed apps receive it",
+    );
+    assert.equal(
+      catalog.ledger.length,
+      entries.length,
+      `catalog.json should hold all ${entries.length} batches`,
+    );
+    assert(
+      entries.every((e, i) => catalog.ledger[i].date === e.date),
+      "catalog.json must keep the ledger order, newest first",
+    );
+    // Dates are the reader's only way to tell batches apart, so they have to be
+    // distinguishable and in order. Two batches may share a day, but the list
+    // as published must never run backwards.
+    // Each batch needs a real timestamp: several land on the same day, and
+    // without the time the reader cannot tell one row from another.
+    for (const e of catalog.ledger) {
+      assert(
+        /^\d{2}:\d{2}$/.test(e.time ?? ""),
+        `Ledger ${e.date} needs a HH:MM time, got ${JSON.stringify(e.time)}`,
+      );
+    }
+    const stamps = catalog.ledger.map((e) => `${e.date}T${e.time}`);
+    assert(
+      stamps.every((s, i) => i === 0 || stamps[i - 1] >= s),
+      `Ledger must be newest-first, got ${stamps.join(", ")}`,
+    );
+    assert.equal(
+      new Set(stamps).size,
+      stamps.length,
+      "Ledger batches must each carry a distinct date and time: " + stamps.join(", "),
+    );
+  }
   assert(
     legalHtml.includes("entertainment") &&
       legalHtml.includes("Non-Political, Non-Religious") &&
@@ -216,6 +291,58 @@ try {
     "food",
     "gold",
   ]);
+  // The home page shows a ledger of every batch beside the live treasury, so
+  // the two have to agree. Re-derive the running balance from data/resource_ledger.json
+  // and compare against the published totals: a batch that updates one without
+  // the other fails here instead of drifting silently.
+  {
+    const int = (e, k) => {
+      assert(Number.isInteger(e[k]), `Ledger ${e.date} needs an integer ${k}`);
+      return e[k];
+    };
+    // Rows are stored newest-first for display; walk them oldest-first exactly
+    // the way the treasury was updated: add the reactions, charge for the
+    // residents already standing, floor food at zero and pay any shortfall out
+    // of currency.
+    const run = { food: 0, currency: 0, gold: 0 };
+    let houses = 0;
+    for (const e of [...entries].reverse()) {
+      assert(/^\d{4}-\d{2}-\d{2}$/.test(e.date ?? ""),
+        "Ledger entry needs a YYYY-MM-DD date: " + JSON.stringify(e.date));
+      for (const k of ["houses_before", "houses_added", "likes", "comments", "shares",
+                       "food_cut", "food_spill", "food", "currency", "gold"])
+        int(e, k);
+      // The house count is cumulative and must stay consistent batch to batch.
+      assert.equal(e.houses_before, houses,
+        `Ledger ${e.date}: houses_before should be ${houses}`);
+      houses += e.houses_added;
+
+      const before = run.food;
+      run.food += e.likes - e.houses_before - e.food_cut;
+      const spill = run.food < 0 ? -run.food : 0;
+      run.food += spill;                       // floor at zero, never negative
+      assert.equal(spill, e.food_spill,
+        `Ledger ${e.date}: shortfall should be ${spill}, not ${e.food_spill}`);
+      assert.equal(run.food - before, e.food,
+        `Ledger ${e.date}: food delta does not follow from its own numbers`);
+
+      run.currency += e.comments - e.food_spill;
+      assert.equal(e.currency, e.comments - e.food_spill,
+        `Ledger ${e.date}: currency delta is not comments minus the shortfall`);
+      run.gold += e.shares;
+      assert.equal(e.gold, e.shares,
+        `Ledger ${e.date}: gold delta is not the shares reported`);
+      assert(run.food >= 0, `Ledger ${e.date}: food went negative`);
+    }
+    assert.equal(houses, all.houses.length,
+      `Ledger accounts for ${houses} houses; the atlas holds ${all.houses.length}`);
+    assert.equal(run.food, all.resources.food,
+      `Ledger food total ${run.food} does not match content/resources/food.md`);
+    assert.equal(run.currency, all.resources.currency,
+      "Ledger currency total does not match content/resources/currency.md");
+    assert.equal(run.gold, all.resources.gold,
+      "Ledger gold total does not match content/resources/gold.md");
+  }
   assert.deepEqual(
     Object.keys(all.languages.en).sort(),
     Object.keys(all.languages.te).sort(),

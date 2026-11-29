@@ -290,6 +290,25 @@ async function main() {
     return i >= 0 ? argv[i + 1] : d;
   };
   const date = flag("date", new Date().toISOString().slice(0, 10));
+  // A batch stamped with an older date than the atlas already knows about hides
+  // in the ledger: every row then reads as the same day. Default is today, and
+  // an explicitly passed past date is almost always a copy-paste from the last
+  // run, so refuse it unless --allow-past-date is given.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    console.error(`--date must be YYYY-MM-DD, got ${JSON.stringify(date)}`);
+    process.exit(2);
+  }
+  if (
+    !argv.includes("--allow-past-date") &&
+    date < new Date().toISOString().slice(0, 10)
+  ) {
+    console.error(
+      `--date ${date} is in the past. Batches are dated when they are imported, ` +
+        `so pass today (${new Date().toISOString().slice(0, 10)}) or add ` +
+        `--allow-past-date if you really mean to back-date this batch.`,
+    );
+    process.exit(2);
+  }
   const kind = flag("kind", "community");
   const dry = argv.includes("--dry");
   const reportPath = flag("report", "");

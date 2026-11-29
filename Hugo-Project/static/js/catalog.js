@@ -111,6 +111,8 @@ export async function records(url, ll, project) {
       home: j.home || null,
       districts: j.districts,
       resources: j.resources,
+      // Carried here so live-synced catalogs refresh the ledger too.
+      ledger: j.ledger || [],
       world: j.world,
       languages: j.languages,
       active,

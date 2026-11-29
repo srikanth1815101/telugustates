@@ -74,6 +74,9 @@ export async function get(p) {
   if (p === "living/world.json") return c.world.calendar;
   if (p === "library/assignments.json") return c.world.models;
   if (p === "living/resources.json") return c.resources;
+  // The ledger rides inside catalog.json so installed apps receive it through
+  // live sync; a standalone ledger.json only exists in a fresh APK.
+  if (p === "data/ledger.json") return c.ledger || [];
   if (p === "living/routes.json")
     return Object.values(c.roads)
       .flatMap((v) => v.paths)
