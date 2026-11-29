@@ -98,9 +98,10 @@ try {
  await page.screenshot({path:'docs/audit/13-garage-412x915.png'});
  assert.equal(await page.$('[data-ride]'),null,'garage should not sell vehicles');
  assert.equal(await page.$('[data-refuel]'),null,'guest should not have a tank');
+ assert.ok(await page.$('[data-test-drive]'),'guest needs a test drive action');
  assert.equal(await page.evaluate(()=>!!window.atlasLife._vehicle),false,'guest has a car');
  await page.click('#gs-close');
- console.log('PASS guest garage directs player to select a home; no vehicle purchase');
+ console.log('PASS guest garage offers test driving and home selection; no vehicle purchase');
  await page.click('#world-menu');
  await page.click('#leave-world');
  await page.waitForSelector('#game-lobby:not([hidden])',{timeout:30000});

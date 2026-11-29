@@ -658,7 +658,7 @@ export function initGameUI(host) {
     const selected = VEHICLES.find(v => v.id === L.selectedVehicle) || VEHICLES[0];
     const options = body.querySelector(".garage-options");
     const scroll = options?.scrollTop || 0, scrollLeft = options?.scrollLeft || 0;
-    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'వాహనాలు' : 'Test vehicles'}</h2><div class="garage-options" role="group" aria-label="Vehicles">${VEHICLES.map(v=>`<button type="button" data-vehicle="${v.id}" aria-pressed="${v.id === selected.id}" ${L._drive ? 'disabled' : ''}><img src="${url(`art/vehicle-previews/${v.id}.png`)}" alt=""><span>${v.label}</span></button>`).join("")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url(`art/vehicle-previews/${selected.id}.png`)}" alt="${selected.label}"></section><aside class="garage-details"><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
+    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'వాహనాలు' : 'Test vehicles'}</h2><div class="garage-options" role="group" aria-label="Vehicles">${VEHICLES.map(v=>`<button type="button" data-vehicle="${v.id}" aria-pressed="${v.id === selected.id}" ${L._drive ? 'disabled' : ''}><img src="${url(`art/vehicle-previews/${v.id}.png`)}" alt=""><span>${v.label}</span></button>`).join("")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url(`art/vehicle-previews/${selected.id}.png`)}" alt="${selected.label}"></section><aside class="garage-details"><h2>${selected.label}</h2><p>${L.hasResident ? t("game.carAtHome") : uiCopy("Choose a vehicle and try a free test drive, or select your home.", "వాహనాన్ని ఎంచుకుని ఉచిత టెస్ట్ డ్రైవ్ చేయండి, లేదా మీ ఇంటిని ఎంచుకోండి.")}</p>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-test-drive ${L._drive ? 'disabled' : ''}>${ico("buggy")} ${te ? 'టెస్ట్ డ్రైవ్' : 'Test drive'}</button><button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
     const list = /** @type {HTMLElement} */ (body.querySelector(".garage-options"));
     list.scrollTop = scroll;
     list.scrollLeft = scrollLeft;
@@ -854,6 +854,13 @@ export function initGameUI(host) {
         for (const button of body.querySelectorAll("[data-vehicle]")) (/** @type {HTMLButtonElement} */ (button)).disabled = true;
         await L.selectVehicle(btn.dataset.vehicle);
         if (open === "garage") renderGarage();
+        return;
+      } else if (btn.hasAttribute("data-test-drive")) {
+        btn.disabled = true;
+        const started = await L.startVehicleTest();
+        if (!started) { btn.disabled = false; return toast(t("game.vehicleFailed"), "info"); }
+        closeScreens();
+        api.tutEvent("drive");
         return;
       } else if (btn.hasAttribute("data-refuel")) {
         L.refuelVehicle();

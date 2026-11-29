@@ -43,7 +43,7 @@ export function followCamera(
   distance = prev.d;
   const base = s.worldXYZ(x, y, root),
     aspect = cam.aspect,
-    span = clamp(distance, 2.35, driving ? 18 : 12),
+    span = clamp(distance, 2.35, driving ? 26 : 12),
     p = clamp(pitch, -1.48, 0.94),
     lift = Math.max(0, p / 0.57),
     tilt = clamp((driving ? 0.42 : 0.24) - p, -0.68, 1.56),

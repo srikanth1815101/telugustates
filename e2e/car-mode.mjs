@@ -160,8 +160,10 @@ try {
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:1},{...right,id:3}]});
  await page.waitForFunction(b=>{const p=window.atlasLife._vehicle.rig.position();return (p.x-b.x)*b.fz-(p.z-b.z)*b.fx<-.12;},{timeout:30000},rightStart);
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.steer),1);
+ const coastStart=await page.evaluate(()=>window.atlasLife._vehicle.rig.position());
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0);
+ await page.waitForFunction(s=>{const p=window.atlasLife._vehicle.rig.position();return Math.hypot(p.x-s.x,p.z-s.z)>.08},{timeout:15000},coastStart);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:4}]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0,'cancel left gas stuck');

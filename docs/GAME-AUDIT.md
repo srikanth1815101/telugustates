@@ -474,8 +474,10 @@ or APK release.
 
 Twelve grouped cars, trucks and tractors from the supplied FBX are incorporated
 in one lazy-loaded, meshopt-compressed game module. The garage shows rendered
-previews and saves a device-local selection. A selected resident's vehicle is
-replaced near their home; all variants use their own wheel positions and radii.
+previews and saves a device-local selection. Guests and residents can use the
+free temporary test-drive button without selecting a home; the test vehicle
+despawns on exit. A selected resident's persistent vehicle is replaced near
+their home; all variants use their own wheel positions and radii.
 The named window surfaces use a translucent glossy material; brake and turn
 lenses respond to driving input. Extra truck and trailer wheels rotate about
 separate pivots. Attached implements and trailers remain rigid, not articulated,

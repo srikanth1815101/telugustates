@@ -2380,7 +2380,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
 
       // The locally selected resident gets one car near their house. It is
       // created only when the player approaches, to avoid distant physics work.
-      if (boundResident?.court?.gate && !lifeRef._vehicle && !lifeRef._carLoading &&
+      if (boundResident?.court?.gate && !lifeRef._vehicle && !lifeRef._carLoading && !lifeRef._testingSpawn &&
           Math.hypot(motor.x - boundResident.court.gate[0], motor.y - boundResident.court.gate[1]) * U < 100 &&
           performance.now() > (lifeRef._carRetryAt || 0)) {
         const owner = lifeRef;
@@ -2574,9 +2574,10 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         const rig = lifeRef._vehicle.rig;
         const pedals = lifeRef._drive && act ? window.__gameUI?.driveInput : null;
         const requestedF = pedals?.throttle || f;
-        if (lifeRef._drive) vehicleFuel.consume(h, pedals?.brake ? 0 : requestedF);
-        const driveF = vehicleFuel.amount > 0 ? requestedF : 0;
-        if (lifeRef._drive) window.__gameUI?.setFuel?.(vehicleFuel.amount);
+        const testing = !!lifeRef._vehicle.test;
+        if (lifeRef._drive && !testing) vehicleFuel.consume(h, pedals?.brake ? 0 : requestedF);
+        const driveF = testing || vehicleFuel.amount > 0 ? requestedF : 0;
+        if (lifeRef._drive) window.__gameUI?.setFuel?.(testing ? 100 : vehicleFuel.amount);
         const driveR = pedals?.steer || r;
         const stickF = driveF, stickR = driveR;
         if (lifeRef._drive) {
@@ -5196,14 +5197,32 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       if (boundResident) await this.spawnVehicle();
       return true;
     },
-    /** Create the selected vehicle near the selected resident's home. */
-    async spawnVehicle() {
+    /** Start a temporary, free test drive, even before selecting a resident. */
+    async startVehicleTest() {
+      if (this._drive || this._testingSpawn) return false;
+      this._testingSpawn = true;
+      try {
+        this.clearVehicle();
+        if (this._carLoading) await this._carLoading;
+        const v = await this.spawnVehicle(true);
+        if (!v) return false;
+        const p = v.rig.position(), q = v.rig.rotation();
+        const yaw = Math.atan2(2*q.w*q.y, 1-2*q.y*q.y), side = Math.max(1.35,v.width/2+.65);
+        const [mx,my] = this._unscene(p.x + Math.cos(yaw)*side,p.z - Math.sin(yaw)*side);
+        this._place(mx,my,this._sceneHeight(p.x + Math.cos(yaw)*side,p.z - Math.sin(yaw)*side));
+        if (!this.enterVehicle()) { this.clearVehicle(); return false; }
+        return true;
+      } finally { this._testingSpawn = false; }
+    },
+    /** Spawn at the resident home, or at a clear nearby spot for a test drive. */
+    async spawnVehicle(forTest = false) {
       const s = await this.ready();
-      const resident = boundResident, serial = boundSerial, selectionSerial = vehicleSerial, vehicleId = selectedVehicle;
+      const owner = boundResident, serial = boundSerial, selectionSerial = vehicleSerial, vehicleId = selectedVehicle;
+      const at = s._motor?.();
+      const resident = forTest && at ? {u:"test",court:{gate:[at.x,at.y],a:at.yaw+Math.PI}} : owner;
       if (!resident?.court?.gate || !s._scene || !s._scene3d) return null;
       if (this._vehicle) return this._vehicle;
-      const at = s._motor?.();
-      if (!at || Math.hypot(at.x-resident.court.gate[0], at.y-resident.court.gate[1]) * U >= 100) return null;
+      if (!at || (!forTest && Math.hypot(at.x-resident.court.gate[0], at.y-resident.court.gate[1]) * U >= 100)) return null;
       const angle = resident.court.a || 0;
       const fx = Math.sin(angle), fy = -Math.cos(angle), rx = Math.cos(angle), ry = Math.sin(angle);
       const [gx, gy] = resident.court.gate;
@@ -5211,7 +5230,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         import("./physics.js"), import("./vehicles.js"), import("./game-models.js"),
       ]);
       const tpl = await models.loadDriveVehicle(vehicleId);
-      if (serial !== boundSerial || selectionSerial !== vehicleSerial || resident !== boundResident || dead) return null;
+      if (serial !== boundSerial || selectionSerial !== vehicleSerial || owner !== boundResident || dead) return null;
       // Pick a clear spot in front of the home, including clearance for the
       // car body and the follow camera. Commons can contain a cart or well.
       const solids = L?.solids || [], homes = L?.camHomes || [];
@@ -5219,7 +5238,9 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       for (const forward of [11, 15, 19, 23]) {
         for (const side of [4, -4, 8, -8, 12, -12]) {
           const px = gx + (forward*fx + side*rx)/U, py = gy + (forward*fy + side*ry)/U;
-          const samples = [0, -3, -6].map(d => [px + d*fx/U, py + d*fy/U]);
+          const length = forTest ? (VEHICLES.find(v=>v.id===vehicleId)?.length || 4) : 6;
+          const samples = Array.from({length:Math.ceil(Math.max(6,length)/3)+1},(_,i)=>-3*i)
+            .map(d => [px + d*fx/U, py + d*fy/U]);
           if (samples.some(([x,y]) => solids.some(o => clearance(o,x,y) < 2.6) ||
               homes.some(h => houseBlocked(h,x,y,false,2.0)))) continue;
           if ((s._face(px,py)?.depth ?? 0) > .2) continue;
@@ -5236,7 +5257,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         tileSize: 64, grid: 64,
         heightAt: (x,z) => s._sceneHeight(x + origin.x, z + origin.z),
       });
-      if (serial !== boundSerial || selectionSerial !== vehicleSerial || resident !== boundResident || dead || this._vehicle) {
+      if (serial !== boundSerial || selectionSerial !== vehicleSerial || owner !== boundResident || dead || this._vehicle) {
         p.world.free();
         return this._vehicle ?? null;
       }
@@ -5305,8 +5326,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const count = Math.max(1, Math.ceil(Math.max(0,last-first)/1.1));
       const shape = { radius, offsets: Array.from({length:count+1},(_,i)=>first+(last-first)*i/count) };
       const category = VEHICLES.find(v=>v.id===vehicleId)?.category || "car";
-      this._vehicle = { rig, phys:p, physOrigin:origin, mesh, kind:category, id:vehicleId, owner:resident.u,
-        shape, wheelConfig, width:fullBounds.max.x-fullBounds.min.x, cameraTargetOffset:(fullBounds.min.z+fullBounds.max.z)/2, cameraDistance:Math.max(6.6,(fullBounds.max.z-fullBounds.min.z)*1.25), rocks:new Map() };
+      this._vehicle = { rig, phys:p, physOrigin:origin, mesh, kind:category, id:vehicleId, owner:resident.u, test:forTest,
+        shape, wheelConfig, width:fullBounds.max.x-fullBounds.min.x, cameraTargetOffset:(fullBounds.min.z+fullBounds.max.z)/2, cameraDistance:Math.max(7.5,(fullBounds.max.z-fullBounds.min.z)*1.8), rocks:new Map() };
       return this._vehicle;
     },
     /**
@@ -5316,7 +5337,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
      */
     enterVehicle() {
       const v = this._vehicle;
-      if (!v || !boundResident || v.owner !== boundResident.u || this._drive) return !!this._drive;
+      if (!v || (!v.test && (!boundResident || v.owner !== boundResident.u)) || this._drive) return !!this._drive;
       const m = this._motor();
       const sp = this._scene(m.x, m.y);
       const vp = v.rig.position();
@@ -5350,6 +5371,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           ? this._unscene(sx, sz)
           : [0, 0];
         this._place?.(mx, my, this._sceneHeight(sx, sz));
+        if (v.test) this.clearVehicle();
       }
       return true;
     },

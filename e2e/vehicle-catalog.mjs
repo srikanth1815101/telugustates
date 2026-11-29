@@ -39,6 +39,24 @@ try {
  await page.waitForFunction(()=>window.atlasWalk?.snapshot?.()?.ready && window.atlasLife?._place && window.__gameUI,{timeout:180000});
  await page.evaluate(()=>window.__gameUI.dismissTitle());
  await page.evaluate(([x,y])=>{const L=window.atlasLife;L._place(x,y,L._ground(x,y))},record.court.gate);
+ // Guests can explicitly test any model without pretending to own a home.
+ await page.evaluate(()=>window.__gameUI.openScreen('garage'));
+ await page.click('[data-vehicle="truck_a03_001"]');
+ await page.waitForFunction(()=>window.atlasLife.selectedVehicle==='truck_a03_001');
+ await page.click('[data-test-drive]');
+ await page.waitForFunction(()=>window.atlasLife._drive && window.atlasLife._vehicle?.test,{timeout:120000});
+ assert.equal(await page.evaluate(()=>window.atlasLife._vehicle.id),'truck_a03_001');
+ const guestStart=await page.evaluate(()=>window.atlasLife._vehicle.rig.position());
+ const guestPedal=await (await page.$('[data-pedal=forward]')).boundingBox();
+ const guestCDP=await page.createCDPSession();
+ await guestCDP.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:guestPedal.x+guestPedal.width/2,y:guestPedal.y+guestPedal.height/2,id:11}]});
+ await page.waitForFunction(s=>{const p=window.atlasLife._vehicle.rig.position();return Math.hypot(p.x-s.x,p.z-s.z)>.2},{timeout:30000},guestStart);
+ await guestCDP.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await guestCDP.detach();
+ await page.click('#farm-act');await page.waitForFunction(()=>!window.atlasLife._drive && !window.atlasLife._vehicle,{timeout:30000});
+ await page.evaluate(()=>window.__gameUI.openScreen('garage'));await page.click('[data-vehicle="car_a01_002"]');
+ await page.waitForFunction(()=>window.atlasLife.selectedVehicle==='car_a01_002');await page.click('#gs-close');
+ await page.evaluate(([x,y])=>{const L=window.atlasLife;L._place(x,y,L._ground(x,y))},record.court.gate);
+ console.log('PASS guest test drive without resident');
  await page.evaluate(id=>window.dispatchEvent(new CustomEvent('atlas:resident-bound',{detail:id})),record.u);
  await page.waitForFunction(()=>window.atlasLife.hasResident && !!window.atlasLife._vehicle,{timeout:120000});
  const cdp=await page.createCDPSession();
