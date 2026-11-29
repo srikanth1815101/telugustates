@@ -442,3 +442,30 @@ Device-local selection is not proof of ownership. The branch is not an Android
 release: physical Android performance, control feel, model loading, install and
 upgrade remain to be checked. Do not call the full redesign finished based on
 headless tests or screenshots alone.
+
+## Automatic loading and reference-style screens
+
+The home route now immediately presents an illustrated loading screen and
+starts the world without a click. Once ready, the player can open the lobby;
+the internal preload route is removed from the URL so reloading the home page
+repeats this flow. Explicit world deep links and the performance harness retain
+their previous entry behavior. There is a retry path if startup fails. The
+world HUD has a lobby button, and the community atlas is returned to paper mode
+before it is shown.
+
+The lobby uses a full-body image of the selected preset, real wallet balance,
+and buttons for the implemented screens. Character and garage are full-screen
+layouts; the character controls choose and save the available presets, not
+independent hair or clothing parts. The farm palette selects the existing
+plant/water/harvest tools (the contextual action performs the operation), and
+the driving HUD has a real brake in addition to reverse, steering, and gas.
+The inventory screen now renders the actual item/count pairs.
+
+These are **reference-inspired, not exact replicas**. The reference images are
+concept art, not available 3D scene or modular character assets: the playable
+world remains stylized, there is no reference-matching customizable character,
+and the garage does not implement the additional vehicles, upgrades, or
+condition systems shown in the picture. The full-body lobby figure is a still
+preview, not a live 3D avatar. Physical Android/Brave performance and visual
+fidelity have not been validated, and a branch push is not proof of a website
+or APK release.

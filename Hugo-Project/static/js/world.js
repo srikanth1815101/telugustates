@@ -2566,7 +2566,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         const rig = lifeRef._vehicle.rig;
         const pedals = lifeRef._drive && act ? window.__gameUI?.driveInput : null;
         const requestedF = pedals?.throttle || f;
-        if (lifeRef._drive) vehicleFuel.consume(h, requestedF);
+        if (lifeRef._drive) vehicleFuel.consume(h, pedals?.brake ? 0 : requestedF);
         const driveF = vehicleFuel.amount > 0 ? requestedF : 0;
         if (lifeRef._drive) window.__gameUI?.setFuel?.(vehicleFuel.amount);
         const driveR = pedals?.steer || r;
@@ -2574,7 +2574,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         if (lifeRef._drive) {
           // Looking forward along +Z, screen-right is chassis -X.
           // Rapier's positive steer turns +X, so invert the user input.
-          rig.input(driveF, -driveR, 0);
+          const brake = pedals?.brake || 0;
+          rig.input(brake ? 0 : driveF, -driveR, brake);
           r = 0;
           f = 0;
         } else {

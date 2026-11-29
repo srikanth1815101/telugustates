@@ -52,7 +52,7 @@ try {
    const layout=await page.evaluate(()=>{
      const joy=document.querySelector('.joystick').getBoundingClientRect(), hot=document.querySelector('#hotbar').getBoundingClientRect();
      const overlap=!(joy.right<=hot.left||joy.left>=hot.right||joy.bottom<=hot.top||joy.top>=hot.bottom);
-     const buttons=[...document.querySelectorAll('#hotbar button, #farm-toggle')].map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {w:r.width,h:r.height,inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,hit:!!hit&&(e===hit||e.contains(hit)),contentFits:e.scrollWidth<=e.clientWidth+1}});
+     const buttons=[...document.querySelectorAll('#hotbar button, #farm-toggle, #farm-panel button')].map(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {w:r.width,h:r.height,inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,hit:!!hit&&(e===hit||e.contains(hit)),contentFits:e.scrollWidth<=e.clientWidth+1}});
      return {overlap,buttons};
    });
    assert.ok(!layout.overlap && layout.buttons.every(b=>b.w>=40&&b.h>=40&&b.inside&&b.hit&&b.contentFits),`farm controls ${width}x${height} mirror=${mirrored}: ${JSON.stringify(layout)}`);
@@ -60,6 +60,10 @@ try {
  }
  await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.click('#farm-panel [data-farm-select=water]');
+ assert.equal(await page.evaluate(()=>window.__gameUI.tool),'water','farm palette did not select water');
+ await page.click('#farm-panel [data-farm-select=seeds]');
+ assert.equal(await page.evaluate(()=>window.__gameUI.tool),'seeds','farm palette did not select seeds');
  await page.click('#hotbar [data-tool=seeds]');
  await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.mode==='sow' && !document.querySelector('#farm-act').disabled,{timeout:30000});
  const before=await page.evaluate(()=>window.atlasLife.farming.all().length);

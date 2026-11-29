@@ -33,7 +33,11 @@ try {
  await page.setUserAgent('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36');
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
- await page.waitForSelector('#game-lobby:not([hidden])');
+ await page.waitForSelector('#game-lobby.booting:not([hidden])');
+ await page.waitForSelector('.loading-open:not([hidden])',{timeout:180000});
+ assert.ok(await page.evaluate(()=>window.atlasWalk?.snapshot()?.ready),'world should load without a click');
+ assert.equal(await page.evaluate(()=>location.hash),'','preload must not turn a home reload into a deep link');
+ await page.click('.loading-open');
  assert.match(await page.$eval('.lobby-build',e=>e.textContent), /^BUILD (?:[a-f0-9]{7,12}|unknown|source)(?:\+changes)?$/i);
  await page.waitForFunction(()=>document.querySelector('#district-grid')?.children.length>0,{timeout:120000});
  await mkdir('docs/audit',{recursive:true});
@@ -51,7 +55,7 @@ try {
    if(width===800) await page.screenshot({path:'docs/audit/14-lobby-800x360.png'});
  }
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
- assert.equal(await page.$eval('#game-lobby [data-lobby=play]',e=>e.textContent.includes('ENTER WORLD')),true);
+ assert.equal(await page.$eval('#game-lobby [data-lobby=play]',e=>e.textContent.includes('PLAY')),true);
  await page.click('[data-lobby=language]');
  assert.equal(await page.evaluate(()=>document.documentElement.lang),'te');
  assert.ok(await page.$('.lobby-build'), 'build identifier disappears after language switch');
@@ -64,6 +68,15 @@ try {
  await page.click('#gs-close');
  assert.equal(await page.$eval('#hotbar',e=>getComputedStyle(e).display),'none','farm hotbar visible outside farming mode');
  assert.equal(await page.$eval('#farm-toggle',e=>e.hidden),true,'guest farm toggle visible');
+ await page.click('#world-lobby');
+ await page.waitForSelector('#game-lobby:not([hidden])');
+ await page.click('[data-lobby=play]');
+ await page.waitForFunction(()=>document.querySelector('#game-lobby').hidden,{timeout:30000});
+ assert.equal(await page.$eval('#world',e=>e.hidden),false,'world should stay open when returning from the lobby');
+ await page.evaluate(()=>window.atlasLife.inventory.add('paddy',3));
+ await page.evaluate(()=>window.__gameUI.openScreen('inventory'));
+ assert.ok(await page.$eval('.gs-slot',e=>e.textContent.includes('paddy') && e.textContent.includes('3')),'inventory must show saved item names and counts');
+ await page.click('#gs-close');
  console.log('PASS unbound player does not see farm controls');
  await page.evaluate(()=>window.__gameUI.openScreen('market'));
  await page.waitForSelector('.gs-o-txt b');
@@ -96,18 +109,39 @@ try {
  assert.equal(await page.$eval('.world-sheet',e=>e.hidden),true);
  console.log('PASS return to lobby and re-enter world');
  await page.goto(base,{waitUntil:'domcontentloaded'});
- await page.waitForSelector('#game-lobby:not([hidden])');
+ await page.waitForSelector('.loading-open:not([hidden])',{timeout:180000});
+ await page.click('.loading-open');
  await page.click('[data-lobby=community]');
  assert.equal(await page.$eval('#game-lobby',e=>e.hidden),true);
  assert.equal(await page.$eval('#public-home',e=>!!e.getBoundingClientRect().height),true);
+ assert.equal(await page.$eval('#world',e=>e.hidden),true,'community map must not be obscured by the preloaded world');
  await page.click('.lobby-return');
  assert.equal(await page.$eval('#game-lobby',e=>e.hidden),false);
  console.log('PASS community atlas remains accessible');
  await page.click('[data-lobby=character]');
  await page.waitForFunction(()=>document.querySelector('#game-lobby').hidden && document.querySelector('#game-screens:not([hidden]) .character-stage'),{timeout:120000});
  await page.screenshot({path:'docs/audit/25-character-settings.png'});
+ await page.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.screenshot({path:'docs/audit/26-character-landscape.png'});
+ await page.click('[data-avatar-group=female]');
+ assert.ok(await page.$('[data-avatar="char_f_worker"]'),'female filter missing worker preset');
+ assert.equal(await page.$('[data-avatar="char_m_casual"]'),null,'female filter includes male preset');
+ await page.click('[data-avatar-group=male]');
  await page.click('[data-avatar="char_m_casual"]');
  await page.waitForFunction(()=>window.atlasLife.getAvatar().skin==='char_m_casual' && document.querySelector('[data-avatar="char_m_casual"]').getAttribute('aria-pressed')==='true',{timeout:60000});
- console.log('PASS character tab opens and applies a character');
+ await page.click('#gs-lobby');
+ await page.waitForSelector('#game-lobby:not([hidden])');
+ assert.ok(await page.$eval('.lobby-character img',e=>e.src.includes('char_m_casual.png')),'lobby did not reflect character selection');
+ console.log('PASS character filters, selection and lobby return');
  assert.deepEqual(errors,[]);
+ // If a script request fails, retain the illustrated screen and a usable
+ // reload action instead of leaving an infinite spinner.
+ const failedPage=await browser.newPage();
+ await failedPage.setRequestInterception(true);
+ failedPage.on('request',req=>/\/dist\/public-home-[^/]+\.js$/.test(new URL(req.url()).pathname) ? req.abort() : req.continue());
+ await failedPage.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
+ await failedPage.waitForSelector('.lobby-loading .loading-retry:not([hidden])',{timeout:30000});
+ assert.match(await failedPage.$eval('.loading-message',e=>e.textContent),/could not be loaded/i);
+ await failedPage.close();
+ console.log('PASS startup failure shows retry');
 } finally { await browser.close(); await new Promise(r=>server.close(r)); }

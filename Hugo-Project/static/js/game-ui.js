@@ -73,6 +73,9 @@ const t = (id, args) => {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Autoload runs before the first user gesture; Chrome blocks vibration then.
+/** @param {number | number[]} pattern */
+const vibrate = pattern => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(pattern); };
 
 /**
  * @param {HTMLElement} host #world section
@@ -112,7 +115,7 @@ export function initGameUI(host) {
      <div id="game-screens" hidden>
        <div class="gs-panel" role="dialog" aria-modal="true" aria-label="${t("hud.hub")}">
          <header class="gs-head">
-           <b id="gs-title">${t("hud.inventory")}</b>
+           <button type="button" id="gs-lobby" class="gs-lobby">${ico("home")} <span>Lobby</span></button><b id="gs-title">${t("hud.inventory")}</b>
            <button type="button" id="gs-close" class="gs-x" aria-label="${t("hud.closeMenu")}">${ico("close")}</button>
          </header>
          <nav class="gs-tabs" role="tablist"></nav>
@@ -158,7 +161,8 @@ export function initGameUI(host) {
         "aria-pressed",
         String((/** @type {HTMLElement} */ (el).dataset.tool) === id),
       );
-    navigator.vibrate?.(8);
+    host.querySelectorAll("[data-farm-select]").forEach(el => el.setAttribute("aria-pressed", String((/** @type {HTMLElement} */ (el)).dataset.farmSelect === id)));
+    vibrate(8);
   };
   hotbar.addEventListener("click", (e) => {
     const btn = /** @type {HTMLElement|null} */ (
@@ -177,13 +181,13 @@ export function initGameUI(host) {
   steering.hidden = true;
   steering.setAttribute("role", "group");
   steering.setAttribute("aria-label", t("drive.steer"));
-  steering.innerHTML = `<button type="button" data-pedal="left" aria-label="${t("drive.left")}">${ico("next")}<span>${t("drive.left")}</span></button><button type="button" data-pedal="right" aria-label="${t("drive.right")}">${ico("next")}<span>${t("drive.right")}</span></button>`;
+  steering.innerHTML = `<button type="button" data-pedal="left" aria-label="${t("drive.left")}">${ico("next")}<span>${t("drive.left")}</span></button><span class="drive-wheel" aria-hidden="true">${ico("wheel")}</span><button type="button" data-pedal="right" aria-label="${t("drive.right")}">${ico("next")}<span>${t("drive.right")}</span></button>`;
   const pedals = document.createElement("div");
   pedals.id = "drive-pedals";
   pedals.hidden = true;
   pedals.setAttribute("role", "group");
   pedals.setAttribute("aria-label", t("drive.controls"));
-  pedals.innerHTML = `<button type="button" data-pedal="reverse" aria-label="${t("drive.reverse")}">${ico("next")}<span>${t("drive.reverse")}</span></button><button type="button" data-pedal="forward" aria-label="${t("drive.accelerate")}">${ico("next")}<span>${t("drive.accelerate")}</span></button>`;
+  pedals.innerHTML = `<button type="button" data-pedal="reverse" aria-label="${t("drive.reverse")}">${ico("next")}<span>${t("drive.reverse")}</span></button><button type="button" data-pedal="brake" aria-label="Brake">${ico("pause")}<span>Brake</span></button><button type="button" data-pedal="forward" aria-label="${t("drive.accelerate")}">${ico("next")}<span>${t("drive.accelerate")}</span></button>`;
   host.append(steering, pedals);
   const heldPedals = new Map();
   const keyboardPedals = new Set();
@@ -218,6 +222,7 @@ export function initGameUI(host) {
     return {
       throttle: Number(values.has("forward")) - Number(values.has("reverse")),
       steer: Number(values.has("right")) - Number(values.has("left")),
+      brake: Number(values.has("brake")),
     };
   };
 
@@ -234,6 +239,7 @@ export function initGameUI(host) {
     farmContext = state;
     host.classList.toggle("farming-mode", !!active);
     farmToggle.hidden = !allowed;
+    farmPanel.hidden = !active;
     farmToggle.setAttribute("aria-pressed", String(!!active));
     const label = t(active ? "farm.exitMode" : "farm.enterMode");
     farmToggle.setAttribute("aria-label", label);
@@ -244,6 +250,25 @@ export function initGameUI(host) {
     const L = /** @type {any} */ (globalThis).atlasLife;
     const active = L?.setFarmMode?.(!L.farmMode);
     setFarmContext(!!L?.canFarm, !!active);
+  });
+
+  // The reference-style farm palette selects the existing tools; the nearby
+  // contextual button performs the action at the player's current plot.
+  const farmPanel = document.createElement("div");
+  farmPanel.id = "farm-panel";
+  farmPanel.hidden = true;
+  farmPanel.setAttribute("role", "toolbar");
+  farmPanel.setAttribute("aria-label", t("hud.farm"));
+  farmPanel.innerHTML = [["seeds","sow","game.tSeeds"],["water","water","game.tWater"],["sickle","harvest","game.tSickle"]].map(([id,icon,key]) =>
+    `<button type="button" data-farm-select="${id}" aria-pressed="${id === tool}">${ico(icon)}<span>${t(key)}</span></button>`).join("") +
+    `<button type="button" data-farm-inventory>${ico("backpack")}<span>${t("hud.inventory")}</span></button><button type="button" data-farm-exit>${ico("exit")}<span>${t("farm.exitMode")}</span></button>`;
+  host.append(farmPanel);
+  farmPanel.addEventListener("click", e => {
+    const button = (/** @type {HTMLElement|null} */ (e.target))?.closest("button");
+    if (!button) return;
+    if (button.dataset.farmSelect) setTool(button.dataset.farmSelect);
+    else if (button.hasAttribute("data-farm-inventory")) openScreen("inventory");
+    else if (button.hasAttribute("data-farm-exit")) farmToggle.click();
   });
 
   // ---- placement bar (build ghost) ---------------------------------------
@@ -265,7 +290,7 @@ export function initGameUI(host) {
     if (!L) return;
     if (btn.dataset.pr) {
       L._placeRotate?.(Number(btn.dataset.pr) * (Math.PI / 12));
-      navigator.vibrate?.(6);
+      vibrate(6);
       return;
     }
     if (btn.hasAttribute("data-pno")) {
@@ -380,7 +405,7 @@ export function initGameUI(host) {
       skinIdx =
         (skinIdx + Number(btn.dataset.cc) + SKINS.length) % SKINS.length;
       renderSkin();
-      navigator.vibrate?.(8);
+      vibrate(8);
       const L = globalThis.atlasLife;
       const ok = await L?.setAvatar?.(SKINS[skinIdx].id);
       toast(ok === false ? t("game.skinFail") : t("game.skinOk"), "walk");
@@ -516,12 +541,12 @@ export function initGameUI(host) {
       hotbar.hidden = !!open;
     }, 320);
     localStorage.setItem("atlas-title-seen", "1");
-    navigator.vibrate?.(12);
+    vibrate(12);
   };
   $("#title-play")?.addEventListener("click", dismissTitle);
   $("#ts-settings")?.addEventListener("click", () => {
     dismissTitle();
-    setTimeout(() => q0("#world-menu")?.click(), 350);
+    setTimeout(() => (/** @type {HTMLElement|null} */ ($("#world-menu")))?.click(), 350);
   });
   $("#ts-credits")?.addEventListener("click", () => openCredits());
   $("#ts-lang")?.addEventListener("click", () => {
@@ -551,6 +576,7 @@ export function initGameUI(host) {
   function openScreen(name) {
     clearPedals();
     open = name;
+    screens.dataset.screen = name;
     screens.hidden = false;
     host.classList.add("ui-modal");
     // full screens own the bottom edge: park the hotbar + action rail
@@ -567,7 +593,7 @@ export function initGameUI(host) {
     const titleEl = /** @type {HTMLElement} */ ($("#gs-title"));
     if (tab) titleEl.textContent = t(tab.key);
     renderBody();
-    navigator.vibrate?.(8);
+    vibrate(8);
   }
 
   function closeScreens() {
@@ -585,6 +611,7 @@ export function initGameUI(host) {
     if (btn?.dataset.tab) openScreen(btn.dataset.tab);
   });
   $("#gs-close")?.addEventListener("click", closeScreens);
+  $("#gs-lobby")?.addEventListener("click", () => { closeScreens(); window.dispatchEvent(new Event("atlas:return-lobby")); });
   screens.addEventListener("click", (e) => {
     if (e.target === screens) closeScreens();
   });
@@ -594,13 +621,19 @@ export function initGameUI(host) {
 
   const life = () => globalThis.atlasLife;
 
+  /** @param {string} en @param {string} te */
+  const uiCopy = (en, te) => document.documentElement.lang === "te" ? te : en;
+  let characterGroup = "all";
   function renderCharacter() {
     const L = life();
     if (!L) return;
     const avatar = L.getAvatar();
     const selected = avatar.skin || (avatar.walker === "man" ? "classic-man" : "classic-woman");
     const skin = SKINS.find(x => x.id === selected) || SKINS[0];
-    body.innerHTML = `<section class="character-stage"><div class="character-portrait">${skin.icon ? `<img src="${skin.icon}" alt="">` : ico("walk")}</div><div><small>${t("menu.character")}</small><h2>${skin.label}</h2></div></section><div class="character-choices">${SKINS.map(x => `<button type="button" data-avatar="${x.id}" aria-pressed="${x.id === selected}" aria-label="${x.label}">${x.icon ? `<img src="${x.icon}" alt="">` : ico("walk")}<span>${x.label}</span></button>`).join("")}</div>`;
+    const shown = SKINS.filter(x => characterGroup === "all" ||
+      (characterGroup === "male" ? x.id === "real_male" || x.id === "classic-man" || x.id.startsWith("char_m_") : x.id === "classic-woman" || x.id.startsWith("char_f_")));
+    body.innerHTML = `<div class="character-layout"><section class="character-stage"><div class="character-portrait">${skin.icon ? `<img src="${skin.icon}" alt="">` : ico("walk")}</div><div class="character-caption"><small>${t("menu.character")}</small><h2>${skin.label}</h2></div><button type="button" class="character-random" data-avatar-random>${ico("rotate")} ${uiCopy("Randomize", "యాదృచ్ఛికం")}</button></section>
+      <section class="character-picker"><header><h2>${t("menu.character")}</h2><p>${uiCopy("Choose a character preset", "పాత్రను ఎంచుకోండి")}</p></header><div class="character-groups" role="group" aria-label="Character presets"><button data-avatar-group="all" aria-pressed="${characterGroup === 'all'}">${uiCopy("All", "అన్నీ")}</button><button data-avatar-group="male" aria-pressed="${characterGroup === 'male'}">${uiCopy("Male", "పురుషుడు")}</button><button data-avatar-group="female" aria-pressed="${characterGroup === 'female'}">${uiCopy("Female", "మహిళ")}</button></div><h3>${uiCopy("Presets", "పాత్రలు")}</h3><div class="character-choices">${shown.map(x => `<button type="button" data-avatar="${x.id}" aria-pressed="${x.id === selected}" aria-label="${x.label}">${x.icon ? `<img src="${x.icon}" alt="">` : ico("walk")}<span>${x.label}</span></button>`).join("")}</div><button type="button" class="gs-act character-confirm" data-character-confirm>${ico("check")} ${uiCopy("Confirm", "నిర్ధారించు")}</button></section></div>`;
   }
 
   function renderFarm() {
@@ -620,9 +653,8 @@ export function initGameUI(host) {
     const L = life();
     if (!L) return;
     const fuel = Math.max(0, Math.min(100, Math.round(L.vehicleFuel || 0)));
-    body.innerHTML = `<section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div>${L.hasResident ? `<img src="${url("art/drive-car-preview.png")}" alt="">` : ico("buggy", "garage-placeholder")}</section>` +
-      (L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button> ` : "") +
-      `<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button>`;
+    const te = document.documentElement.lang === "te";
+    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'నా వాహనం' : 'My vehicle'}</h2><div class="garage-selected">${ico("buggy")}<span><b>${t("game.myCar")}</b><small>${te ? 'ఎంచుకున్న వాహనం' : 'Selected vehicle'}</small></span>${ico("check")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url("art/drive-car-preview.png")}" alt=""></section><aside class="garage-details"><h2>${t("game.myCar")}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
   }
 
   function renderInventory() {
@@ -631,10 +663,10 @@ export function initGameUI(host) {
     body.innerHTML = items.length
       ? `<div class="gs-grid">${items
           .map(
-            (/** @type {{kind: string, qty: number}} */ it) =>
-              `<div class="gs-slot" title="${it.kind}">${itemIcon(
-                it.kind,
-              )}<b>${it.qty}</b><span>${it.kind}</span></div>`,
+            (/** @type {[string, number]} */ [kind, qty]) =>
+              `<div class="gs-slot" title="${kind}">${itemIcon(
+                kind,
+              )}<b>${qty}</b><span>${kind}</span></div>`,
           )
           .join("")}</div>`
       : `<p class="gs-empty">${t("game.emptyInv")}</p>`;
@@ -748,7 +780,16 @@ export function initGameUI(host) {
     if (!L) return;
     const at = L._motor?.() ?? { x: 0, y: 0 };
     try {
-      if (btn.hasAttribute("data-avatar")) {
+      if (btn.hasAttribute("data-avatar-group")) {
+        characterGroup = btn.dataset.avatarGroup || "all"; renderCharacter(); return;
+      } else if (btn.hasAttribute("data-avatar-random")) {
+        const choices = SKINS.filter(x => characterGroup === "all" || (characterGroup === "male" ? x.id === "real_male" || x.id === "classic-man" || x.id.startsWith("char_m_") : x.id === "classic-woman" || x.id.startsWith("char_f_")));
+        btn.disabled = true;
+        await L.setAvatar(choices[Math.floor(Math.random() * choices.length)].id);
+        if (open === "character") renderCharacter(); return;
+      } else if (btn.hasAttribute("data-character-confirm")) {
+        closeScreens(); window.dispatchEvent(new Event("atlas:return-lobby")); return;
+      } else if (btn.hasAttribute("data-avatar")) {
         btn.disabled = true;
         await L.setAvatar(btn.dataset.avatar);
         if (open === "character") renderCharacter();
@@ -819,6 +860,16 @@ export function initGameUI(host) {
       console.warn("[game-ui]", err);
     }
   });
+
+  // A visible route back to the lobby from the walking HUD.
+  const lobbyButton = document.createElement("button");
+  lobbyButton.id = "world-lobby";
+  lobbyButton.type = "button";
+  lobbyButton.setAttribute("aria-label", "Open game lobby");
+  lobbyButton.title = "Game lobby";
+  lobbyButton.innerHTML = `<img src="${url("art/logo-128.png")}" alt="">`;
+  $(".world-top")?.prepend(lobbyButton);
+  lobbyButton.addEventListener("click", () => window.dispatchEvent(new Event("atlas:return-lobby")));
 
   // Backpack button in the pace panel opens the hub.
   const invBtn = document.createElement("button");
@@ -930,7 +981,7 @@ export function initGameUI(host) {
       banner.classList.add("out");
       setTimeout(() => (banner.hidden = true), 400);
     }, 3200);
-    navigator.vibrate?.([16, 40, 16]);
+    vibrate([16, 40, 16]);
   }
   banner.addEventListener("click", () => {
     banner.hidden = true;
@@ -956,6 +1007,14 @@ export function initGameUI(host) {
       }
     });
     invBtn.setAttribute("aria-label", t("hud.inventory"));
+    lobbyButton.setAttribute("aria-label", document.documentElement.lang === "te" ? "గేమ్ లాబీ తెరవండి" : "Open game lobby");
+    const lobbyLabel = $("#gs-lobby span");
+    if (lobbyLabel) lobbyLabel.textContent = document.documentElement.lang === "te" ? "లాబీ" : "Lobby";
+    for (const [selector, key] of [["[data-farm-select=seeds]", "game.tSeeds"],["[data-farm-select=water]", "game.tWater"],["[data-farm-select=sickle]", "game.tSickle"],["[data-farm-inventory]", "hud.inventory"],["[data-farm-exit]", "farm.exitMode"]]) {
+      const label = farmPanel.querySelector(`${selector} span`); if (label) label.textContent = t(key);
+    }
+    const brakeButton = pedals.querySelector('[data-pedal=brake]');
+    if (brakeButton) { const label = document.documentElement.lang === "te" ? "బ్రేక్" : "Brake"; brakeButton.setAttribute("aria-label", label); const span = brakeButton.querySelector("span"); if (span) span.textContent = label; }
     steering.setAttribute("aria-label", t("drive.steer"));
     pedals.setAttribute("aria-label", t("drive.controls"));
     for (const [name, key] of [["left", "drive.left"], ["right", "drive.right"], ["reverse", "drive.reverse"], ["forward", "drive.accelerate"]]) {
@@ -1035,7 +1094,7 @@ export function initGameUI(host) {
         }
       }
       // Do not replace active controls under a player's pointer every tick.
-      if (open && open !== "farm" && open !== "garage") renderBody();
+      if (open && open !== "farm" && open !== "garage" && open !== "character") renderBody();
     } catch (e) {
       console.warn("[game-ui tick]", e);
     }
@@ -1065,7 +1124,7 @@ export function initGameUI(host) {
     "click",
     (e) => {
       const btn = e.target.closest?.("#world button");
-      if (btn) navigator.vibrate?.(8);
+      if (btn) vibrate(8);
     },
     { capture: true },
   );
@@ -1142,7 +1201,7 @@ export function initGameUI(host) {
     creditsEl.hidden = false;
     host.classList.add("ui-modal");
     renderCredits();
-    navigator.vibrate?.(8);
+    vibrate(8);
   };
   const closeCredits = () => {
     if (!creditsEl) return;
@@ -1568,6 +1627,48 @@ const CSS = `
 #game-status .gs-chip{border-radius:999px;background:#103e2dea;border:2px solid #dce2ac9c;color:#fff9e4}
 @media(max-height:550px) and (min-width:601px){#game-screens .gs-panel{width:min(920px,98%);height:96dvh;max-height:96dvh}#game-screens .gs-head{padding:5px 14px}#game-screens .gs-tabs{order:1;padding:4px 8px}.gs-tabs button{min-height:45px}.gs-body{order:2;padding:8px 14px}.character-stage{min-height:100px;padding:4px 15px}.character-portrait{width:100px;height:100px}.garage-stage{min-height:110px;margin-bottom:8px;padding:8px}.garage-stage img{max-height:110px}.garage-fuel{margin-bottom:7px;padding:6px 12px}}
 @media(max-width:380px){.garage-stage{min-height:170px;padding:12px}.garage-copy h2{font-size:20px}}
+
+#world .world-top #world-lobby{width:46px;height:46px;min-width:46px;padding:2px;border:2px solid #f1e8b5;border-radius:14px;background:#164d37;box-shadow:0 4px 10px #0006;cursor:pointer}
+#world .world-top #world-lobby img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px}
+#farm-panel{position:absolute;z-index:6;left:50%;bottom:calc(var(--pad-b,12px) + 88px);transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:6px;background:#124b39e8;border:2px solid #f3e9b7aa;border-radius:18px;box-shadow:0 5px 16px #0007}
+#farm-panel[hidden],#world.ui-modal #farm-panel,#world.driving #farm-panel{display:none!important}
+#farm-panel button{min-width:58px;min-height:52px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #e9e7c1ab;border-radius:13px;background:linear-gradient(#347a51,#12452f);color:#fff8e5;font:800 9px var(--body);touch-action:manipulation}
+#farm-panel button .ico{width:22px;height:22px}#farm-panel button[aria-pressed=true]{color:#193c24;background:linear-gradient(#ffea85,#efad20);border-color:#fff5bb}
+@media(min-height:491px){#farm-panel{top:calc(var(--pad-t,12px) + 110px);bottom:auto}}
+@media(max-width:380px){#farm-panel{gap:3px;padding:4px}#farm-panel button{min-width:52px;min-height:48px;font-size:8px}}
+
+/* Driving uses separate real touch targets for steer, reverse, brake and gas. */
+#drive-steering .drive-wheel{width:75px;height:75px;border:5px solid #d6dfb2;border-radius:50%;display:grid;place-items:center;background:#194e38bd;box-shadow:inset 0 0 0 5px #163e2b,0 5px 12px #0007;pointer-events:none}
+#drive-steering .drive-wheel .ico{width:48px;height:48px;color:#fff4c9}
+#drive-steering{align-items:end;gap:2px}#drive-steering button{width:47px;height:64px;border-radius:20px}
+#drive-pedals{gap:5px;align-items:end}#drive-pedals button{width:57px;height:80px}
+#drive-pedals button[data-pedal=brake]{background:linear-gradient(#32744e,#123f2e)}
+#world.driving #game-status{inset:0;display:block}#world.driving #hud-speed{position:absolute;left:50%;bottom:calc(var(--pad-b,12px) + 18px);transform:translateX(-50%);font-size:20px;padding:7px 16px;border-color:#f8db72}
+#world.driving #hud-fuel{position:absolute;top:calc(var(--pad-t,12px) + 12px);left:calc(var(--pad-l,12px) + 10px)}
+@media(max-width:600px) and (orientation:portrait){#drive-steering .drive-wheel{width:48px;height:48px;border-width:3px}#drive-steering .drive-wheel .ico{width:32px;height:32px}#drive-steering button{width:44px;height:60px}#drive-pedals button{width:45px;height:68px}#world.driving #hud-speed{bottom:calc(var(--pad-b,12px) + 100px);font-size:16px}}
+@media(max-height:490px){#drive-steering .drive-wheel{width:59px;height:59px}#drive-steering .drive-wheel .ico{width:36px;height:36px}#drive-steering button{width:44px;height:55px}#drive-pedals button{width:50px;height:60px}}
+
+/* Lobby-style full-screen character and garage views. The character choices
+   are real saved presets; no decorative controls pretend to change a mesh. */
+#game-screens .gs-lobby{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border:1px solid #f6eab6a0;border-radius:12px;color:#fff9e4;background:#164d35;font:800 12px var(--body);cursor:pointer}
+#game-screens .gs-lobby .ico{width:19px;height:19px}
+#game-screens[data-screen=character],#game-screens[data-screen=garage]{background:#092b20 url('/art/lobby-village.jpg') center/cover no-repeat;padding:0}
+#game-screens[data-screen=character] .gs-panel,#game-screens[data-screen=garage] .gs-panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;background:linear-gradient(#092d2780,transparent 38%,#092d2766);box-shadow:none}
+#game-screens[data-screen=character] .gs-head,#game-screens[data-screen=garage] .gs-head{border-radius:0;background:#0b4038d9;padding:5px 12px;border-bottom:1px solid #e7dc9b80}
+#game-screens[data-screen=character] .gs-tabs,#game-screens[data-screen=garage] .gs-tabs{order:0;border:0;background:#063e36d9;justify-content:flex-start;padding:4px;max-height:62px;overflow-x:auto}
+#game-screens[data-screen=character] .gs-tabs button,#game-screens[data-screen=garage] .gs-tabs button{flex:0 0 90px;min-height:46px}
+#game-screens[data-screen=character] .gs-body,#game-screens[data-screen=garage] .gs-body{order:1;flex:1;min-height:0;background:transparent;padding:10px 18px}
+.character-layout{height:100%;display:grid;grid-template-columns:minmax(180px,1fr) minmax(300px,45%);gap:24px}
+.character-stage{min-height:0;margin:0;padding:0;border:0;background:transparent;display:flex;flex-direction:column;justify-content:end;gap:2px;text-align:center}
+.character-portrait{flex:1;min-height:0;width:100%;height:auto;display:flex;align-items:end;justify-content:center}.character-portrait img{width:auto;max-width:100%;max-height:100%;height:100%;object-fit:contain}.character-caption h2{font-size:16px;margin:1px}.character-caption small{text-shadow:0 2px 4px #000}.character-random{min-height:42px;padding:0 16px;border:2px solid #e9e4ba;border-radius:30px;background:#154d34e8;color:#fff8e5;font-weight:800;cursor:pointer}.character-random .ico{width:20px;height:20px;vertical-align:middle}
+.character-picker{min-height:0;overflow:auto;padding:12px;background:#0d493ceF;border:2px solid #edf1c4a8;border-radius:20px;box-shadow:0 6px 20px #092a22a8}.character-picker header h2{margin:0;font-size:21px;color:#fff9e4}.character-picker header p{margin:3px 0 8px;color:#d6e7d1;font-size:12px}.character-picker h3{font-size:14px;margin:12px 0 8px;color:#fff7e0}.character-groups{display:flex;gap:6px}.character-groups button{flex:1;min-height:42px;border:1px solid #f0eac0a8;border-radius:25px;background:#174c3b;color:#fff8df;font-weight:800;cursor:pointer}.character-groups button[aria-pressed=true]{background:linear-gradient(#ffe881,#f4ac1c);color:#173a25;border-color:#ffefa8}.character-choices{grid-template-columns:repeat(auto-fill,minmax(85px,1fr))}.character-choices button{min-height:102px}.character-confirm{width:100%;margin-top:12px}
+#game-screens[data-screen=garage] .gs-body{display:flex;flex-direction:column;align-items:center;justify-content:center}.garage-stage{width:min(850px,100%);background:#0d493ccc;min-height:35%;margin-bottom:10px}.garage-stage img{max-height:40dvh}.garage-fuel{width:min(600px,100%)}
+.garage-layout{width:100%;height:100%;display:grid;grid-template-columns:minmax(150px,22%) 1fr minmax(190px,25%);gap:12px;align-items:center}
+.garage-list,.garage-details{padding:14px;background:#0b493ceF;border:2px solid #e8ebc3a8;border-radius:18px;box-shadow:0 6px 18px #092a2288;color:#fff9e4}.garage-list h2,.garage-details h2{font-size:18px;margin:0 0 10px}.garage-details p{font-size:12px;line-height:1.4}.garage-selected{display:flex;align-items:center;gap:9px;padding:10px;border:2px solid #ffe16b;border-radius:12px;background:linear-gradient(#fff0a3,#e9b64d);color:#163922}.garage-selected .ico{width:28px;height:28px}.garage-selected span{flex:1;display:grid;font-size:12px}.garage-selected small{font-size:10px}.garage-details .gs-act{width:100%;margin:4px 0}.garage-stage{height:100%;max-height:100%;display:flex;flex-direction:column-reverse;justify-content:center;text-align:center;background:transparent;border:0;padding:8px}.garage-stage img{width:100%;max-width:520px;max-height:62%;object-fit:contain;filter:drop-shadow(0 14px 6px #001b12aa)}.garage-copy h2{font-size:20px}.garage-copy p{display:none}.garage-details .garage-fuel{padding:8px;margin:10px 0}
+@media(max-width:600px) and (orientation:portrait){#game-screens[data-screen=garage] .gs-body{padding:8px}.garage-layout{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(130px,1fr) auto;gap:7px;align-items:stretch}.garage-list{grid-column:1/-1;padding:8px}.garage-list h2{font-size:14px;margin-bottom:5px}.garage-selected{padding:5px}.garage-stage{grid-column:1/-1;min-height:0;padding:0}.garage-stage img{max-height:90%;height:80%;width:100%}.garage-copy h2{font-size:15px}.garage-copy small{display:none}.garage-details{grid-column:1/-1;padding:9px}.garage-details h2{display:none}.garage-details p{margin:0 0 4px}.garage-details .gs-act{width:auto;min-width:45%}.garage-details .garage-fuel{margin:5px 0}}
+@media(max-height:550px) and (orientation:landscape){.garage-layout{grid-template-columns:22% 1fr 27%;gap:6px}.garage-list,.garage-details{padding:7px}.garage-list h2,.garage-details h2{font-size:14px;margin:0 0 5px}.garage-details p{font-size:10px;margin:2px}.garage-details .gs-act{min-height:38px}.garage-stage{min-height:0}.garage-stage img{max-height:70%}}
+@media(max-width:600px) and (orientation:portrait){#game-screens[data-screen=character] .gs-body{padding:8px}.character-layout{grid-template-columns:1fr;grid-template-rows:minmax(170px,36%) minmax(0,1fr);gap:6px}.character-stage{position:relative;flex-direction:row;align-items:end}.character-portrait{height:100%;width:50%}.character-portrait img{height:100%;max-width:100%}.character-caption{align-self:center;text-align:left}.character-random{position:absolute;right:4px;bottom:4px}.character-picker{padding:10px}.character-choices{grid-template-columns:repeat(3,1fr)}#game-screens[data-screen=character] .gs-tabs button,#game-screens[data-screen=garage] .gs-tabs button{flex-basis:69px}.garage-stage{min-height:190px}}
+@media(max-height:550px) and (orientation:landscape){#game-screens[data-screen=character] .gs-head,#game-screens[data-screen=garage] .gs-head{padding:2px 10px}#game-screens[data-screen=character] .gs-tabs,#game-screens[data-screen=garage] .gs-tabs{max-height:48px;padding:2px}#game-screens[data-screen=character] .gs-tabs button,#game-screens[data-screen=garage] .gs-tabs button{min-height:40px;flex-direction:row;justify-content:center}#game-screens[data-screen=character] .gs-tabs button .ico,#game-screens[data-screen=garage] .gs-tabs button .ico{width:16px;height:16px}.character-picker{padding:8px}.character-picker header h2{font-size:16px}.character-picker header p{margin:2px 0 4px}.character-groups button{min-height:36px}.character-choices{grid-template-columns:repeat(4,minmax(55px,1fr))}.character-choices button{min-height:75px}.character-choices button img{height:50px;width:50px}.character-caption h2{font-size:12px}.character-random{min-height:36px}.garage-stage{min-height:110px}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

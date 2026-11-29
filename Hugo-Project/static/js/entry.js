@@ -3,8 +3,13 @@ import { createLobby } from "./lobby.js";
 primeFieldAudio();
 document.body.classList.add("public-edition", "paper-map");
 const lobby = createLobby();
-await import("./public-home.js");
-lobby.ready();
+try {
+  await import("./public-home.js");
+  lobby.ready();
+} catch (error) {
+  console.error("[startup]", error);
+  lobby.fail?.();
+}
 
 // PWA: offline-after-first-load (same-origin cache only).
 if (

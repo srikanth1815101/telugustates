@@ -96,7 +96,7 @@ try {
      const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
      return {name:el.id||el.dataset.pedal,w:r.width,h:r.height,ok:!!hit&&(hit===el||el.contains(hit)),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};
    }));
-   assert.ok(controls.length===5 && controls.every(x=>x.w>=44&&x.h>=44&&x.ok&&x.inside),`drive controls ${width}x${height} mirrored=${mirrored}: ${JSON.stringify(controls)}`);
+   assert.ok(controls.length===6 && controls.every(x=>x.w>=44&&x.h>=44&&x.ok&&x.inside),`drive controls ${width}x${height} mirrored=${mirrored}: ${JSON.stringify(controls)}`);
    if(width===800 && !mirrored) await page.screenshot({path:'docs/audit/23-drive-car-landscape.png'});
  }
  await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
@@ -151,6 +151,17 @@ try {
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:4}]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
  assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.throttle),0,'cancel left gas stuck');
+ const brake=await pedal('[data-pedal=brake]');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...brake,id:6}]});
+ assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.brake),1,'brake did not engage');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.brake),0,'brake did not release');
+ const fuelAtBrake=await page.evaluate(()=>window.atlasLife.vehicleFuel);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...gas,id:7},{...brake,id:8}]});
+ await new Promise(r=>setTimeout(r,800));
+ assert.equal(await page.evaluate(()=>window.__gameUI.driveInput.brake),1);
+ assert.equal(await page.evaluate(()=>window.atlasLife.vehicleFuel),fuelAtBrake,'braking should cut engine fuel use');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await cdp.detach();
  await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.key==='game.exitDrive',{timeout:30000});
  await page.click('#farm-act');await page.waitForFunction(()=>!window.atlasLife._drive,{timeout:30000});
