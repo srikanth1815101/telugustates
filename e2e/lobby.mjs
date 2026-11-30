@@ -128,6 +128,11 @@ try {
  await page.click('[data-avatar-group=male]');
  await page.click('[data-avatar="char_m_casual"]');
  await page.waitForFunction(()=>window.atlasLife.getAvatar().skin==='char_m_casual' && document.querySelector('[data-avatar="char_m_casual"]').getAttribute('aria-pressed')==='true',{timeout:60000});
+ await page.waitForSelector('.character-portrait canvas',{timeout:60000});
+ await page.click('[data-appearance-part="hair"][data-appearance-colour="#9b3328"]');
+ await page.waitForFunction(()=>window.atlasLife.getAppearance().hair==='#9b3328');
+ assert.ok(await page.evaluate(()=>{let ok=false;window.__avatarSkins.appearanceRoot.traverse(o=>{const m=Array.isArray(o.material)?o.material:[o.material];if(m.some(x=>x?.name==='Hair'&&x.color.getHexString()==='9b3328'))ok=true});return ok}),'hair choice must change the actual character material');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('atlas-avatar-appearance-v1')).hair),'#9b3328');
  await page.click('#gs-lobby');
  await page.waitForSelector('#game-lobby:not([hidden])');
  assert.ok(await page.$eval('.lobby-character img',e=>e.src.includes('char_m_casual.png')),'lobby did not reflect character selection');
@@ -144,6 +149,15 @@ try {
  await savedPage.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
  await savedPage.waitForSelector('#game-lobby:not(.booting):not([hidden])',{timeout:180000});
  assert.equal(await savedPage.$eval('.loading-track',e=>e.getAttribute('aria-valuenow')),'100');
+ await savedPage.click('[data-lobby=home]');
+ await savedPage.waitForSelector('.house-preview canvas',{timeout:60000});
+ await savedPage.click('[data-house-part="roof"][data-house-colour="#6e94a7"]');
+ await savedPage.waitForFunction(()=>window.atlasLife.getHomeStyle()?.roof==='#6e94a7');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.roof),'#6e94a7','house colour must affect the world');
+ await savedPage.click('[data-house-part="wall"][data-house-colour="#bed7d1"]');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.wall),'#bed7d1');
+ await savedPage.click('[data-house-done]');
+ await savedPage.waitForSelector('#game-lobby:not([hidden])');
  const start=await savedPage.evaluate(()=>window.atlasWalk.snapshot());
  assert.ok(Math.hypot(start.x-home.court.gate[0],start.y-home.court.gate[1])*63.615<50, 'first spawn should be at resident home');
  await savedPage.click('[data-lobby=play]');
@@ -154,6 +168,7 @@ try {
  assert.ok(bookmark?.active && Math.hypot(bookmark.x-expected[0],bookmark.y-expected[1])<.04,'walking position should be saved');
  await savedPage.reload({waitUntil:'domcontentloaded',timeout:60000});
  await savedPage.waitForSelector('#game-lobby:not(.booting):not([hidden])',{timeout:180000});
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeStyle()?.roof),'#6e94a7','house paint should persist across reload');
  const restored=await savedPage.evaluate(()=>window.atlasWalk.snapshot());
  assert.ok(Math.hypot(restored.x-bookmark.x,restored.y-bookmark.y)*63.615<5,'preload should restore last position');
  await ctx.close();

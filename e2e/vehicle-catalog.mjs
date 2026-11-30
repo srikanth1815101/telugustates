@@ -43,9 +43,18 @@ try {
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));
  await page.click('[data-vehicle="truck_a03_001"]');
  await page.waitForFunction(()=>window.atlasLife.selectedVehicle==='truck_a03_001');
+ await page.click('[data-vehicle-paint="#92b8ef"]');
+ await page.waitForFunction(()=>window.atlasLife.getVehicleStyle().paint==='#92b8ef');
+ const balance=await page.evaluate(()=>window.atlasLife.economy.rupees());
+ await page.click('[data-upgrade-vehicle]');
+ await page.waitForFunction(()=>window.atlasLife.getVehicleStyle().level===1);
+ assert.equal(await page.evaluate(()=>window.atlasLife.economy.rupees()),balance-200);
+ await page.waitForSelector('.garage-stage canvas',{timeout:60000});
  await page.click('[data-test-drive]');
  await page.waitForFunction(()=>window.atlasLife._drive && window.atlasLife._vehicle?.test,{timeout:120000});
  assert.equal(await page.evaluate(()=>window.atlasLife._vehicle.id),'truck_a03_001');
+ assert.equal(await page.evaluate(()=>window.atlasLife._vehicle.rig.powerLevel()),1,'engine upgrade must affect the physical rig');
+ assert.equal(await page.evaluate(()=>window.atlasLife._vehicle.mesh.getObjectByName('DriveCar').material.color.getHexString()),'92b8ef','paint must affect the vehicle in the world');
  const guestStart=await page.evaluate(()=>window.atlasLife._vehicle.rig.position());
  const guestPedal=await (await page.$('[data-pedal=forward]')).boundingBox();
  const guestCDP=await page.createCDPSession();

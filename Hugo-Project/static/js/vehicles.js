@@ -43,6 +43,7 @@ export function createVehicleRig(opts) {
     v.setWheelFrictionSlip(i, 1.6);
   }
 
+  let powerLevel = Math.max(0, Math.min(3, Math.floor(opts.powerLevel || 0)));
   let throttle = 0,
     steer = 0,
     steeringAngle = 0,
@@ -51,6 +52,8 @@ export function createVehicleRig(opts) {
   return {
     controller: v,
     chassis,
+    setPowerLevel(level) { powerLevel = Math.max(0, Math.min(3, Math.floor(level || 0))); },
+    powerLevel: () => powerLevel,
     /** Set driving inputs (clamped). */
     input(t, s, b = 0) {
       throttle = Math.max(-1, Math.min(1, t));
@@ -65,8 +68,8 @@ export function createVehicleRig(opts) {
       // reliably signed when reversing.
       const speed = velocity.x * (2 * (q.x * q.z + q.w * q.y)) +
         velocity.z * (1 - 2 * (q.x * q.x + q.y * q.y));
-      const limited = (throttle > 0 && speed > 10) || (throttle < 0 && speed < -5);
-      const engine = limited ? 0 : -throttle * 24;
+      const limited = (throttle > 0 && speed > 10 + powerLevel * 1.2) || (throttle < 0 && speed < -5);
+      const engine = limited ? 0 : -throttle * (24 + powerLevel * 4);
       if (throttle || steer) chassis.wakeUp();
       // Front wheels steer; all four get drive + brake.
       steeringAngle = steer * 0.42 / (1 + Math.abs(speed) * 0.16);

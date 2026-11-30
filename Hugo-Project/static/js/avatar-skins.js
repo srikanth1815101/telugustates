@@ -7,6 +7,7 @@
 // classic walker forever.
 // @ts-check
 import { loadGameModel, loadRealisticMale } from "./game-models.js";
+import { applyAppearance, readAppearance } from "./avatar-appearance.js";
 
 // Imported characters face +Z. The walk motor's heading faces -Z at yaw 0.
 /** @param {number} yaw */
@@ -71,6 +72,7 @@ export function createAvatarSkins(scene, T, renderer) {
     idle?.reset().fadeIn(0.12).play();
     locomotion = IDLE;
     root = g;
+    applyAppearance(g, readAppearance());
     // A newly loaded skin has no current world transform yet. Keep it hidden
     // until update() applies both the transform and the driving/room state.
     g.visible = false;
@@ -129,6 +131,8 @@ export function createAvatarSkins(scene, T, renderer) {
     set,
     update,
     playAction,
+    updateAppearance() { applyAppearance(root, readAppearance()); },
+    get appearanceRoot() { return root; },
     hide() { if (root) root.visible = false; },
     get active() {
       return !!root;

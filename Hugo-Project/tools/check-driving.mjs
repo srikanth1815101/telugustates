@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { AtlasPhysics } from '../static/js/physics.js';
 import { createVehicleRig } from '../static/js/vehicles.js';
 
-async function scenario({throttle, steer, slope=0}) {
+async function scenario({throttle, steer, slope=0, powerLevel=0}) {
   const p=await AtlasPhysics.create({heightAt:(x)=>Math.max(-10,Math.min(10,x*slope)),tileSize:100,grid:32});
   p.syncTiles(0,0);p.flush();
   const rig=createVehicleRig({R:p.R,world:p.world,x:0,y:.95,z:0,yaw:0});
+  rig.setPowerLevel(powerLevel);
   const tick=(t,s,b=0)=>{rig.input(t,s,b);rig.step(1/120);p.step(1/120)};
   for(let i=0;i<240;i++) tick(0,0,1);
   const start=rig.position();
@@ -23,6 +24,8 @@ async function scenario({throttle, steer, slope=0}) {
 }
 const forward=await scenario({throttle:1,steer:0});
 const reverse=await scenario({throttle:-1,steer:0});
+const upgraded=await scenario({throttle:1,steer:0,powerLevel:3});
+assert.ok(upgraded.dz > forward.dz + 3, `engine upgrade should increase travel: ${upgraded.dz} vs ${forward.dz}`);
 // Camera looks along +Z: screen right is chassis -X.
 const left=await scenario({throttle:1,steer:1});
 const right=await scenario({throttle:1,steer:-1});

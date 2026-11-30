@@ -37,6 +37,7 @@ const checks = [
   ["check-avatar-direction", false],
   ["check-vehicle-fuel", false],
   ["check-slices", false],
+  ["check-customization", false],
   ["check-assets", true],
   ["check-budget", false],
 ];

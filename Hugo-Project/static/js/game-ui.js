@@ -8,6 +8,9 @@ import { url } from "./grid.js";
 import { msg } from "./messages.js";
 import { KIND_MODEL, CHARACTERS } from "./model-spec.mjs";
 import { VEHICLES } from "./vehicle-catalog.js";
+import { APPEARANCE_PARTS, APPEARANCE_PALETTE } from "./avatar-appearance.js";
+import { VEHICLE_PAINTS, UPGRADE_COSTS } from "./vehicle-customization.js";
+import { HOUSE_PALETTES } from "./house-customization.js";
 
 const SPRITE = url("icons/sprite.svg");
 const ico = (id, cls = "ico") =>
@@ -57,6 +60,7 @@ const TOOLS = [
 
 const TABS = [
   { id: "character", icon: "walk", key: "menu.character" },
+  { id: "house", icon: "home", key: "menu.house" },
   { id: "farm", icon: "sow", key: "hud.farm" },
   { id: "garage", icon: "buggy", key: "hud.garage" },
   { id: "inventory", icon: "backpack", key: "hud.inventory" },
@@ -270,6 +274,30 @@ export function initGameUI(host) {
     if (button.dataset.farmSelect) setTool(button.dataset.farmSelect);
     else if (button.hasAttribute("data-farm-inventory")) openScreen("inventory");
     else if (button.hasAttribute("data-farm-exit")) farmToggle.click();
+  });
+
+  // The fishing controls appear only after the player casts at water.
+  const fishPanel = document.createElement("div");
+  fishPanel.id = "fish-panel"; fishPanel.hidden = true;
+  fishPanel.setAttribute("role", "status");
+  fishPanel.innerHTML = `<strong></strong><span></span><button type="button" data-fish-inventory>${ico("backpack")}<b></b></button><button type="button" data-fish-exit>${ico("exit")}<b></b></button>`;
+  host.append(fishPanel);
+  let fishState = "";
+  function setFishContext(active, phase, lastCatch) {
+    const lang=document.documentElement.lang, state=`${active}:${phase}:${lastCatch?.kind||''}:${lastCatch?.kg||0}:${lang}`;
+    if (state===fishState) return; fishState=state;
+    fishPanel.hidden=!active; host.classList.toggle("fishing-mode",!!active);
+    if (!active) return;
+    const te=lang==='te';
+    fishPanel.querySelector('strong').textContent=te?'చేపలు పట్టడం':'Fishing';
+    fishPanel.querySelector('span').textContent=phase==='bite' ? (te?'చేప చిక్కింది! లాగండి':'Bite! Reel now') : phase==='waiting' ? (te?'చేప కోసం వేచి ఉండండి…':'Waiting for a bite…') : phase==='landed' ? (te?'చేప దొరికింది':'Caught') + ` ${lastCatch?.kind||''} · ${lastCatch?.kg||0} kg` : (te?'మళ్లీ గాలం వేయండి':'Cast again');
+    fishPanel.querySelector('[data-fish-inventory] b').textContent=te?'సంచి':'Catch';
+    fishPanel.querySelector('[data-fish-exit] b').textContent=te?'ఆపు':'Exit';
+  }
+  fishPanel.addEventListener('click', e=>{
+    const b=e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-fish-exit')) globalThis.atlasLife?.exitFishing();
+    else if (b.hasAttribute('data-fish-inventory')) openScreen('inventory');
   });
 
   // ---- placement bar (build ghost) ---------------------------------------
@@ -563,9 +591,22 @@ export function initGameUI(host) {
   // ---- screens -----------------------------------------------------------
   let open = /** @type {string|null} */ (null);
 
+  let disposeHousePreview = () => {};
+  let housePreviewVersion = 0;
+  function clearHousePreview() { housePreviewVersion++; disposeHousePreview(); disposeHousePreview = () => {}; }
+  let disposeAvatarPreview = () => {};
+  let disposeVehiclePreview = () => {};
+  let vehiclePreviewVersion = 0;
+  function clearVehiclePreview() { vehiclePreviewVersion++; disposeVehiclePreview(); disposeVehiclePreview = () => {}; }
+  let previewVersion = 0;
+  function clearAvatarPreview() { previewVersion++; disposeAvatarPreview(); disposeAvatarPreview = () => {}; }
   function renderBody() {
     if (!open) return;
+    if (open !== "character") clearAvatarPreview();
+    if (open !== "house") clearHousePreview();
+    if (open !== "garage") clearVehiclePreview();
     if (open === "character") renderCharacter();
+    else if (open === "house") renderHouse();
     else if (open === "farm") renderFarm();
     else if (open === "garage") renderGarage();
     else if (open === "inventory") renderInventory();
@@ -598,6 +639,7 @@ export function initGameUI(host) {
   }
 
   function closeScreens() {
+    clearAvatarPreview(); clearVehiclePreview(); clearHousePreview();
     open = null;
     screens.hidden = true;
     host.classList.remove("ui-modal");
@@ -631,10 +673,40 @@ export function initGameUI(host) {
     const avatar = L.getAvatar();
     const selected = avatar.skin || (avatar.walker === "man" ? "classic-man" : "classic-woman");
     const skin = SKINS.find(x => x.id === selected) || SKINS[0];
+    const appearance = L.getAppearance();
+    const partLabels = document.documentElement.lang === "te"
+      ? {skin:"చర్మం", hair:"జుట్టు", top:"చొక్కా", bottom:"ప్యాంటు", feet:"పాదరక్షలు"}
+      : {skin:"Skin", hair:"Hair", top:"Top", bottom:"Bottom", feet:"Shoes"};
+    clearAvatarPreview();
+    const version = previewVersion;
     const shown = SKINS.filter(x => characterGroup === "all" ||
       (characterGroup === "male" ? x.id === "real_male" || x.id === "classic-man" || x.id.startsWith("char_m_") : x.id === "classic-woman" || x.id.startsWith("char_f_")));
     body.innerHTML = `<div class="character-layout"><section class="character-stage"><div class="character-portrait">${skin.icon ? `<img src="${skin.icon}" alt="">` : ico("walk")}</div><div class="character-caption"><small>${t("menu.character")}</small><h2>${skin.label}</h2></div><button type="button" class="character-random" data-avatar-random>${ico("rotate")} ${uiCopy("Randomize", "యాదృచ్ఛికం")}</button></section>
-      <section class="character-picker"><header><h2>${t("menu.character")}</h2><p>${uiCopy("Choose a character preset", "పాత్రను ఎంచుకోండి")}</p></header><div class="character-groups" role="group" aria-label="Character presets"><button data-avatar-group="all" aria-pressed="${characterGroup === 'all'}">${uiCopy("All", "అన్నీ")}</button><button data-avatar-group="male" aria-pressed="${characterGroup === 'male'}">${uiCopy("Male", "పురుషుడు")}</button><button data-avatar-group="female" aria-pressed="${characterGroup === 'female'}">${uiCopy("Female", "మహిళ")}</button></div><h3>${uiCopy("Presets", "పాత్రలు")}</h3><div class="character-choices">${shown.map(x => `<button type="button" data-avatar="${x.id}" aria-pressed="${x.id === selected}" aria-label="${x.label}">${x.icon ? `<img src="${x.icon}" alt="">` : ico("walk")}<span>${x.label}</span></button>`).join("")}</div><button type="button" class="gs-act character-confirm" data-character-confirm>${ico("check")} ${uiCopy("Confirm", "నిర్ధారించు")}</button></section></div>`;
+      <section class="character-picker"><header><h2>${t("menu.character")}</h2><p>${uiCopy("Choose a character preset", "పాత్రను ఎంచుకోండి")}</p></header><div class="character-groups" role="group" aria-label="Character presets"><button data-avatar-group="all" aria-pressed="${characterGroup === 'all'}">${uiCopy("All", "అన్నీ")}</button><button data-avatar-group="male" aria-pressed="${characterGroup === 'male'}">${uiCopy("Male", "పురుషుడు")}</button><button data-avatar-group="female" aria-pressed="${characterGroup === 'female'}">${uiCopy("Female", "మహిళ")}</button></div><h3>${uiCopy("Presets", "పాత్రలు")}</h3><div class="character-choices">${shown.map(x => `<button type="button" data-avatar="${x.id}" aria-pressed="${x.id === selected}" aria-label="${x.label}">${x.icon ? `<img src="${x.icon}" alt="">` : ico("walk")}<span>${x.label}</span></button>`).join("")}</div><h3>${uiCopy("Colours", "రంగులు")}</h3><p class="character-colour-hint">${uiCopy("Colours vary by character; classic walkers cannot be recoloured.", "రంగులు పాత్రను బట్టి మారతాయి; క్లాసిక్ పాత్రలకు రంగులు మార్చలేరు.")}</p><div class="appearance-controls">${APPEARANCE_PARTS.map(part => `<div class="appearance-row"><strong>${partLabels[part]}</strong><button type="button" data-appearance-part="${part}" data-appearance-colour="default" aria-label="${part}: default" aria-pressed="${!appearance[part]}">↺</button>${APPEARANCE_PALETTE[part].map(colour => `<button type="button" data-appearance-part="${part}" data-appearance-colour="${colour}" style="--swatch:${colour}" aria-label="${part}: ${colour}" aria-pressed="${appearance[part] === colour}"></button>`).join("")}</div>`).join("")}</div><button type="button" class="gs-act character-confirm" data-character-confirm>${ico("check")} ${uiCopy("Save", "సేవ్")}</button></section></div>`;
+    const preview = body.querySelector(".character-portrait");
+    const source = globalThis.__avatarSkins?.appearanceRoot;
+    if (source && preview) import("./avatar-preview.js").then(({makeAvatarPreview}) => {
+      if (version !== previewVersion || open !== "character" || !preview.isConnected) return;
+      disposeAvatarPreview = makeAvatarPreview(preview, source, appearance);
+      preview.querySelector("img, svg")?.setAttribute("hidden", "");
+    }).catch(error => console.warn("[avatar preview]", error));
+  }
+
+  function renderHouse() {
+    const L = life();
+    if (!L) return;
+    clearHousePreview(); const version=housePreviewVersion;
+    const data=L.getHomePreviewData(), style=L.getHomeStyle();
+    if (!data || !style) {
+      body.innerHTML=`<div class="house-empty"><h2>${uiCopy("Your house", "మీ ఇల్లు")}</h2><p>${uiCopy("Select a home first to customize its colours on this device.", "రంగులను మార్చడానికి ముందు ఇంటిని ఎంచుకోండి.")}</p><button type="button" class="gs-act" data-find-home>${uiCopy("Choose home", "ఇల్లు ఎంచుకోండి")}</button></div>`;
+      return;
+    }
+    body.innerHTML=`<div class="house-customizer"><section class="house-stage"><div class="house-preview" aria-label="House preview"></div><div class="house-caption"><h2>${uiCopy("My house", "నా ఇల్లు")}</h2><p>${uiCopy("Colours are saved on this device", "రంగులు ఈ పరికరంలో సేవ్ అవుతాయి")}</p></div></section><aside class="house-options"><h2>${uiCopy("Customize your house", "మీ ఇంటిని మార్చుకోండి")}</h2>${Object.entries(HOUSE_PALETTES).map(([part,palette])=>`<div class="house-colour-group"><h3>${part==='roof'?uiCopy("Roof colour", "పైకప్పు రంగు"):uiCopy("Wall colour", "గోడ రంగు")}</h3><div class="house-swatches"><button type="button" data-house-part="${part}" data-house-colour="default" aria-label="${part} default" aria-pressed="${!style[part]}">↺</button>${palette.map(colour=>`<button type="button" data-house-part="${part}" data-house-colour="${colour}" style="--swatch:${colour}" aria-label="${part} ${colour}" aria-pressed="${style[part]===colour}"></button>`).join("")}</div></div>`).join("")}<p>${uiCopy("Changes apply to your house in the world immediately.", "మార్పులు ప్రపంచంలోని మీ ఇంటికి వెంటనే వర్తిస్తాయి.")}</p><button type="button" class="gs-act" data-house-done>${uiCopy("Done", "పూర్తయింది")}</button></aside></div>`;
+    const container=body.querySelector(".house-preview");
+    import("./house-preview.js").then(({makeHousePreview})=>{
+      if (version!==housePreviewVersion || open!=="house" || !container.isConnected) return;
+      disposeHousePreview=makeHousePreview(container,data.house,data.id,style);
+    }).catch(error=>console.warn("[house preview]",error));
   }
 
   function renderFarm() {
@@ -656,12 +728,20 @@ export function initGameUI(host) {
     const fuel = Math.max(0, Math.min(100, Math.round(L.vehicleFuel || 0)));
     const te = document.documentElement.lang === "te";
     const selected = VEHICLES.find(v => v.id === L.selectedVehicle) || VEHICLES[0];
+    const style = L.getVehicleStyle();
+    clearVehiclePreview(); const version = vehiclePreviewVersion;
     const options = body.querySelector(".garage-options");
     const scroll = options?.scrollTop || 0, scrollLeft = options?.scrollLeft || 0;
-    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'వాహనాలు' : 'Test vehicles'}</h2><div class="garage-options" role="group" aria-label="Vehicles">${VEHICLES.map(v=>`<button type="button" data-vehicle="${v.id}" aria-pressed="${v.id === selected.id}" ${L._drive ? 'disabled' : ''}><img src="${url(`art/vehicle-previews/${v.id}.png`)}" alt=""><span>${v.label}</span></button>`).join("")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url(`art/vehicle-previews/${selected.id}.png`)}" alt="${selected.label}"></section><aside class="garage-details"><h2>${selected.label}</h2><p>${L.hasResident ? t("game.carAtHome") : uiCopy("Choose a vehicle and try a free test drive, or select your home.", "వాహనాన్ని ఎంచుకుని ఉచిత టెస్ట్ డ్రైవ్ చేయండి, లేదా మీ ఇంటిని ఎంచుకోండి.")}</p>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-test-drive ${L._drive ? 'disabled' : ''}>${ico("buggy")} ${te ? 'టెస్ట్ డ్రైవ్' : 'Test drive'}</button><button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
+    body.innerHTML = `<div class="garage-layout"><aside class="garage-list"><h2>${te ? 'వాహనాలు' : 'Test vehicles'}</h2><div class="garage-options" role="group" aria-label="Vehicles">${VEHICLES.map(v=>`<button type="button" data-vehicle="${v.id}" aria-pressed="${v.id === selected.id}" ${L._drive ? 'disabled' : ''}><img src="${url(`art/vehicle-previews/${v.id}.png`)}" alt=""><span>${v.label}</span></button>`).join("")}</div></aside><section class="garage-stage"><div class="garage-copy"><small>${t("hud.garage")}</small><h2>${selected.label}</h2><p>${t(L.hasResident ? "game.carAtHome" : "game.carSelectResident")}</p></div><img src="${url(`art/vehicle-previews/${selected.id}.png`)}" alt="${selected.label}"></section><aside class="garage-details"><h2>${selected.label}</h2><p>${L.hasResident ? t("game.carAtHome") : uiCopy("Choose a vehicle and try a free test drive, or select your home.", "వాహనాన్ని ఎంచుకుని ఉచిత టెస్ట్ డ్రైవ్ చేయండి, లేదా మీ ఇంటిని ఎంచుకోండి.")}</p><h3>${uiCopy("Paint tint", "రంగు")}</h3><div class="vehicle-paints">${VEHICLE_PAINTS.map(colour => `<button type="button" data-vehicle-paint="${colour}" style="--swatch:${colour}" aria-label="Paint tint ${colour}" aria-pressed="${style.paint===colour}"></button>`).join("")}</div><div class="vehicle-upgrade"><strong>${uiCopy("Engine level", "ఇంజిన్ స్థాయి")} ${style.level}/3</strong><button type="button" class="gs-act" data-upgrade-vehicle ${style.level>=3 ? "disabled" : ""}>${style.level>=3 ? uiCopy("Maximum", "గరిష్టం") : `${uiCopy("Upgrade", "మెరుగుపరచండి")} · ₹${UPGRADE_COSTS[style.level]}`}</button></div>${L.hasResident ? `<div class="garage-fuel">${ico("fuel")} <span><b>${t("drive.refuel")}</b><i><em style="width:${fuel}%"></em></i></span><strong>${fuel}%</strong></div><button type="button" class="gs-act" data-refuel>${ico("fuel")} ${t("drive.refuel")}</button>` : ""}<button type="button" class="gs-act" data-test-drive ${L._drive ? 'disabled' : ''}>${ico("buggy")} ${te ? 'టెస్ట్ డ్రైవ్' : 'Test drive'}</button><button type="button" class="gs-act" data-find-home>${ico("home")} ${t("game.findHome")}</button></aside></div>`;
     const list = /** @type {HTMLElement} */ (body.querySelector(".garage-options"));
     list.scrollTop = scroll;
     list.scrollLeft = scrollLeft;
+    const stage = body.querySelector(".garage-stage");
+    import("./vehicle-preview.js").then(({makeVehiclePreview}) => makeVehiclePreview(stage,selected.id,style)).then(dispose => {
+      if (version !== vehiclePreviewVersion || open !== "garage" || !stage.isConnected) { dispose(); return; }
+      disposeVehiclePreview = dispose;
+      stage.querySelector("img")?.setAttribute("hidden", "");
+    }).catch(error => console.warn("[vehicle preview]",error));
   }
 
   function renderInventory() {
@@ -787,7 +867,15 @@ export function initGameUI(host) {
     if (!L) return;
     const at = L._motor?.() ?? { x: 0, y: 0 };
     try {
-      if (btn.hasAttribute("data-avatar-group")) {
+      if (btn.hasAttribute("data-house-part")) {
+        L.setHomeStyle(btn.dataset.housePart,btn.dataset.houseColour==='default' ? null : btn.dataset.houseColour);
+        renderHouse(); return;
+      } else if (btn.hasAttribute("data-house-done")) {
+        closeScreens(); window.dispatchEvent(new Event("atlas:return-lobby")); return;
+      } else if (btn.hasAttribute("data-appearance-part")) {
+        L.setAppearance(btn.dataset.appearancePart, btn.dataset.appearanceColour === "default" ? null : btn.dataset.appearanceColour);
+        renderCharacter(); return;
+      } else if (btn.hasAttribute("data-avatar-group")) {
         characterGroup = btn.dataset.avatarGroup || "all"; renderCharacter(); return;
       } else if (btn.hasAttribute("data-avatar-random")) {
         const choices = SKINS.filter(x => characterGroup === "all" || (characterGroup === "male" ? x.id === "real_male" || x.id === "classic-man" || x.id.startsWith("char_m_") : x.id === "classic-woman" || x.id.startsWith("char_f_")));
@@ -850,6 +938,13 @@ export function initGameUI(host) {
         });
         toast(t("game.penReady"), "cow");
         await L.persist();
+      } else if (btn.hasAttribute("data-vehicle-paint")) {
+        L.setVehiclePaint(btn.dataset.vehiclePaint); renderGarage(); return;
+      } else if (btn.hasAttribute("data-upgrade-vehicle")) {
+        btn.disabled = true;
+        const result = await L.upgradeVehicle();
+        toast(result.ok ? uiCopy("Engine upgraded", "ఇంజిన్ మెరుగుపడింది") : uiCopy(result.why === "funds" ? "Not enough rupees" : "Upgrade unavailable", "అప్‌గ్రేడ్ అందుబాటులో లేదు"), "buggy");
+        renderGarage(); return;
       } else if (btn.dataset.vehicle) {
         for (const button of body.querySelectorAll("[data-vehicle]")) (/** @type {HTMLButtonElement} */ (button)).disabled = true;
         await L.selectVehicle(btn.dataset.vehicle);
@@ -1113,7 +1208,7 @@ export function initGameUI(host) {
         }
       }
       // Do not replace active controls under a player's pointer every tick.
-      if (open && open !== "farm" && open !== "garage" && open !== "character") renderBody();
+      if (open && open !== "farm" && open !== "garage" && open !== "character" && open !== "house") renderBody();
     } catch (e) {
       console.warn("[game-ui tick]", e);
     }
@@ -1246,6 +1341,7 @@ export function initGameUI(host) {
     setTool: (/** @type {string} */ id) => setTool(id),
     setDriving,
     setFarmContext,
+    setFishContext,
     clearDriveInput: clearPedals,
     get driveInput() { return driveInput(); },
     toast,
@@ -1703,4 +1799,13 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+.character-portrait canvas{width:100%;height:100%;object-fit:contain}.character-portrait [hidden]{display:none!important}
+.appearance-controls{display:grid;gap:8px}.appearance-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.appearance-row strong{min-width:70px;text-transform:capitalize;font-size:12px;color:#fff2d1}.appearance-row button{width:44px;height:44px;border:2px solid #c4a775;border-radius:7px;background:var(--swatch,#234437);color:white;font-weight:900;cursor:pointer}.appearance-row button[aria-pressed=true]{border-color:#ffdf5a;box-shadow:0 0 0 2px #edac1a,0 0 12px #ffc82b}.character-colour-hint{font-size:11px;color:#d6e7d1}
+
+.garage-stage canvas{width:100%;height:100%;object-fit:contain}.garage-stage img[hidden]{display:none!important}.garage-details h3{margin:10px 0 5px;font-size:14px}.vehicle-paints{display:flex;gap:5px;flex-wrap:wrap}.vehicle-paints button{width:44px;height:44px;border:2px solid #c9aa72;border-radius:7px;background:var(--swatch);cursor:pointer}.vehicle-paints button[aria-pressed=true]{border-color:#ffe47a;box-shadow:0 0 0 2px #df9b18}.vehicle-upgrade{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.vehicle-upgrade strong{font-size:12px}.vehicle-upgrade .gs-act{min-height:38px;font-size:11px}.vehicle-upgrade button:disabled{opacity:.65}
+
+.house-customizer{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:12px;height:100%;min-height:0}.house-stage{position:relative;overflow:hidden;border:2px solid #a8793c;border-radius:13px;background:linear-gradient(#78b5cf,#d4e7bd 56%,#537b36)}.house-preview{width:100%;height:100%;min-height:280px}.house-preview canvas{width:100%;height:100%}.house-caption{position:absolute;left:12px;bottom:12px;color:#fff;background:#102c28df;border:1px solid #d1a85f;border-radius:8px;padding:6px 12px}.house-caption h2,.house-caption p{margin:2px}.house-options{overflow:auto;border:2px solid #9e7c49;border-radius:12px;padding:14px;background:#102e2c;color:#f7e8cc}.house-options h2{font-size:19px}.house-colour-group{padding:8px 0;border-bottom:1px solid #667d66}.house-colour-group h3{font-size:14px;margin:4px 0 10px}.house-swatches{display:flex;gap:6px;flex-wrap:wrap}.house-swatches button{width:44px;height:44px;background:var(--swatch,#234437);border:2px solid #d0b581;border-radius:7px;color:#fff;font-weight:bold}.house-swatches button[aria-pressed=true]{border-color:#ffe371;box-shadow:0 0 0 2px #e0a31f}.house-options p{font-size:12px;color:#c9dbcc}.house-empty{padding:25px;color:white}@media(max-width:700px){.house-customizer{grid-template-columns:1fr;overflow:auto;height:auto}.house-preview{height:220px;min-height:220px}.house-options{overflow:visible}}
+
+#fish-panel{position:absolute;z-index:6;right:12px;top:calc(var(--pad-t,12px) + 100px);display:flex;align-items:center;gap:8px;max-width:min(90vw,390px);padding:8px;background:#173f37ed;color:#fff3d0;border:2px solid #d7b16a;border-radius:12px;box-shadow:0 4px 12px #0008}#fish-panel[hidden],#world.ui-modal #fish-panel,#world.driving #fish-panel{display:none!important}#fish-panel strong{font-size:14px}#fish-panel span{font-size:11px;flex:1}#fish-panel button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;min-height:45px;border:1px solid #e6c080;border-radius:9px;background:#234d3d;color:#fff3d0;font-size:9px}#fish-panel .ico{width:20px;height:20px}@media(max-width:500px){#fish-panel{top:calc(var(--pad-t,12px) + 85px);right:6px;max-width:70vw;gap:4px;padding:5px}#fish-panel strong{display:none}}
 `;

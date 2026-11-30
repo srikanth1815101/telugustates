@@ -1,6 +1,7 @@
 import { vehicleCanTravel } from "./vehicle-contacts.js";
 import { syncVehicleRocks } from "./vehicle-rocks.js";
 import { VEHICLES, DEFAULT_VEHICLE } from "./vehicle-catalog.js";
+import { readVehicleStyle, writeVehicleStyle, applyVehiclePaint, UPGRADE_COSTS } from "./vehicle-customization.js";
 import { makeSteeringPivot, prepareWheelSuspension, animateCarWheels } from "./car-wheels.js";
 import { laneSoil } from "./lane-soil.js";
 import { hamletScene, marks, updateRouteLeaves } from "./hamlet-scene.js";
@@ -56,6 +57,8 @@ import { FootCover, surfaceName } from "./foot-cover.js";
 import { loadPeople } from "./art-library.js";
 import { traveller } from "./traveller.js";
 import { createAvatarSkins } from "./avatar-skins.js";
+import { readAppearance, writeAppearance } from "./avatar-appearance.js";
+import { readHouseStyle, writeHouseStyle } from "./house-customization.js";
 import { createVehicleFuel } from "./vehicle-fuel.js";
 import { WalkMotor } from "./walk-motor.js";
 import { loadSurvey, regional, Annotations, horizon } from "./survey.js";
@@ -294,6 +297,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   const inBoundAcre = (mx, my) => !!boundResident &&
     Math.floor(mx) === boundResident.c[0] && Math.floor(my) === boundResident.c[1];
   let farmMode = false;
+  let fishingMode = false;
   const pref = matchMedia("(prefers-reduced-motion:reduce)"),
     gov = new Governor(deviceTier(renderer)),
     tiles = new Tiles(a),
@@ -1197,6 +1201,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     stones.position.copy(l.sc.position).multiplyScalar(-1);
     l.sc.add(stones);
     l.houses = homes.userData.houses;
+    l.homeStyles = homes.userData.homeStyles;
     l.boards = homes.userData.names || [];
     l.walls = homes.userData.walls || [];
     l.solidCentre = null;
@@ -2764,6 +2769,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
 
       // --- fishing: advance the cast FSM every frame ---
       lifeRef.fishing?.tick(h);
+      if (lifeRef._drive && fishingMode) lifeRef.exitFishing();
+      window.__gameUI?.setFishContext?.(fishingMode, lifeRef.fishing?.phase, lifeRef.fishing?.lastCatch());
       // bobber + line visuals ride along with the cast state
       {
         const vz = lifeRef._viz;
@@ -5059,6 +5066,15 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     livestock: null,
     _p: null,
     get hasResident() { return !!boundResident; },
+    getHomeStyle() { return boundResident ? readHouseStyle(boundResident.u) : null; },
+    getHomePreviewData() { return boundResident ? {id:boundResident.u, house:boundResident.house} : null; },
+    getHomeVisual() { return boundResident ? L?.homeStyles?.get(boundResident.u) || null : null; },
+    setHomeStyle(part, colour) {
+      if (!boundResident) return null;
+      const result=writeHouseStyle(boundResident.u, part, colour);
+      if (result && L?.sc) nature(L, false);
+      return result;
+    },
     get canFarm() { const at = this._motor?.(); return !!at && !this._drive && inBoundAcre(at.x, at.y); },
     get farmMode() { return farmMode; },
     setFarmMode(flag) { farmMode = !!flag && this.canFarm; return farmMode; },
@@ -5151,6 +5167,12 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
       return this.setSkin(id);
     },
+    getAppearance() { return readAppearance(); },
+    setAppearance(part, colour) {
+      const result = writeAppearance(part, colour);
+      if (result) avatarSkins.updateAppearance();
+      return result;
+    },
     /** Apply a character skin from Settings ("" = classic walker). */
     async setSkin(id) {
       await this.ready();
@@ -5168,8 +5190,13 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const at = s._motor?.() ?? { x: 0, y: 0 };
       const face = s._face?.(at.x, at.y) ?? { depth: 0 };
       const r = s.fishing.cast(face.depth ?? 0);
-      if (r.ok) s._vizCast?.();
+      if (r.ok) { fishingMode = true; s._vizCast?.(); }
       return r;
+    },
+    exitFishing() {
+      fishingMode = false;
+      this.fishing?.cancel();
+      window.__gameUI?.setFishContext?.(false, "idle", null);
     },
     /** Reel during a bite window; a catch lands in the inventory. */
     async reelFish() {
@@ -5196,11 +5223,32 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       this._vehicle = null;
       if (!v) return;
       this._scene3d?.remove(v.mesh);
-      v.mesh?.traverse(o => { if (o.userData.vehicleLens) { o.geometry.dispose(); o.material.dispose(); } });
+      v.mesh?.traverse(o => {
+        if (o.userData.vehicleLens) { o.geometry.dispose(); o.material.dispose(); }
+        else if (o.userData.ownPaintMaterial) o.material.dispose();
+      });
       v.rig.dispose();
       v.phys.world.free();
     },
     get selectedVehicle() { return selectedVehicle; },
+    getVehicleStyle() { return readVehicleStyle(selectedVehicle); },
+    setVehiclePaint(paint) {
+      const style = writeVehicleStyle(selectedVehicle, {paint});
+      if (style && this._vehicle?.id === selectedVehicle) applyVehiclePaint(this._vehicle.mesh, style.paint);
+      return style;
+    },
+    async upgradeVehicle() {
+      await this.ready();
+      const current = readVehicleStyle(selectedVehicle);
+      const cost = UPGRADE_COSTS[current.level];
+      if (!cost) return {ok:false, why:"max"};
+      if (!this.economy.spend(cost, "vehicle-upgrade").ok) return {ok:false, why:"funds"};
+      const next = writeVehicleStyle(selectedVehicle, {level:current.level+1});
+      if (!next) { this.economy.credit(cost, "vehicle-upgrade-refund"); return {ok:false, why:"storage"}; }
+      if (this._vehicle?.id === selectedVehicle) this._vehicle.rig.setPowerLevel(next.level);
+      await this.persist();
+      return {ok:true, level:next.level, cost};
+    },
     async selectVehicle(id) {
       if (!VEHICLES.some(v => v.id === id) || this._drive) return false;
       if (id === selectedVehicle) return true;
@@ -5281,6 +5329,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       p.syncTiles(0,0); p.flush();
       const mesh = new this._T.Group(), model = tpl.clone(true);
       mesh.add(model);
+      applyVehiclePaint(mesh, readVehicleStyle(vehicleId).paint);
       const wheels = {
         fl: mesh.getObjectByName("DriveCar_FrontLeftWheel"),
         fr: mesh.getObjectByName("DriveCar_FrontRightWheel"),
@@ -5335,6 +5384,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       });
       mesh.userData.wheels = wheels;
       mesh.userData.wheels.flSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fl);
+      rig.setPowerLevel(readVehicleStyle(vehicleId).level);
       mesh.userData.wheels.frSteering = makeSteeringPivot(this._T, mesh.userData.wheels.fr);
       prepareWheelSuspension(mesh.userData.wheels);
       this._scene3d.add(mesh);

@@ -2,6 +2,7 @@ import { indexHome } from "./home-index.js";
 import { doorLeaf } from "./home-interior.js";
 import { registerTerraces } from "./house-ground.js";
 import { nameboard } from "./nameboard.js";
+import { withHouseStyle, readHouseStyles } from "./house-customization.js";
 // Restore the original resident's exterior as the visible collision target; never create new plot records here.
 import * as T from "../vendor/three.module.min.js";
 import {
@@ -68,6 +69,7 @@ export function residents(s, rows, p, tier) {
     col = new T.Color(),
     me = o.matrix.elements;
   let drawn = 0;
+  const houseStyles = readHouseStyles();
   const put = (
     kind,
     shape,
@@ -103,7 +105,9 @@ export function residents(s, rows, p, tier) {
     const d = Math.hypot(p.x - h.centre[0], p.y - h.centre[1]) * ACRE;
     if (d > (tier ? 540 : 285)) continue;
     drawn++;
-    makeHouse(s, h, u, d, tier, put);
+    const styledHouse = withHouseStyle(u, h, houseStyles);
+    makeHouse(s, styledHouse, u, d, tier, put);
+    (group.userData.homeStyles ??= new Map()).set(u, {roof:styledHouse.roof_color,wall:styledHouse.wall_color});
     if (d < 185) walls.push(...compoundWallSegments(s, h));
     if (d < (tier ? 310 : 155)) {
       const leaf = doorLeaf(s, h, u);

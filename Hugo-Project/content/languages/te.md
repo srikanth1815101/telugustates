@@ -127,6 +127,7 @@ code: te
  "game.st.well": "బావి",
  "game.stage": "పెరుగుతోంది",
  "game.steep": "ఇక్కడ చాలా వాలు — నిర్మించలేము",
+ "menu.house": "ఇల్లు",
  "menu.character": "పాత్ర",
  "game.prevChar": "మునుపటి పాత్ర",
  "game.nextChar": "తదుపరి పాత్ర",

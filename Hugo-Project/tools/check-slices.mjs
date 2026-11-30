@@ -108,6 +108,10 @@ const report = {};
   assert.ok(c.kg > 0);
 
   // Escape path: miss the window.
+  const cancelled = createFishing({ minWait: 1, maxWait: 1 });
+  assert(cancelled.cast(1).ok && cancelled.cancel(), "active cast should cancel");
+  assert.equal(cancelled.phase, "idle");
+  assert.equal(cancelled.reel().ok, false, "cancelled cast cannot award fish");
   const f2 = createFishing({ seed: 5, minWait: 0.5, maxWait: 0.6, biteWindow: 0.2 });
   f2.cast(3);
   let ev = null;

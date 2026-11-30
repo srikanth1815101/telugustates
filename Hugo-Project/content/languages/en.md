@@ -127,6 +127,7 @@ code: en
  "game.st.well": "Well",
  "game.stage": "Growing",
  "game.steep": "Too steep to build here",
+ "menu.house": "House",
  "menu.character": "Character",
  "game.prevChar": "Previous character",
  "game.nextChar": "Next character",

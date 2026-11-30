@@ -98,8 +98,7 @@ export function createLobby() {
       el.classList.add("loading");
       status.textContent=document.documentElement.lang === "te" ? "ప్రపంచం సిద్ధమవుతోంది…" : "Preparing your world…";
     }
-    if (tab === "home") document.querySelector("#go-saved-home").click();
-    else if (!booted || document.querySelector("#world")?.hidden) {
+    if (!booted || document.querySelector("#world")?.hidden) {
       const target=await window.__atlasInitialRoute?.() || "#/at/14.2184118,78.4068883";
       if (boot) progress(40, "Loading your starting location…", "మీ ప్రారంభ స్థలాన్ని లోడ్ చేస్తున్నాం…");
       if (location.hash === target) window.dispatchEvent(new Event("hashchange")); else location.hash=target;
@@ -126,7 +125,7 @@ export function createLobby() {
           show();
         } else {
           hide();
-          if (["farm","garage","inventory","journal","character"].includes(tab)) setTimeout(() => window.__gameUI?.openScreen(tab),450);
+          if (["farm","garage","inventory","journal","character","house"].includes(tab)) setTimeout(() => window.__gameUI?.openScreen(tab),450);
           if (tab === "settings") setTimeout(() => document.querySelector("#world-menu")?.click(),450);
           status.textContent=""; el.classList.remove("loading");
         }
@@ -151,12 +150,7 @@ export function createLobby() {
       if (!document.querySelector("#world")?.hidden) document.querySelector("#leave-world")?.click();
       hide();back.hidden=false;document.querySelector("#public-home")?.scrollIntoView();return;
     }
-    if(action==="home") {
-      if(ready && !document.querySelector("#saved-home-box")?.hidden) {launch("home");return;}
-      if(!ready) {status.textContent="Getting the game ready…";return;}
-      if (!document.querySelector("#world")?.hidden) document.querySelector("#leave-world")?.click();
-      hide();back.hidden=false;document.querySelector("#find-card-section")?.scrollIntoView();document.querySelector("#hero-find-btn")?.click();return;
-    }
+    if(action==="home") { launch("house"); return; }
     launch(action==="play" ? null : action);
   });
   return {

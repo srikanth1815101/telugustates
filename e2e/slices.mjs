@@ -202,6 +202,19 @@ await step("fishing: cast → bite → reel → catch", async () => {
   console.log(`   caught ${r.last.kind} ${r.last.kg} kg ✓`);
 });
 
+await step("fishing HUD: active cast and cancellation", async () => {
+  const cast = await page.evaluate(async () => {
+    const L=window.atlasLife, face=L._face;
+    L._face=()=>({depth:2});
+    try { return await L.fish(); } finally { L._face=face; }
+  });
+  assert(cast.ok, "test cast failed");
+  await page.waitForSelector('#fish-panel:not([hidden])', {timeout:10000});
+  await page.click('[data-fish-exit]');
+  assert(await page.evaluate(()=>window.atlasLife.fishing.phase)==='idle', 'cancel should reset fishing phase');
+  assert(await page.$eval('#fish-panel',e=>e.hidden), 'cancel should hide fishing HUD');
+});
+
 // --- 3. vehicle slice -----------------------------------------------------
 await step("vehicle: guest cannot spawn a car (resident journey covered by test:car-mode)", async () => {
   const result = await page.evaluate(async () => ({ vehicle: await window.atlasLife.spawnVehicle(), driving: window.atlasLife.enterVehicle() }));

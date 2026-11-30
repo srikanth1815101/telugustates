@@ -516,7 +516,13 @@ not a road route and the parked position does not survive a world restart.
 The new artwork is an AI-assisted derivative of reference images supplied by
 the user; underlying reference rights have not been independently verified.
 The lobby layout is reference-inspired, not a pixel-exact recreation. The game
-world is a different 3D scene; independent avatar clothing/hair/colors, vehicle
-upgrades and house customization are not yet implemented. Fishing and farming
-also do not yet match the supplied screen layouts. Physical Android graphics,
-performance, and installation were not checked in this follow-up.
+world is a different 3D scene. Subsequent work adds device-local avatar material
+colours and an actual 3D profile preview, a per-vehicle paint tint and three
+paid engine levels, and per-resident roof/wall colours with a 3D house preview.
+These are partial customizations: there is no independent selection of garment
+or hairstyle meshes, vehicle ownership/purchasing, roof shapes, furnishings or
+garden customization. Avatar models that combine clothing cannot separately
+colour every garment. The fishing HUD has cast status and cancellation, but
+fishing and farming still do not match the supplied screen layouts. Physical
+Android graphics, performance, and installation were not checked in this
+follow-up. The follow-up changes are not deployed.

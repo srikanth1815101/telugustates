@@ -66,6 +66,11 @@ export function createFishing(opts = {}) {
       emit("cast", { casts });
       return { ok: true };
     },
+    /** Cancel an active line without consuming or awarding a catch. */
+    cancel() {
+      if (phase !== "waiting" && phase !== "bite") return false;
+      phase = "idle"; timer = 0; emit("cancel", {}); return true;
+    },
     /** Advance the cast; returns 'bite' events this tick. */
     tick(dt) {
       if (phase === "waiting") {
