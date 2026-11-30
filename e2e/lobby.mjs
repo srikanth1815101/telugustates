@@ -32,9 +32,26 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.setUserAgent('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36');
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.evaluateOnNewDocument(() => {
+   window.__startupFrames = [];
+   const sample = () => {
+     const home = document.querySelector('#public-home');
+     if (home) {
+       const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+       const overlay = top?.closest('#initial-splash, #game-lobby');
+       window.__startupFrames.push({overlay: overlay?.id || null, hash: location.hash});
+       const lobby = document.querySelector('#game-lobby');
+       if (lobby && !lobby.hidden && !lobby.classList.contains('booting')) return;
+     }
+     requestAnimationFrame(sample);
+   };
+   requestAnimationFrame(sample);
+ });
  await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForSelector('#game-lobby.booting:not([hidden])');
  await page.waitForSelector('#game-lobby:not(.booting):not([hidden])',{timeout:180000});
+ const frames = await page.evaluate(()=>window.__startupFrames);
+ assert.ok(frames.length && frames.every(f=>f.overlay), `community page exposed during startup: ${JSON.stringify(frames.filter(f=>!f.overlay).slice(0,5))}`);
  assert.ok(await page.evaluate(()=>window.atlasWalk?.snapshot()?.ready),'world should load without a click');
  assert.equal(await page.evaluate(()=>location.hash),'','preload must not turn a home reload into a deep link');
  assert.match(await page.$eval('.lobby-build',e=>e.textContent), /^BUILD (?:[a-f0-9]{7,12}|unknown|source)(?:\+changes)?$/i);
@@ -96,9 +113,27 @@ try {
  assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'char_m_farmer','latest skin selection lost');
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));
  await page.waitForSelector('[data-find-home]');
+ await page.waitForSelector('.garage-stage canvas',{timeout:60000});
+ const garageLayout = await page.evaluate(()=>{
+   const stage=document.querySelector('.garage-stage').getBoundingClientRect();
+   const canvas=document.querySelector('.garage-stage canvas').getBoundingClientRect();
+   const list=document.querySelector('.garage-list').getBoundingClientRect();
+   return {contained:canvas.top>=stage.top-1 && canvas.bottom<=stage.bottom+1, separated:canvas.top>=list.bottom-1};
+ });
+ assert.ok(garageLayout.contained && garageLayout.separated, `garage preview overlaps controls: ${JSON.stringify(garageLayout)}`);
  await page.screenshot({path:'docs/audit/13-garage-412x915.png'});
  assert.equal(await page.$('[data-ride]'),null,'garage should not sell vehicles');
  assert.equal(await page.$('[data-refuel]'),null,'guest should not have a tank');
+ await page.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const landscapeGarage = await page.evaluate(()=>{
+   const stage=document.querySelector('.garage-stage').getBoundingClientRect();
+   const options=document.querySelector('.garage-options').getBoundingClientRect();
+   const filters=document.querySelector('.garage-categories').getBoundingClientRect();
+   const details=document.querySelector('.garage-details').getBoundingClientRect();
+   return {stageBottom:stage.bottom, optionsTop:options.top, filterRight:filters.right, stageLeft:stage.left, stageRight:stage.right, detailsLeft:details.left};
+ });
+ assert.ok(landscapeGarage.stageBottom<=landscapeGarage.optionsTop+1 && landscapeGarage.filterRight<=landscapeGarage.stageLeft+1 && landscapeGarage.stageRight<=landscapeGarage.detailsLeft+1, `landscape garage layout overlaps: ${JSON.stringify(landscapeGarage)}`);
+ await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
  assert.ok(await page.$('[data-test-drive]'),'guest needs a test drive action');
  assert.equal(await page.evaluate(()=>!!window.atlasLife._vehicle),false,'guest has a car');
  await page.click('#gs-close');

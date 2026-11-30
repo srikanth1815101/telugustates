@@ -541,3 +541,21 @@ reported 233 diagnostics on this branch versus 244 at commit `a05f33d`); the exi
 `@ts-check` in parts of a primarily JavaScript codebase. A synthetic web-payload
 archive verified 6,683 built files and 30,749 local links; it was not a signed
 APK and does not establish installability on a device.
+
+## Startup and interface follow-up
+
+The initial splash is the first body element, and the old community page is
+kept out of view until the lobby overlay is ready. The community page remains
+available through its lobby control. The portrait garage preview is contained
+within its own stage; landscape garage filters, stage, carousel, and details
+use separate grid areas. Lobby, settings, inventory and customization chrome
+use a shared dark-teal, wood and gold palette. The garage and character scenes
+are AI-generated backgrounds derived from user-supplied references; their
+underlying reference rights have not been independently verified.
+
+These changes are not an exact recreation of the references. The backgrounds
+are illustrations and the supplied vehicle and avatar models, world geometry,
+lighting, props and animations differ significantly from the mockups. Portrait
+screens necessarily rearrange the landscape compositions. Pixel-accurate,
+interactive parity would require suitable authored 3D models, environments,
+animations and layered UI artwork, plus visual review on real target devices.

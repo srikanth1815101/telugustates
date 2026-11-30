@@ -2503,6 +2503,24 @@
    "license": "User-provided reference / project derivative",
    "sha256": "abeb89bba260eb001f312cd9cbb442e20ca525d4b39339c00f623b75c5cffa04",
    "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/garage-scene.jpg",
+   "name": "Village garage backdrop",
+   "author": "AI-generated edit for Telugu States",
+   "source": "AI-assisted edit of a user-supplied reference image; underlying reference rights not independently verified",
+   "license": "User-provided reference / project derivative",
+   "sha256": "ebb0d45f0b8aba0321cf3d13fee2382bb067997a5a04d9d2d8dd0cf6b02f0c66",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/character-scene.jpg",
+   "name": "Village character backdrop",
+   "author": "AI-generated edit for Telugu States",
+   "source": "AI-assisted edit of a user-supplied reference image; underlying reference rights not independently verified",
+   "license": "User-provided reference / project derivative",
+   "sha256": "3c306da1c63c996383235be6f5b8750b5fad8230fed1c0dacedc9d28024ddbbe",
+   "verified_on": "2026-11-28"
   }
  ]
 }

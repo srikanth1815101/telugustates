@@ -50,3 +50,12 @@ body.lobby-active{overflow:hidden}
 }
 @media(max-width:600px) and (orientation:portrait){.loading-bottom{width:85vw}.loading-sign{font-size:26px}.loading-track{height:32px}.lobby-character{left:2%;width:42%;height:43%;bottom:25%}}
 @media(orientation:landscape){.lobby-brand h1{font-size:clamp(17px,2.1vw,33px)}.lobby-top{left:30%}}
+
+/* Keep the community page from painting underneath the startup overlay. */
+body.game-starting > :not(#initial-splash):not(script):not(noscript){visibility:hidden}
+body.lobby-active #public-home,body.lobby-active > header.top,body.lobby-active > footer{visibility:hidden}
+@media(max-width:600px) and (orientation:portrait){
+ .lobby-player,.lobby-top-actions button,.lobby-card,.lobby-nav button{background:linear-gradient(160deg,#183b3beF,#092426f7);border-color:#aa8b58;box-shadow:inset 0 1px 3px #f9dd8e66,0 3px 6px #1b100ab5;border-radius:6px}
+ .lobby-card strong,.lobby-nav button{font-family:Georgia,serif!important}
+ .lobby-play{border-radius:7px;border-color:#ffd987;background:linear-gradient(#fff2b0,#ffcb42 48%,#d88b12);box-shadow:inset 0 1px 4px #fff9c7,0 4px 0 #89500b,0 8px 14px #0008}
+}

@@ -44,7 +44,6 @@ export function createLobby() {
   build.setAttribute("aria-label", `Game build ${revision}`);
   el.querySelector(".lobby-art-note").append(document.createTextNode(" · "), build);
   document.body.append(el);
-  document.querySelector("#initial-splash")?.remove();
   const copy = {
     en: {loading:"LOADING",player:"YOUR ADVENTURE",world:"TELUGU STATES",community:"COMMUNITY",kicker:"YOUR WORLD AWAITS",home:"MY HOUSE",acre:"YOUR ACRE",district:"WORLD MAP",explore:"Explore the states",play:"PLAY",character:"CHARACTER",garage:"GARAGE",farm:"FARM",map:"MAP",inventory:"INVENTORY",quests:"QUESTS",questHint:"See your adventures",settings:"SETTINGS",artNote:"LOBBY ARTWORK · IN-GAME VISUALS DIFFER"},
     te: {loading:"లోడ్ అవుతోంది",player:"మీ ప్రయాణం",world:"తెలుగు రాష్ట్రాలు",community:"కమ్యూనిటీ",kicker:"మీ ప్రపంచం సిద్ధంగా ఉంది",home:"నా ఇల్లు",acre:"నా ఎకరం",district:"ప్రపంచ పటం",explore:"రాష్ట్రాలను అన్వేషించండి",play:"ఆడండి",character:"పాత్ర",garage:"గ్యారేజ్",farm:"వ్యవసాయం",map:"పటం",inventory:"వస్తువులు",quests:"పనులు",questHint:"మీ ప్రయాణం చూడండి",settings:"అమరికలు",artNote:"లాబీ చిత్రం · గేమ్ దృశ్యాలు భిన్నంగా ఉంటాయి"},
@@ -71,6 +70,9 @@ export function createLobby() {
   function hide() { el.hidden=true; document.body.classList.remove("lobby-active"); }
   const initialHome = !location.hash.startsWith("#/") && !/[?&]perf=1(?:&|$)/.test(location.search);
   if (initialHome) { el.classList.add("booting"); show(); } else hide();
+  // Switch overlays before revealing the document, including on slow devices.
+  document.querySelector("#initial-splash")?.remove();
+  document.body.classList.remove("game-starting");
   window.addEventListener("languagechange-atlas", translate);
   window.addEventListener("atlas:return-lobby", () => { el.classList.remove("booting"); show(); });
   let ready=false, busy=false, booted=false;
