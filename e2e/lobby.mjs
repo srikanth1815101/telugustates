@@ -31,8 +31,9 @@ try {
  const page=await browser.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.setUserAgent('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36');
- await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:2});
  await page.evaluateOnNewDocument(() => {
+   window.__atlasPreviewDiagnostics = true;
    window.__startupFrames = [];
    const sample = () => {
      const home = document.querySelector('#public-home');
@@ -53,6 +54,10 @@ try {
  const frames = await page.evaluate(()=>window.__startupFrames);
  assert.ok(frames.length && frames.every(f=>f.overlay), `community page exposed during startup: ${JSON.stringify(frames.filter(f=>!f.overlay).slice(0,5))}`);
  assert.ok(await page.evaluate(()=>window.atlasWalk?.snapshot()?.ready),'world should load without a click');
+ await page.waitForSelector('.lobby-character canvas',{timeout:60000});
+ await page.waitForFunction(()=>Number(document.querySelector('.lobby-character canvas')?.dataset.previewCoverage)>.02,{timeout:30000});
+ const previewSize = await page.$eval('.lobby-character canvas', c => ({css:[c.clientWidth,c.clientHeight], pixels:[c.width,c.height]}));
+ assert.ok(previewSize.css[0] > 50 && previewSize.css[1] > 100 && previewSize.pixels[0] >= previewSize.css[0]*1.9 && previewSize.pixels[1] >= previewSize.css[1]*1.9, `lobby model must render at device resolution: ${JSON.stringify(previewSize)}`);
  assert.equal(await page.evaluate(()=>location.hash),'','preload must not turn a home reload into a deep link');
  assert.match(await page.$eval('.lobby-build',e=>e.textContent), /^BUILD (?:[a-f0-9]{7,12}|unknown|source)(?:\+changes)?$/i);
  await page.waitForFunction(()=>document.querySelector('#district-grid')?.children.length>0,{timeout:120000});
@@ -107,6 +112,8 @@ try {
  assert.ok(marketContrast.ratio>=4.5,`market text contrast ${JSON.stringify(marketContrast)}`);
  await page.waitForFunction(()=>window.__avatarSkins?.id==='real_male' && window.__avatarSkins.visible,{timeout:60000});
  assert.equal(await page.evaluate(()=>window.atlasLife.getAvatar().skin),'real_male','new players should start with the animated male character');
+ assert.equal(await page.evaluate(()=>window.__avatarSkins.appearanceRoot.getObjectByName('player_LOD0')?.visible),true,'world must use the full-detail male model');
+ assert.equal(await page.evaluate(()=>window.__avatarSkins.appearanceRoot.getObjectByName('player_LOD1')?.visible),false,'lower-detail male model must not be drawn on top');
  assert.equal(await page.evaluate(()=>window.__avatarSkins.playAction()),true,'realistic male interaction animation missing');
  await page.evaluate(async()=>{await Promise.all([window.atlasLife.setAvatar('char_f_worker'),window.atlasLife.setAvatar('char_m_farmer')]);});
  await page.waitForFunction(()=>window.__avatarSkins?.id==='char_m_farmer' && window.__avatarSkins.visible,{timeout:60000});
@@ -114,6 +121,12 @@ try {
  await page.evaluate(()=>window.__gameUI.openScreen('garage'));
  await page.waitForSelector('[data-find-home]');
  await page.waitForSelector('.garage-stage canvas',{timeout:60000});
+ const tabLayout = await page.evaluate(()=>[...document.querySelectorAll('.gs-tabs button')].map(b=>({text:b.textContent.trim(),fits:b.scrollHeight<=b.clientHeight+1})));
+ assert.ok(tabLayout.every(b=>b.fits), `game tab labels are clipped: ${JSON.stringify(tabLayout)}`);
+ const cardStatusVisible=await page.evaluate(()=>{const panel=document.querySelector('.garage-options').getBoundingClientRect();const label=document.querySelector('.garage-options button small').getBoundingClientRect();return label.height>0 && label.top>=panel.top && label.bottom<=panel.bottom;});
+ assert.ok(cardStatusVisible,'vehicle ownership/price is clipped in the portrait carousel');
+
+ await page.waitForFunction(()=>Number(document.querySelector('.garage-stage canvas')?.dataset.previewCoverage)>.02,{timeout:30000});
  const garageLayout = await page.evaluate(()=>{
    const stage=document.querySelector('.garage-stage').getBoundingClientRect();
    const canvas=document.querySelector('.garage-stage canvas').getBoundingClientRect();
@@ -125,6 +138,7 @@ try {
  assert.equal(await page.$('[data-ride]'),null,'garage should not sell vehicles');
  assert.equal(await page.$('[data-refuel]'),null,'guest should not have a tank');
  await page.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.waitForFunction(()=>{const c=document.querySelector('.garage-stage canvas');return c && Math.abs(c.width-c.clientWidth)<3 && Math.abs(c.height-c.clientHeight)<3 && Number(c.dataset.previewCoverage)>.02},{timeout:30000});
  const landscapeGarage = await page.evaluate(()=>{
    const stage=document.querySelector('.garage-stage').getBoundingClientRect();
    const options=document.querySelector('.garage-options').getBoundingClientRect();
@@ -156,8 +170,10 @@ try {
  console.log('PASS community atlas remains accessible');
  await page.click('[data-lobby=character]');
  await page.waitForFunction(()=>document.querySelector('#game-lobby').hidden && document.querySelector('#game-screens:not([hidden]) .character-stage'),{timeout:120000});
+ await page.waitForFunction(()=>Number(document.querySelector('.character-portrait canvas')?.dataset.previewCoverage)>.02,{timeout:60000});
  await page.screenshot({path:'docs/audit/25-character-settings.png'});
  await page.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.waitForFunction(()=>{const stage=document.querySelector('.character-stage'), canvas=document.querySelector('.character-portrait canvas');return canvas && canvas.clientHeight>=stage.clientHeight*.9 && Math.abs(canvas.height-canvas.clientHeight)<3 && Number(canvas.dataset.previewCoverage)>.02},{timeout:30000});
  await page.screenshot({path:'docs/audit/26-character-landscape.png'});
  await page.click('[data-avatar-group=female]');
  assert.ok(await page.$('[data-avatar="char_f_worker"]'),'female filter missing worker preset');
@@ -183,6 +199,15 @@ try {
  await page.click('#gs-lobby');
  await page.waitForSelector('#game-lobby:not([hidden])');
  assert.ok(await page.$eval('.lobby-character img',e=>e.src.includes('char_m_casual.png')),'lobby did not reflect character selection');
+ await page.click('[data-lobby=character]');
+ await page.waitForSelector('#game-screens:not([hidden]) [data-avatar-group=female]',{visible:true,timeout:60000});
+ await page.click('#game-screens:not([hidden]) [data-avatar-group=female]');
+ await page.waitForSelector('#game-screens:not([hidden]) [data-avatar="classic-woman"]',{visible:true,timeout:60000});
+ await page.click('#game-screens:not([hidden]) [data-avatar="classic-woman"]');
+ await page.waitForFunction(()=>!window.atlasLife.getAvatar().skin && window.atlasLife.getAvatar().walker==='woman' && Number(document.querySelector('.character-portrait canvas')?.dataset.previewCoverage)>.02,{timeout:60000});
+ await page.click('#gs-lobby');
+ await page.waitForFunction(()=>!document.querySelector('#game-lobby').hidden && Number(document.querySelector('.lobby-character canvas')?.dataset.previewCoverage)>.02,{timeout:60000});
+ console.log('PASS classic walker appears in character and lobby previews');
  console.log('PASS character filters, selection and lobby return');
  assert.deepEqual(errors,[]);
  // Release the first WebGL scene before opening another: otherwise software

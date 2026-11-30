@@ -5193,6 +5193,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     getAvatar() {
       return { skin: prefs.skin || "", walker: prefs.walker };
     },
+    // Read-only source for an isolated preview; the renderer clones it.
+    getAvatarPreviewRoot() { return prefs.skin ? avatarSkins?.appearanceRoot : walker.group; },
     /**
      * Settings carousel applies a pick: "classic-man" / "classic-woman"
      * rebuild the procedural walker, anything else is a pack skin id.

@@ -534,10 +534,11 @@ local save, with queued snapshots to avoid out-of-order ordinary writes.
 Browser automation and unit checks are not substitutes for an installed APK,
 physical Android/Brave testing, exhaustive art review or long-distance vehicle
 and obstacle testing. The higher mobile resolution/antialiasing can affect
-performance on weaker phones. This branch work has not been deployed.
+performance on weaker phones. An earlier branch revision was deployed; the
+subsequent startup and visual follow-up has not been deployed.
 
 The repository's TypeScript check is not currently clean (`npm run typecheck`
-reported 233 diagnostics on this branch versus 244 at commit `a05f33d`); the existing check script uses
+reported 232 diagnostics after the visual follow-up versus 244 at commit `a05f33d`); the existing check script uses
 `@ts-check` in parts of a primarily JavaScript codebase. A synthetic web-payload
 archive verified 6,683 built files and 30,749 local links; it was not a signed
 APK and does not establish installability on a device.
@@ -559,3 +560,26 @@ lighting, props and animations differ significantly from the mockups. Portrait
 screens necessarily rearrange the landscape compositions. Pixel-accurate,
 interactive parity would require suitable authored 3D models, environments,
 animations and layered UI artwork, plus visual review on real target devices.
+
+## Reference-art and model-preview follow-up
+
+The lobby and game panels use scalable wood/teal, gold and parchment plaque
+art with live English/Telugu text. Landscape garage puts its filters, vehicle,
+carousel and customizations in separate regions; portrait rearranges them so
+the controls remain touchable. The selected actor is rendered in the lobby
+and character screen from an isolated clone of the in-world model; the
+realistic male uses its higher-detail 45,000-triangle LOD0 in the world and
+preview. Vehicle, character and
+house preview cameras fit the model bounds, resize with the viewport and use
+up to 2x device pixel ratio with a two-megapixel cap. Preview scenes are
+static and disposed when closed. The older statement about a still lobby
+figure no longer applies when a model preview loads; an image is retained as
+a fallback. Other underlying game assets are unchanged. The more detailed in-world avatar
+may cost performance on low-tier devices.
+
+The mockups are flattened images, and these redrawn plaques, system icon paths,
+licensed fonts and generated backgrounds are not pixel-identical artwork. The
+full 3D world and vehicle meshes also remain the ones actually shipped. The
+reference rightsholders and generated-background derivative rights remain
+unverified. Android hardware performance and real-device display still need
+verification; the test browser uses software rendering.

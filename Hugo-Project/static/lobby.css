@@ -59,3 +59,42 @@ body.lobby-active #public-home,body.lobby-active > header.top,body.lobby-active 
  .lobby-card strong,.lobby-nav button{font-family:Georgia,serif!important}
  .lobby-play{border-radius:7px;border-color:#ffd987;background:linear-gradient(#fff2b0,#ffcb42 48%,#d88b12);box-shadow:inset 0 1px 4px #fff9c7,0 4px 0 #89500b,0 8px 14px #0008}
 }
+
+/* Scalable, individually drawn UI plaques: text and controls remain live. */
+#game-lobby{font-family:Manrope,NotoTelugu,system-ui,sans-serif}
+.lobby-player,.lobby-top-actions button,.lobby-card,.lobby-nav button{
+ border:12px solid transparent;border-image:url('/art/ui/teal-plaque.svg') 24 fill / 12px / 0 stretch;
+ background:transparent;box-shadow:0 4px 8px #160d0ab5;border-radius:0;color:#fff2d7;
+}
+.lobby-play{border:13px solid transparent;border-image:url('/art/ui/gold-plaque.svg') 24 fill / 13px / 0 stretch;background:transparent;box-shadow:0 5px 15px #2d1909a8;color:#2d1b0c!important;border-radius:0;text-shadow:0 1px #ffeca2}
+.lobby-nav button:first-child{border-image:url('/art/ui/teal-plaque.svg') 24 fill / 12px / 0 stretch;box-shadow:0 4px 8px #160d0ab5}
+.lobby-nav-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.1}
+.lobby-nav-copy b,.lobby-card strong{font-family:Fraunces,NotoTelugu,Georgia,serif;font-weight:800;text-shadow:0 2px 2px #071c1c}
+.lobby-nav-copy small{font:600 10px Manrope,NotoTelugu,sans-serif;color:#f4e7c8;text-shadow:0 1px #071c1c}
+.lobby-player b,.lobby-wallet b{color:#fff4d7}.lobby-top-actions .lobby-wallet{border-radius:0}
+.lobby-resources{display:flex;gap:2px;align-items:center;padding:3px 7px;color:#fff0ce;background:#0d2526e8;border:1px solid #a67e48;border-radius:7px}
+.lobby-resources span{display:flex;align-items:center;gap:3px;padding:0 4px;border-right:1px solid #b5976233;font-size:12px}.lobby-resources span:last-child{border:0}.lobby-resources svg{width:19px!important;height:19px!important;color:#ffd16f}
+.lobby-character{overflow:hidden}.lobby-character canvas{width:100%;height:100%;object-fit:contain}.lobby-character [hidden]{display:none!important}
+.loading-sign{border:14px solid transparent;border-image:url('/art/ui/parchment.svg') 28 fill / 14px / 0 stretch;background:transparent;border-radius:0;color:#3b2412}
+.loading-track{border:8px solid transparent;border-image:url('/art/ui/gold-plaque.svg') 24 fill / 8px / 0 stretch;background:#102327;border-radius:0}
+@media(orientation:landscape){
+ .lobby-top{left:27%;right:1%}.lobby-top-actions{align-items:stretch}.lobby-top-actions button{min-width:42px}.lobby-player{min-width:150px}
+ .lobby-nav{gap:1px}.lobby-nav button{padding:2px 10px;font-size:clamp(11px,1.6vw,21px)!important}.lobby-nav button svg{color:#f5d695}.lobby-nav-copy small{font-size:clamp(8px,.85vw,12px)}
+ .lobby-play-area{left:1.4%;top:16%;width:22%}.lobby-play{font-family:Fraunces,Georgia,serif!important;font-style:italic}
+ .lobby-card{border-radius:0}.lobby-card strong{font-size:clamp(11px,1.4vw,17px)}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .lobby-top{left:6px;right:6px}.lobby-player{height:48px;min-width:0;max-width:39%;padding:0 7px 0 4px}.lobby-player img{width:34px;height:34px}.lobby-player b{font-size:9px}.lobby-player small{font-size:7px}
+ .lobby-top-actions{position:relative;gap:2px}.lobby-top-actions button{height:44px;padding:0 5px;font-size:8px!important}.lobby-top-actions button svg{width:16px;height:16px}.lobby-resources{position:absolute;right:0;top:47px;white-space:nowrap}.lobby-resources span{font-size:9px;padding:0 2px}.lobby-resources svg{width:14px!important;height:14px!important}
+ .lobby-brand{top:10.5%;left:50%;width:100%;pointer-events:none}.lobby-brand img{width:65px}.lobby-brand h1{font:italic 900 26px Fraunces,Georgia,serif}.lobby-brand small{font-size:8px;margin-top:4px}
+ .lobby-nav{left:4px;top:24%;bottom:auto;width:35%;height:60%;transform:none;display:flex;flex-direction:column;justify-content:stretch;gap:1px}
+ .lobby-nav button{flex:1;min-height:0;padding:1px 5px;gap:3px;flex-direction:row;justify-content:flex-start;text-align:left;font-size:10px!important}.lobby-nav button svg{width:22px!important;height:22px!important;flex:none;color:#f5d695}.lobby-nav-copy small{font-size:7px;line-height:1.05}
+ .lobby-character{left:27%;width:51%;height:53%;bottom:13%}.lobby-side{right:4px;top:31%;width:36%;gap:3px}.lobby-card{min-height:50px;padding:2px 5px}.lobby-card svg{width:17px!important;height:17px!important}.lobby-card strong{font-size:10px}.lobby-card small{font-size:8px}
+ .lobby-play-area{left:auto;right:4%;bottom:6%;transform:none;width:56%}.lobby-play{min-height:56px;font-size:22px!important}.lobby-art-note{font-size:6px}
+}
+.lobby-side{grid-template-columns:minmax(0,1fr);min-width:0}.lobby-card{min-width:0}.lobby-card span{min-width:0}
+@media (orientation:landscape) and (max-width:1000px){
+ .lobby-top{left:26%;right:1%;gap:3px}.lobby-player{min-width:120px;padding-right:5px}.lobby-top-actions{gap:2px}.lobby-top-actions button{padding:0 5px;font-size:9px!important}.lobby-top-actions [data-lobby=community] span{display:none}.lobby-resources{padding:2px}.lobby-resources span{padding:0 2px;font-size:9px}.lobby-resources svg{width:14px!important;height:14px!important}
+}
+@media (orientation:landscape) and (max-width:760px){.lobby-resources{display:none}}
+@media (orientation:landscape) and (max-width:1000px){.lobby-brand{gap:2px}.lobby-brand img{width:36px}.lobby-brand h1{font-size:clamp(12px,1.7vw,17px)}}

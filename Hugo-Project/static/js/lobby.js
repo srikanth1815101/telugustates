@@ -13,7 +13,7 @@ export function createLobby() {
     <div class="lobby-main">
       <header class="lobby-top">
         <button class="lobby-player" data-lobby="character"><img class="lobby-avatar-icon" src="${url("art/real-male-preview.png")}" alt=""><span><b data-copy="player">YOUR ADVENTURE</b><small data-copy="world">TELUGU STATES</small></span></button>
-        <div class="lobby-top-actions"><button class="lobby-wallet" data-lobby="inventory" aria-label="Open inventory and view your rupees">${icon("rupee")}<b>—</b></button><button data-lobby="community" aria-label="Community atlas">${icon("map")}<span data-copy="community">COMMUNITY</span></button><button data-lobby="language" aria-label="Switch language">${icon("language")}<span>EN / తెలుగు</span></button></div>
+        <div class="lobby-top-actions"><button class="lobby-wallet" data-lobby="inventory" aria-label="Open inventory and view your rupees">${icon("rupee")}<b>—</b></button><div class="lobby-resources" aria-label="Inventory resources"><span title="Food">${icon("wheat")}<b data-resource="food">0</b></span><span title="Water">${icon("water")}<b data-resource="water">0</b></span><span title="Gold">${icon("coins")}<b data-resource="gold">0</b></span></div><button data-lobby="community" aria-label="Community atlas">${icon("map")}<span data-copy="community">COMMUNITY</span></button><button data-lobby="language" aria-label="Switch language">${icon("language")}<span>EN / తెలుగు</span></button></div>
       </header>
       <div class="lobby-character" aria-hidden="true"><img src="${url("art/real-male-preview.png")}" alt=""></div>
       <div class="lobby-brand"><img src="${url("art/logo-128.png")}" alt=""><h1>TELUGU <em>STATES</em></h1><small data-copy="kicker">YOUR WORLD AWAITS</small></div>
@@ -24,13 +24,13 @@ export function createLobby() {
       </aside>
       <div class="lobby-play-area"><button class="lobby-play" data-lobby="play">${icon("play")}<span data-copy="play">PLAY</span></button><p class="lobby-status" role="status" aria-live="polite"></p></div>
       <nav class="lobby-nav" aria-label="Game tabs">
-        <button data-lobby="character">${icon("walk")}<span data-copy="character">CHARACTER</span></button>
-        <button data-lobby="garage">${icon("buggy")}<span data-copy="garage">GARAGE</span></button>
-        <button data-lobby="farm">${icon("sow")}<span data-copy="farm">FARM</span></button>
-        <button data-lobby="community">${icon("map")}<span data-copy="map">MAP</span></button>
-        <button data-lobby="inventory">${icon("backpack")}<span data-copy="inventory">INVENTORY</span></button>
-        <button data-lobby="journal">${icon("journal")}<span data-copy="quests">QUESTS</span></button>
-        <button data-lobby="settings">${icon("settings")}<span data-copy="settings">SETTINGS</span></button>
+        <button data-lobby="character">${icon("walk")}<span class="lobby-nav-copy"><b data-copy="character">CHARACTER</b><small data-copy="characterSub">Character & outfits</small></span></button>
+        <button data-lobby="garage">${icon("buggy")}<span class="lobby-nav-copy"><b data-copy="garage">GARAGE</b><small data-copy="garageSub">Vehicles & upgrades</small></span></button>
+        <button data-lobby="farm">${icon("sow")}<span class="lobby-nav-copy"><b data-copy="farm">FARM</b><small data-copy="farmSub">Your acre & crops</small></span></button>
+        <button data-lobby="community">${icon("map")}<span class="lobby-nav-copy"><b data-copy="map">MAP</b><small data-copy="mapSub">Explore the states</small></span></button>
+        <button data-lobby="inventory">${icon("backpack")}<span class="lobby-nav-copy"><b data-copy="inventory">INVENTORY</b><small data-copy="inventorySub">Items & resources</small></span></button>
+        <button data-lobby="home">${icon("home")}<span class="lobby-nav-copy"><b data-copy="houseNav">HOUSE</b><small data-copy="houseNavSub">Build & customize</small></span></button>
+        <button data-lobby="settings">${icon("settings")}<span class="lobby-nav-copy"><b data-copy="settings">SETTINGS</b><small data-copy="settingsSub">Graphics & controls</small></span></button>
       </nav>
       <p class="lobby-art-note" data-copy="artNote">LOBBY ARTWORK · IN-GAME VISUALS DIFFER</p>
     </div>
@@ -45,14 +45,37 @@ export function createLobby() {
   el.querySelector(".lobby-art-note").append(document.createTextNode(" · "), build);
   document.body.append(el);
   const copy = {
-    en: {loading:"LOADING",player:"YOUR ADVENTURE",world:"TELUGU STATES",community:"COMMUNITY",kicker:"YOUR WORLD AWAITS",home:"MY HOUSE",acre:"YOUR ACRE",district:"WORLD MAP",explore:"Explore the states",play:"PLAY",character:"CHARACTER",garage:"GARAGE",farm:"FARM",map:"MAP",inventory:"INVENTORY",quests:"QUESTS",questHint:"See your adventures",settings:"SETTINGS",artNote:"LOBBY ARTWORK · IN-GAME VISUALS DIFFER"},
-    te: {loading:"లోడ్ అవుతోంది",player:"మీ ప్రయాణం",world:"తెలుగు రాష్ట్రాలు",community:"కమ్యూనిటీ",kicker:"మీ ప్రపంచం సిద్ధంగా ఉంది",home:"నా ఇల్లు",acre:"నా ఎకరం",district:"ప్రపంచ పటం",explore:"రాష్ట్రాలను అన్వేషించండి",play:"ఆడండి",character:"పాత్ర",garage:"గ్యారేజ్",farm:"వ్యవసాయం",map:"పటం",inventory:"వస్తువులు",quests:"పనులు",questHint:"మీ ప్రయాణం చూడండి",settings:"అమరికలు",artNote:"లాబీ చిత్రం · గేమ్ దృశ్యాలు భిన్నంగా ఉంటాయి"},
+    en: {loading:"LOADING",player:"YOUR ADVENTURE",world:"TELUGU STATES",community:"COMMUNITY",kicker:"YOUR WORLD AWAITS",home:"MY HOUSE",acre:"YOUR ACRE",district:"WORLD MAP",explore:"Explore the states",play:"PLAY",character:"CHARACTER",garage:"GARAGE",farm:"FARM",map:"MAP",inventory:"INVENTORY",quests:"QUESTS",questHint:"See your adventures",settings:"SETTINGS",houseNav:"HOUSE",houseNavSub:"Build & customize",characterSub:"Character & outfits",garageSub:"Vehicles & upgrades",farmSub:"Your acre & crops",mapSub:"Explore the states",inventorySub:"Items & resources",questsSub:"Your adventures",settingsSub:"Graphics & controls",artNote:"LOBBY ARTWORK · IN-GAME VISUALS DIFFER"},
+    te: {loading:"లోడ్ అవుతోంది",player:"మీ ప్రయాణం",world:"తెలుగు రాష్ట్రాలు",community:"కమ్యూనిటీ",kicker:"మీ ప్రపంచం సిద్ధంగా ఉంది",home:"నా ఇల్లు",acre:"నా ఎకరం",district:"ప్రపంచ పటం",explore:"రాష్ట్రాలను అన్వేషించండి",play:"ఆడండి",character:"పాత్ర",garage:"గ్యారేజ్",farm:"వ్యవసాయం",map:"పటం",inventory:"వస్తువులు",quests:"పనులు",questHint:"మీ ప్రయాణం చూడండి",settings:"అమరికలు",houseNav:"ఇల్లు",houseNavSub:"ఇంటి అలంకరణ",characterSub:"పాత్ర మరియు దుస్తులు",garageSub:"వాహనాలు మరియు మెరుగుదలలు",farmSub:"ఎకరం మరియు పంటలు",mapSub:"రాష్ట్రాలను చూడండి",inventorySub:"వస్తువులు మరియు వనరులు",questsSub:"మీ ప్రయాణం",settingsSub:"గ్రాఫిక్స్ మరియు నియంత్రణలు",artNote:"లాబీ చిత్రం · గేమ్ దృశ్యాలు భిన్నంగా ఉంటాయి"},
   };
   function translate() { const dict=copy[document.documentElement.lang === "te" ? "te" : "en"]; for (const n of el.querySelectorAll("[data-copy]")) { if(n.dataset.copy === "artNote") n.firstChild.textContent=dict.artNote; else n.textContent=dict[n.dataset.copy]; } }
   const back = document.createElement("button");
   back.type="button"; back.className="lobby-return"; back.textContent="← GAME LOBBY"; back.hidden=true;
   document.body.append(back);
   back.addEventListener("click", show);
+  let disposeLobbyAvatar = null, lobbyAvatarVersion = 0, lobbyAvatarTimer = null;
+  function clearLobbyAvatar() {
+    lobbyAvatarVersion++;
+    clearTimeout(lobbyAvatarTimer);
+    disposeLobbyAvatar?.(); disposeLobbyAvatar = null;
+    el.querySelector(".lobby-character img")?.removeAttribute("hidden");
+  }
+  function renderLobbyAvatar() {
+    clearLobbyAvatar();
+    const version = lobbyAvatarVersion, container = el.querySelector(".lobby-character");
+    let tries = 0;
+    const attempt = () => {
+      if (version !== lobbyAvatarVersion || el.hidden || el.classList.contains("booting")) return;
+      const source = window.atlasLife?.getAvatarPreviewRoot?.();
+      if (!source) { if (++tries < 240) lobbyAvatarTimer = setTimeout(attempt, 250); return; }
+      import("./avatar-preview.js").then(({makeAvatarPreview}) => {
+        if (version !== lobbyAvatarVersion || el.hidden) return;
+        disposeLobbyAvatar = makeAvatarPreview(container, source, window.atlasLife?.getAppearance?.());
+        container.querySelector("img")?.setAttribute("hidden", "");
+      }).catch(error => console.warn("[lobby avatar preview]", error));
+    };
+    attempt();
+  }
   function show() {
     back.hidden=true; el.hidden=false; document.body.classList.add("lobby-active"); translate();
     try {
@@ -61,13 +84,16 @@ export function createLobby() {
       el.querySelector(".lobby-avatar-icon").src=src;
       el.querySelector(".lobby-character img").src=src;
     } catch {}
+    if (!el.classList.contains("booting")) renderLobbyAvatar();
     const life = window.atlasLife;
     if (life?.ready) Promise.resolve(life.ready()).then(() => {
       const balance = life.economy?.rupees?.();
       if (Number.isFinite(balance)) el.querySelector(".lobby-wallet b").textContent = String(balance);
+      const food = ["paddy","rice","ragi","chilli","vegetable","carp","rohu","catla","eel","prawn","milk","egg"].reduce((n,k)=>n+(life.inventory?.count(k)||0),0);
+      for (const [kind, value] of Object.entries({food, water: life.inventory?.count("water")||0, gold: life.inventory?.count("gold")||0})) el.querySelector(`[data-resource="${kind}"]`).textContent=String(value);
     }).catch(() => {});
   }
-  function hide() { el.hidden=true; document.body.classList.remove("lobby-active"); }
+  function hide() { clearLobbyAvatar(); el.hidden=true; document.body.classList.remove("lobby-active"); }
   const initialHome = !location.hash.startsWith("#/") && !/[?&]perf=1(?:&|$)/.test(location.search);
   if (initialHome) { el.classList.add("booting"); show(); } else hide();
   // Switch overlays before revealing the document, including on slow devices.

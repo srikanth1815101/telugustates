@@ -2521,6 +2521,33 @@
    "license": "User-provided reference / project derivative",
    "sha256": "3c306da1c63c996383235be6f5b8750b5fad8230fed1c0dacedc9d28024ddbbe",
    "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/ui/teal-plaque.svg",
+   "name": "Teal and wood interface plaque",
+   "author": "Drawn for Telugu States",
+   "source": "Original vector artwork inspired by user-supplied reference images; reference rights not independently verified",
+   "license": "Project artwork; reference rights unverified",
+   "sha256": "7ddb703fbd6f2dd26bfd199249028d27372805216ec78f3d9492c79451463f99",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/ui/gold-plaque.svg",
+   "name": "Gold interface plaque",
+   "author": "Drawn for Telugu States",
+   "source": "Original vector artwork inspired by user-supplied reference images; reference rights not independently verified",
+   "license": "Project artwork; reference rights unverified",
+   "sha256": "fc228526bb288d749649364fe3c4c1bbd0e17448e24b1544593593c9d17a1e0d",
+   "verified_on": "2026-11-28"
+  },
+  {
+   "file": "art/ui/parchment.svg",
+   "name": "Parchment interface panel",
+   "author": "Drawn for Telugu States",
+   "source": "Original vector artwork inspired by user-supplied reference images; reference rights not independently verified",
+   "license": "Project artwork; reference rights unverified",
+   "sha256": "06a8d79f998183c52f196a7cac26bf77acaefdc6d9b43b9429042a9913688e39",
+   "verified_on": "2026-11-28"
   }
  ]
 }

@@ -715,7 +715,7 @@ export function initGameUI(host) {
     body.innerHTML = `<div class="character-layout"><section class="character-stage"><div class="character-portrait">${skin.icon ? `<img src="${skin.icon}" alt="">` : ico("walk")}</div><div class="character-caption"><small>${t("menu.character")}</small><h2>${skin.label}</h2></div><button type="button" class="character-random" data-avatar-random>${ico("rotate")} ${uiCopy("Randomize", "యాదృచ్ఛికం")}</button></section>
       <section class="character-picker"><header><h2>${t("menu.character")}</h2><p>${uiCopy("Choose a character preset", "పాత్రను ఎంచుకోండి")}</p></header><div class="character-groups" role="group" aria-label="Character presets"><button data-avatar-group="all" aria-pressed="${characterGroup === 'all'}">${uiCopy("All", "అన్నీ")}</button><button data-avatar-group="male" aria-pressed="${characterGroup === 'male'}">${uiCopy("Male", "పురుషుడు")}</button><button data-avatar-group="female" aria-pressed="${characterGroup === 'female'}">${uiCopy("Female", "మహిళ")}</button></div><h3>${uiCopy("Presets", "పాత్రలు")}</h3><div class="character-choices">${shown.map(x => `<button type="button" data-avatar="${x.id}" aria-pressed="${x.id === selected}" aria-label="${x.label}">${x.icon ? `<img src="${x.icon}" alt="">` : ico("walk")}<span>${x.label}</span></button>`).join("")}</div>${gender && wardrobe ? `<h3>${uiCopy("Clothing and hair", "దుస్తులు మరియు జుట్టు")}</h3><p class="character-colour-hint">${uiCopy("Mix parts from these compatible characters.", "ఈ పాత్రల దుస్తులు, జుట్టును కలపండి.")}</p><div class="wardrobe-controls">${Object.entries(WARDROBE[gender]).map(([part,options])=>`<div class="wardrobe-row"><strong>${partLabels[part]}</strong><div role="group" aria-label="${partLabels[part]}"><button type="button" data-wardrobe-part="${part}" data-wardrobe-id="default" aria-pressed="${!wardrobe[part]}">${uiCopy("Default", "మూలం")}</button>${options.map(id=>`<button type="button" data-wardrobe-part="${part}" data-wardrobe-id="${id}" aria-label="${partLabels[part]} · ${id.slice(7)}" aria-pressed="${wardrobe[part]===id}"><img src="${url(`assets/icons/${id}.png`)}" alt=""><small>${id.slice(7)}</small></button>`).join("")}</div></div>`).join("")}</div>` : `<p class="character-colour-hint">${uiCopy("Select a modular character to mix clothing and hair.", "దుస్తులు, జుట్టు మార్చేందుకు మాడ్యులర్ పాత్రను ఎంచుకోండి.")}</p>`}<h3>${uiCopy("Colours", "రంగులు")}</h3><p class="character-colour-hint">${uiCopy("Colours vary by character; classic walkers cannot be recoloured.", "రంగులు పాత్రను బట్టి మారతాయి; క్లాసిక్ పాత్రలకు రంగులు మార్చలేరు.")}</p><div class="appearance-controls">${APPEARANCE_PARTS.map(part => `<div class="appearance-row"><strong>${partLabels[part]}</strong><button type="button" data-appearance-part="${part}" data-appearance-colour="default" aria-label="${part}: default" aria-pressed="${!appearance[part]}">↺</button>${(/** @type {Record<string, string[]>} */ (APPEARANCE_PALETTE))[part].map(colour => `<button type="button" data-appearance-part="${part}" data-appearance-colour="${colour}" style="--swatch:${colour}" aria-label="${part}: ${colour}" aria-pressed="${appearance[part] === colour}"></button>`).join("")}</div>`).join("")}</div><button type="button" class="gs-act character-confirm" data-character-confirm>${ico("check")} ${uiCopy("Save", "సేవ్")}</button></section></div>`;
     const preview = body.querySelector(".character-portrait");
-    const source = globalThis.__avatarSkins?.appearanceRoot;
+    const source = L.getAvatarPreviewRoot?.();
     if (source && preview) import("./avatar-preview.js").then(({makeAvatarPreview}) => {
       if (version !== previewVersion || open !== "character" || !preview.isConnected) return;
       disposeAvatarPreview = makeAvatarPreview(preview, source, appearance);
@@ -1904,6 +1904,61 @@ const CSS = `
 #world .world-sheet select,#world .quick-settings button{background:#153d38;color:#fff3da;border:1px solid #af9160;border-radius:5px}
 #world .quick-settings button[aria-pressed=true]{background:linear-gradient(#ffe399,#e4a72a);color:#2f260f}
 @media(max-width:600px) and (orientation:portrait){.garage-layout{height:auto;min-height:0;grid-template-rows:auto 210px auto;align-items:stretch}.garage-stage{min-height:210px;height:210px}.garage-list{overflow:hidden}.garage-options{flex:none;max-height:90px}.garage-details{height:auto}}
+
+/* Reference-inspired carved plaques and parchment, with live translated text. */
+.garage-stage{position:relative}.garage-stage::before{content:"";position:absolute;left:24%;right:24%;bottom:11%;height:14%;background:radial-gradient(ellipse,#160d09aa,transparent 70%);pointer-events:none}.garage-stage canvas{position:absolute;inset:0;width:100%;height:100%;max-height:none}.garage-copy{position:absolute;left:8px;top:4px;z-index:1;pointer-events:none;text-align:left;text-shadow:0 2px 3px #000}.garage-copy h2{font-family:Fraunces,NotoTelugu,Georgia,serif;color:#fff1d5}
+
+#game-screens .gs-head b{font:900 clamp(19px,2.2vw,32px) Fraunces,NotoTelugu,Georgia,serif;letter-spacing:0;text-shadow:0 2px 2px #081a1b}
+#game-screens .gs-tabs button,#game-screens .gs-lobby,.garage-filters button,.character-groups button,.house-roof-styles button{border:10px solid transparent;border-image:url('/art/ui/teal-plaque.svg') 24 fill / 10px / 0 stretch;border-radius:0;background:transparent;color:#fff1d4}
+#game-screens .gs-tabs button[aria-selected=true],#game-screens .gs-act,.garage-filters button[aria-pressed=true],.character-groups button[aria-pressed=true],.house-roof-styles button[aria-pressed=true]{border:10px solid transparent;border-image:url('/art/ui/gold-plaque.svg') 24 fill / 10px / 0 stretch;border-radius:0;background:transparent;color:#30200e;box-shadow:0 3px 8px #30200b88}
+#game-screens .gs-act{font:900 14px Fraunces,NotoTelugu,Georgia,serif}
+.character-picker,.garage-details{border:18px solid transparent;border-image:url('/art/ui/parchment.svg') 28 fill / 18px / 0 stretch;background:transparent;color:#34220f;box-shadow:0 5px 12px #26140599}
+.character-picker header h2,.character-picker h3,.garage-details h2,.garage-details h3,.garage-details strong,.garage-ownership strong{font-family:Fraunces,NotoTelugu,Georgia,serif;color:#392612}
+.character-picker header p,.character-colour-hint,.garage-details p,.wardrobe-row strong,.appearance-row strong{color:#49331d}
+.character-choices button,.wardrobe-row button{background:linear-gradient(#6c604e,#3e342a);border-color:#e6c995;color:#fff1d2;border-radius:6px}
+.character-choices button[aria-pressed=true],.wardrobe-row button[aria-pressed=true]{background:linear-gradient(#6b5b44,#382d24);border-color:#ffd75c;box-shadow:0 0 0 2px #c97f10,0 0 12px #ffa71b}
+.garage-options{border:8px solid transparent;border-image:url('/art/ui/teal-plaque.svg') 24 fill / 8px / 0 stretch}
+.garage-options button{border:10px solid transparent;border-image:url('/art/ui/parchment.svg') 28 fill / 10px / 0 stretch;color:#32210f;border-radius:0;background:transparent}
+.garage-options button[aria-pressed=true]{border:10px solid transparent;border-image:url('/art/ui/gold-plaque.svg') 24 fill / 10px / 0 stretch;background:transparent;color:#30200e}
+.house-options{border:14px solid transparent;border-image:url('/art/ui/teal-plaque.svg') 24 fill / 14px / 0 stretch;background:transparent}
+#game-screens[data-screen=house]{background:#123c35 url('/art/lobby-reference-scene.jpg') center/cover no-repeat;padding:0}
+#game-screens[data-screen=house] .gs-panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;background:linear-gradient(#092d2780,transparent 38%,#092d2766);box-shadow:none}
+#game-screens[data-screen=house] .gs-head{border-radius:0;background:#0b292bd9;padding:5px 12px;border-bottom:3px ridge #9b7040}
+#game-screens[data-screen=house] .gs-tabs{order:0;border:0;background:#0c292bd9;justify-content:flex-start;padding:4px;max-height:62px;overflow-x:auto}
+#game-screens[data-screen=house] .gs-tabs button{flex:0 0 90px;min-height:46px}
+#game-screens[data-screen=house] .gs-body{order:1;flex:1;min-height:0;background:transparent;padding:10px 18px}
+.house-stage{background:linear-gradient(#102b1815,#102b1825),url('/art/lobby-reference-scene.jpg') center/cover no-repeat;border:3px ridge #98703e}
+#world .world-sheet .sheet-head strong{font-family:Fraunces,NotoTelugu,Georgia,serif}
+@media(max-width:600px) and (orientation:portrait){#game-screens[data-screen=house] .gs-tabs button{flex-basis:69px}#game-screens[data-screen=house] .gs-body{padding:8px}.character-picker,.garage-details{padding:8px}.garage-options button{min-height:78px}.house-preview{height:220px}}
+
+@media(min-width:601px) and (orientation:landscape){
+ .character-stage{position:relative;overflow:hidden}
+ .character-portrait{position:absolute;inset:0;width:100%;height:100%;display:block}
+ .character-portrait canvas{width:100%;height:100%}
+ .character-caption{position:absolute;top:5px;left:8px;text-align:left;text-shadow:0 2px 3px #000}
+ .character-random{position:absolute;left:8px;bottom:6px}
+}
+/* The artwork extends over the edge without consuming the label/icon space. */
+#game-screens .gs-tabs button,#game-screens .gs-tabs button[aria-selected=true]{border-width:3px;border-image-width:10px;padding:4px 3px}
+.garage-options button,.garage-options button[aria-pressed=true]{border-width:3px;border-image-width:10px}
+@media(max-width:600px) and (orientation:portrait){
+ .garage-options{min-height:104px;max-height:108px}
+ .garage-options button{min-height:86px;padding:3px;gap:1px}
+ .garage-options button img{height:38px;flex:none}
+ .garage-options button span{line-height:1.15}
+ .garage-options button small{font-size:9px;line-height:1.1}
+}
+/* Match the carved dark/gold language in active play without changing hit lanes. */
+#game-status .gs-chip{background:linear-gradient(#243d3b,#0b1e20);border-color:#c29b62;color:#fff1d2;border-radius:8px;box-shadow:inset 0 1px #ffe8a547,0 3px 7px #0009}
+#game-status .gs-chip .ico{color:#f9d77e}
+#hotbar,#farm-panel,#fish-panel{background:linear-gradient(#49301f,#1e1712);border:2px solid #ae8352;border-radius:8px;box-shadow:inset 0 1px #f9dba363,0 4px 12px #0009}
+#hotbar .hb-slot,#farm-panel button,#fish-panel button{background:linear-gradient(#304442,#101f20);border-color:#d2b075;color:#fff2da;border-radius:6px}
+#hotbar .hb-slot[aria-pressed=true],#farm-panel button[aria-pressed=true],#fish-panel [data-fish-bait][aria-pressed=true]{background:linear-gradient(#fff0aa,#eab448 60%,#b6751c);color:#30200e;border-color:#ffe9a0;box-shadow:0 0 8px #ffce4d}
+#drive-steering button,#drive-pedals button{background:linear-gradient(#594634,#221b19);border:2px solid #c8a46c;color:#fff1d3;box-shadow:inset 0 1px #fff0c65c,0 4px 10px #0009}
+#drive-pedals button[data-pedal=forward]{background:linear-gradient(#f6d79a,#b78b55);color:#291b10;border-color:#e6c58e}
+#drive-steering .drive-wheel{background:radial-gradient(#77614a,#211a17);border-color:#c2a174;box-shadow:inset 0 0 0 5px #2b1c14,0 5px 12px #0007}
+#world .joystick,#world.walk-view .joystick{background:#392d1c77;border-color:#e5cf9a99}#world .joystick b,#world.walk-view .joystick b{background:radial-gradient(circle at 35% 30%,#f8eed8,#c3ad86);border-color:#fff1cc}
+#quest-banner{background:linear-gradient(#e9ca91,#bb8d56);border:2px solid #79502a;color:#2d2114;font-family:Fraunces,NotoTelugu,Georgia,serif}
 
 #fish-panel [data-fish-bait][aria-pressed=true]{background:#bd8b1d;color:#fff;box-shadow:0 0 0 2px #ffe070}#fish-panel button:disabled{opacity:.5}#fish-panel [data-fish-buy]{font-size:18px}
 

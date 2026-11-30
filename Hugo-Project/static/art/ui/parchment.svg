@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="160" viewBox="0 0 256 160" preserveAspectRatio="none">
+ <defs><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#fbe4ad"/><stop offset=".47" stop-color="#e7c58a"/><stop offset="1" stop-color="#bb8c53"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".15"/></feComponentTransfer></filter></defs>
+ <path d="M6 5 33 7 40 3 218 5 246 4 252 19 250 40 255 141 247 154 219 152 210 157 37 153 13 156 3 144 6 117 2 19Z" fill="#573819" stroke="#301c0e" stroke-width="5"/>
+ <path d="M10 10 35 11 42 7 216 10 241 9 247 22 245 40 250 139 242 150 217 147 208 152 38 148 16 151 8 141 11 117 7 22Z" fill="url(#paper)" stroke="#c89c5c" stroke-width="2"/>
+ <path d="M10 10 35 11 42 7 216 10 241 9 247 22 245 40 250 139 242 150 217 147 208 152 38 148 16 151 8 141 11 117 7 22Z" filter="url(#grain)" opacity=".28"/>
+ <path d="M16 19 Q75 14 131 18 T240 17 M16 140 Q70 144 130 140 T240 142" fill="none" stroke="#fff3d0" stroke-opacity=".45"/>
+</svg>

@@ -153,7 +153,8 @@ export function loadRealisticMale(renderer) {
       });
       if (body.scene.animations.length !== 4) throw new Error("missing locomotion clips");
       body.scene.traverse((/** @type {any} */ o) => {
-        if (/^player_LOD[023]$/.test(o.name)) o.visible = false;
+        // Full-detail body is used in the world as well as in previews.
+        if (/^player_LOD[123]$/.test(o.name)) o.visible = false;
       });
       return body.scene;
     } finally { transcode.dispose(); }
