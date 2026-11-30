@@ -56,20 +56,38 @@ try {
      return {overlap,buttons};
    });
    assert.ok(!layout.overlap && layout.buttons.every(b=>b.w>=40&&b.h>=40&&b.inside&&b.hit&&b.contentFits),`farm controls ${width}x${height} mirror=${mirrored}: ${JSON.stringify(layout)}`);
+   const clashes=await page.evaluate(()=>{const a=document.querySelector('#hud-resources').getBoundingClientRect();return ['#farm-panel','.pocket-map-button','#farm-act'].filter(sel=>{const b=document.querySelector(sel).getBoundingClientRect();return a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top})});
+   assert.deepEqual(clashes,[],`farm resources overlap controls at ${width}x${height}`);
    if(!mirrored && (width===412 || width===800)) await page.screenshot({path:`docs/audit/${width===412?'16-farm-mode-412x915':'17-farm-mode-800x360'}.png`});
  }
  await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.evaluate(()=>document.documentElement.lang='te');
+ await page.waitForFunction(()=>document.querySelector('#farm-crop-select').getAttribute('aria-label')==='పంట',{timeout:10000});
+ assert.equal(await page.$eval('#farm-crop-select option[value=paddy]',e=>e.textContent),'వరి');
+ await page.evaluate(()=>document.documentElement.lang='en');
+ await page.waitForFunction(()=>document.querySelector('#farm-crop-select').getAttribute('aria-label')==='Crop',{timeout:10000});
  await page.click('#farm-panel [data-farm-select=water]');
  assert.equal(await page.evaluate(()=>window.__gameUI.tool),'water','farm palette did not select water');
  await page.click('#farm-panel [data-farm-select=seeds]');
  assert.equal(await page.evaluate(()=>window.__gameUI.tool),'seeds','farm palette did not select seeds');
+ await page.click('#farm-panel [data-farm-select=hoe]');
+ await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.mode==='plough' && !document.querySelector('#farm-act').disabled,{timeout:30000});
+ await page.click('#farm-act');
+ await page.waitForFunction(()=>window.atlasLife.farming.prepared().length===1,{timeout:30000});
+ await page.select('#farm-crop-select','paddy');
  await page.click('#hotbar [data-tool=seeds]');
  await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.mode==='sow' && !document.querySelector('#farm-act').disabled,{timeout:30000});
  const before=await page.evaluate(()=>window.atlasLife.farming.all().length);
  await page.click('#farm-act');
  await page.waitForFunction(n=>window.atlasLife.farming.all().length>n,{timeout:30000},before);
- await page.waitForFunction(async id=>(await window.atlasLife._save.loadSlot('farm:'+id))?.data?.farming?.plots?.length>0,{timeout:30000},record.u);
+ assert.equal(await page.evaluate(()=>window.atlasLife.farming.all()[0].kind),'paddy');
+ assert.equal(await page.evaluate(()=>window.atlasLife.farming.prepared().length),0,'sowing should use the prepared soil');
+ await page.click('#farm-panel [data-farm-select=fertilizer]');
+ await page.waitForFunction(()=>document.querySelector('#farm-act')?.dataset.mode==='fertilize' && !document.querySelector('#farm-act').disabled,{timeout:30000});
+ await page.click('#farm-act');
+ await page.waitForFunction(()=>window.atlasLife.farming.all()[0].fertilized,{timeout:30000});
+ await page.waitForFunction(async id=>(await window.atlasLife._save.loadSlot('farm:'+id))?.data?.farming?.plots?.[0]?.fertilized===true,{timeout:30000},record.u);
  const planted=await page.evaluate(()=>window.atlasLife.farming.all().length);
  const exported=await page.evaluate(()=>window.atlasLife.export());
  await page.evaluate(()=>window.atlasLife.farming.restore({plots:[]}));
@@ -86,6 +104,7 @@ try {
  // Fresh page boots its selected resident's crop state automatically.
  await page.reload({waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForFunction(n=>window.atlasWalk?.snapshot?.()?.ready && window.atlasLife?.farming?.all().length===n,{timeout:180000},planted);
+ assert.ok(await page.evaluate(()=>window.atlasLife.farming.all()[0].fertilized),'fertilizer state should survive reload');
  await page.evaluate(([x,y])=>{const L=window.atlasLife;L._place(x+.5,y+.5,L._ground(x+.5,y+.5));},record.c);
  await page.waitForFunction(()=>window.atlasLife.canFarm,{timeout:30000});
  await page.evaluate(()=>window.atlasLife.setFarmMode(true));

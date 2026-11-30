@@ -39,6 +39,8 @@ export function createLifeMeshes(scene, T, toScene) {
   /** @type {Map<string, any>} */
   const plots = new Map();
   const geoCache = {};
+  const tilledGeometry = new T.BoxGeometry(1.1,.06,1.1);
+  const tilledMaterial = new T.MeshLambertMaterial({color:0x694028});
 
   const geo = (type, def) => {
     const key = type + def[4];
@@ -161,17 +163,17 @@ export function createLifeMeshes(scene, T, toScene) {
       const seen = new Set();
       for (const p of list) {
         seen.add(p.key);
-        const tpl = modelTemplate(CROP_MODEL[p.kind] ?? "crop_" + p.kind);
-        if (!tpl) continue; // grid colours already show growth
+        const tpl = p.kind === "tilled" ? null : modelTemplate(CROP_MODEL[p.kind] ?? "crop_" + p.kind);
+        if (!tpl && p.kind !== "tilled") continue; // grid colours already show growth
         let rec = plots.get(p.key);
         if (!rec) {
-          const obj = shadow(tpl.clone(true));
-          obj.position.set(p.x, p.y, p.z);
+          const obj = p.kind === "tilled" ? new T.Mesh(tilledGeometry, tilledMaterial) : shadow(tpl.clone(true));
+          obj.position.set(p.x, p.y + (p.kind === "tilled" ? .03 : 0), p.z);
           scene.add(obj);
           rec = { obj, stage: -1 };
           plots.set(p.key, rec);
         } else {
-          rec.obj.position.set(p.x, p.y, p.z);
+          rec.obj.position.set(p.x, p.y + (p.kind === "tilled" ? .03 : 0), p.z);
         }
         const stage = Math.min(3, Math.max(0, p.stage | 0));
         if (rec.stage !== stage) {
@@ -196,6 +198,7 @@ export function createLifeMeshes(scene, T, toScene) {
     dispose() {
       for (const rec of [...structs.values(), ...beasts.values(), ...plots.values()])
         scene.remove(rec.obj);
+      tilledGeometry.dispose(); tilledMaterial.dispose();
       structs.clear();
       beasts.clear();
       plots.clear();

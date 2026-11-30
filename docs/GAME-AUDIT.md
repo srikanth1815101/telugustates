@@ -499,30 +499,45 @@ The car browser test samples character visibility, canvas resolution, parked
 camera motion, and the brake/turn lights. These are not a substitute for an
 installed-APK, real-handset, long-distance road and obstacle playtest.
 
-### Reference UI follow-up — in progress
+### Reference-inspired gameplay follow-up (branch work)
 
-The opening screen uses an AI-assisted edit of the user-provided loading
-reference, with milestones for initial route, initial scene/assets and saved
-state. The lobby opens automatically after those milestones. Terrain and other
-content are still streamed as the player explores; this is not a byte-counted
-progress indicator or a guarantee that every future location is loaded.
+The opening uses an AI-assisted edit of the user-provided reference. Milestones
+cover initial routing, scene/assets and saved state, not byte-counted downloads;
+other terrain and assets stream later. The lobby and world are inspired by the
+screens, not pixel-exact replicas. Rights to the supplied reference art have not
+been independently verified.
 
-The initial route now prefers an active local walking bookmark, then the local
-resident home, then the guest spawn. A temporary test vehicle remains parked
-when the player exits; the expandable local chart shows its bearing and
-straight-line distance while it exists in the current world session. It is
-not a road route and the parked position does not survive a world restart.
+An active walking bookmark, resident home, or guest spawn is selected on start.
+A full-state geographic relief map has zoom and pan and shows the player and
+current-session vehicle with a direct-line bearing and distance, not turn-by-turn
+road navigation. A parked vehicle position is not restored between world sessions.
 
-The new artwork is an AI-assisted derivative of reference images supplied by
-the user; underlying reference rights have not been independently verified.
-The lobby layout is reference-inspired, not a pixel-exact recreation. The game
-world is a different 3D scene. Subsequent work adds device-local avatar material
-colours and an actual 3D profile preview, a per-vehicle paint tint and three
-paid engine levels, and per-resident roof/wall colours with a 3D house preview.
-These are partial customizations: there is no independent selection of garment
-or hairstyle meshes, vehicle ownership/purchasing, roof shapes, furnishings or
-garden customization. Avatar models that combine clothing cannot separately
-colour every garment. The fishing HUD has cast status and cancellation, but
-fishing and farming still do not match the supplied screen layouts. Physical
-Android graphics, performance, and installation were not checked in this
-follow-up. The follow-up changes are not deployed.
+The garage now supports local ownership and buying, progression locks, free
+test drives, paint tint and three paid engine upgrades. Paint multiplies the
+shared atlas rather than isolating body panels. The default car is owned and
+prices/progression are local game rules, not account entitlements. Device-local
+resident selection is not authenticated ownership.
+
+The avatar screen has a 3D preview, colours, and same-gender modular garments
+and compatible hairstyles for Quaternius models. The realistic and classic rigs
+cannot use those modular parts, and compatible meshes can have small animated
+seams because the original models do not all share identical bind poses.
+Houses have per-resident roof and wall colours, roof styles, compound-wall
+finishes and optional visual-only benches, potted plants and lanterns. These
+are fixed cosmetic choices, not a general furniture placement system. The
+farming tools add prepared soil, crop choice and a fertilizer bonus; fishing has
+an optional purchasable bait that shortens waits. Resource counters display actual
+inventory quantities and wallet balance; they are not hunger or thirst meters.
+Life inventory, economy, quest, fishing and building data are restored from the
+local save, with queued snapshots to avoid out-of-order ordinary writes.
+
+Browser automation and unit checks are not substitutes for an installed APK,
+physical Android/Brave testing, exhaustive art review or long-distance vehicle
+and obstacle testing. The higher mobile resolution/antialiasing can affect
+performance on weaker phones. This branch work has not been deployed.
+
+The repository's TypeScript check is not currently clean (`npm run typecheck`
+reported 233 diagnostics on this branch versus 244 at commit `a05f33d`); the existing check script uses
+`@ts-check` in parts of a primarily JavaScript codebase. A synthetic web-payload
+archive verified 6,683 built files and 30,749 local links; it was not a signed
+APK and does not establish installability on a device.

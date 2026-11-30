@@ -89,6 +89,22 @@ const report = {};
   const restored = createFarming({ distanceScale: 1 / 63.615 }).restore(atlasSave);
   assert.equal(restored.serialise().plots[0].sown, atlasSave.plots[0].sown, "growth time survives reload");
   assert.equal(restored.serialise().plots[0].water, atlasSave.plots[0].water, "water reserve survives reload");
+  const preparedFarm = createFarming();
+  assert.ok(preparedFarm.plough(4,4).ok);
+  assert.equal(preparedFarm.plough(4,4).why,"plot-overlap");
+  assert.equal(createFarming().restore(preparedFarm.serialise()).prepared().length,1,"tilled soil survives save");
+  const crop=preparedFarm.sow(4,4,"paddy");
+  assert.ok(crop.ok); assert.equal(preparedFarm.prepared().length,0);
+  assert.ok(preparedFarm.fertilize(crop.id).ok);
+  assert.equal(preparedFarm.fertilize(crop.id).why,"already-fertilized");
+  assert.equal(createFarming().restore(preparedFarm.serialise()).all()[0].fertilized,true);
+  const limited=createFarming({maxPlots:2});
+  assert.ok(limited.plough(0,0).ok && limited.plough(4,0).ok);
+  assert.equal(limited.sow(8,0,"paddy").why,"plot-cap");
+  assert.ok(limited.sow(0,0,"paddy").ok,"planting an existing bed works at capacity");
+  assert.equal(limited.sow(NaN,0,"paddy").why,"invalid");
+  const malformed=createFarming({maxPlots:2}).restore({tilled:[{id:1,x:0,z:0},{id:1,x:3,z:0},{id:2,x:0,z:0}],plots:[{id:1,x:3,z:0,kind:"ragi"},{id:1,x:4,z:0,kind:"ragi"},{id:2,x:NaN,z:0,kind:"ragi"}]});
+  assert.equal(malformed.prepared().length,1);assert.equal(malformed.all().length,1);
   report.farming = { events: events.length, plots: farm2.all().length };
 }
 
@@ -108,6 +124,9 @@ const report = {};
   assert.ok(c.kg > 0);
 
   // Escape path: miss the window.
+  const plain = createFishing({minWait:5,maxWait:5}), baited = createFishing({minWait:5,maxWait:5});
+  plain.cast(2); baited.cast(2,true); plain.tick(3.1); baited.tick(3.1);
+  assert.equal(plain.phase,'waiting'); assert.equal(baited.phase,'bite','bait should shorten the wait');
   const cancelled = createFishing({ minWait: 1, maxWait: 1 });
   assert(cancelled.cast(1).ok && cancelled.cancel(), "active cast should cancel");
   assert.equal(cancelled.phase, "idle");

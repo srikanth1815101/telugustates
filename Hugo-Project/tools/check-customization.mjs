@@ -3,6 +3,8 @@ import { readAppearance, writeAppearance, applyAppearance } from '../static/js/a
 import { readVehicleStyle, writeVehicleStyle } from '../static/js/vehicle-customization.js';
 import { readHouseStyle, writeHouseStyle, withHouseStyle } from '../static/js/house-customization.js';
 import * as T from '../static/vendor/three.module.min.js';
+import { createVehicleOwnership } from '../static/js/vehicle-ownership.js';
+import { readWardrobe, writeWardrobe } from '../static/js/avatar-wardrobe.js';
 const values=new Map();
 globalThis.localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v))};
 assert.equal(readAppearance().hair,null);
@@ -16,5 +18,13 @@ writeVehicleStyle('car_a01_002',{paint:'#92b8ef',level:1});
 assert.equal(readVehicleStyle('car_a01_002').level,1);assert.equal(readVehicleStyle('car_a02_002').level,0);
 writeHouseStyle('one','roof','#6e94a7');assert.equal(readHouseStyle('one').roof,'#6e94a7');assert.equal(readHouseStyle('two').roof,null);
 assert.equal(withHouseStyle('one',{roof_color:'#000000'}).roof_color,'#6e94a7');
+assert.ok(writeHouseStyle('one','shape','flat'));assert.equal(withHouseStyle('one',{}).custom_roof_shape,'flat');assert.equal(writeHouseStyle('one','shape','invalid'),null);
 values.set('atlas-house-colours-v1','broken json');assert.equal(readHouseStyle('one').roof,null);
+const garage=createVehicleOwnership();assert.equal(garage.status('car_a01_002').state,'owned');assert.equal(garage.status('tractor_a03_001').state,'locked');
+assert.equal(garage.add('tractor_a03_001'),false);assert(garage.add('car_a02_002'));assert(garage.add('car_a01_003'));assert.equal(garage.status('tractor_a03_001').state,'available');assert(garage.add('tractor_a03_001'));assert.equal(createVehicleOwnership(garage.serialise()).status('tractor_a03_001').state,'owned');
+assert.equal(writeWardrobe('m','top','char_f_casual'),null);assert.ok(writeWardrobe('m','top','char_m_casual'));assert.equal(readWardrobe('m').top,'char_m_casual');assert.equal(readWardrobe('f').top,null);
 console.log('check-customization: PASS local persistence, invalid inputs, shared-material isolation');
+
+const migrated=createVehicleOwnership(undefined,'truck_a01_001');
+assert.equal(migrated.status('truck_a01_001').state,'owned','legacy selected car must migrate when no ownership save exists');
+assert.equal(createVehicleOwnership([], 'truck_a01_001').status('truck_a01_001').state,'available','explicit ownership save must not re-grant legacy selection');

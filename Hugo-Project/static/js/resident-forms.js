@@ -169,9 +169,14 @@ export function makeHouse(s, h, u, distance, tier, put) {
   const wallH = wallHeight(h);
   const top = foundation + wallH;
   const clad = (x, b, bw, bd, roofStyle, base, ht, colour) => {
+    const choice = h.custom_roof_shape;
+    if (choice === "flat") { box(x, base + .12, b, bw, .24, bd, colour); return; }
+    if (choice === "tile") roofStyle = "hipped";
+    if (choice === "sheet") roofStyle = "gabled";
+    if (choice === "thatch") roofStyle = "thatchHips";
     paint(
       "roof-shell",
-      S === 2 && roofStyle === "hipped" ? "thatchHips" : roofStyle,
+      !choice && S === 2 && roofStyle === "hipped" ? "thatchHips" : roofStyle,
       x,
       base,
       b,
@@ -229,7 +234,8 @@ export function makeHouse(s, h, u, distance, tier, put) {
     if (role === "round") {
       if (!hollow) drum(px, foundation + coreH / 2, pz, bw, coreH, bd, wall);
       if (!hollow) drum(px, 0.16, pz, bw + 0.04, 0.3, bd + 0.04, earth);
-      paint(
+      if (h.custom_roof_shape) clad(px,pz,bw,bd,"hipped",top,H-top,roof);
+      else paint(
         "thatch-cap",
         "cone",
         px,
@@ -240,7 +246,7 @@ export function makeHouse(s, h, u, distance, tier, put) {
         bd,
         roof,
       );
-      if (hi) {
+      if (hi && !h.custom_roof_shape) {
         for (let k = 0; k < 3; k++)
           drum(
             px,
@@ -385,6 +391,7 @@ export function makeHouse(s, h, u, distance, tier, put) {
       if (S === 4 || S === 5 || S === 10) {
         const slabY = S === 5 ? H - 0.36 : coreH + 0.34;
         box(px, slabY, pz, bw, 0.24, bd, roof);
+        if (h.custom_roof_shape && h.custom_roof_shape !== "flat") clad(px,pz,bw,bd,"hipped",slabY+.12,Math.max(.8,H-slabY-.12),roof);
         if (mid) {
           for (let side of [-1, 1])
             box(
@@ -397,7 +404,7 @@ export function makeHouse(s, h, u, distance, tier, put) {
               lime,
             );
         }
-        if (S === 4 && first) {
+        if (S === 4 && first && !h.custom_roof_shape) {
           let tank = H - slabY - 0.23;
           drum(
             px + bw * 0.21,
@@ -464,6 +471,8 @@ export function makeHouse(s, h, u, distance, tier, put) {
             box(px + bw * 0.2, f + 1.23, back + 0.12, 1.37, 0.9, 0.09, night);
           }
         }
+      } else if (S === 7 && h.custom_roof_shape) {
+        clad(px,pz,bw,bd,"gabled",sheetLow,Math.max(.65,H-sheetLow),roof);
       } else if (S === 7) {
         paint(
           "lean-fascia",
@@ -507,7 +516,7 @@ export function makeHouse(s, h, u, distance, tier, put) {
       } else {
         const g = [0, 2, 8].includes(S) ? "hipped" : "gabled";
         clad(px, pz, bw, bd, g, top, H - top, roof);
-        if (S === 2 && hi)
+        if (S === 2 && hi && !h.custom_roof_shape)
           for (let k = 0; k < 3; k++) {
             let f = 1 - k * 0.106;
             box(
@@ -658,8 +667,8 @@ export function makeHouse(s, h, u, distance, tier, put) {
   const layout = compoundLayout(h);
   if (layout) {
     const kerbPalette = ["#d9c99f", "#ceba88", "#c6b17b", "#e0d3b1"],
-      kerbCol = kerbPalette[seed & 3],
-      capCol = seed % 3 === 0 ? "#b4643d" : lime,
+      kerbCol = ({white:"#e9e4ce",terracotta:"#b86442",wood:"#76503a"})[h.custom_fence] || kerbPalette[seed & 3],
+      capCol = h.custom_fence ? kerbCol : seed % 3 === 0 ? "#b4643d" : lime,
       kH = COMPOUND_WALL_H,
       kT = 0.24,
       yEmbed = kH * 0.5 - 0.12,
@@ -693,6 +702,28 @@ export function makeHouse(s, h, u, distance, tier, put) {
     for (const gx of [layout.gapLo, layout.gapHi]) {
       fixture("yard-slab", "slab", gx, layout.frontExt, 0.44, 0.36, 1.06, 0.36, lime);
       fixture("yard-slab", "slab", gx, layout.frontExt, 1.01, 0.44, 0.1, 0.44, capCol);
+    }
+  }
+
+  // Optional cosmetic additions stay outside the gateway; they do not add
+  // collision barriers or alter a resident's acre boundaries.
+  if (mid) {
+    const edgeX=side*Math.max(1.1,Math.min(w*.44,halfW-.65)), edgeZ=d*.5+.55;
+    if (h.custom_furniture === "bench") {
+      fixture("decor-bench","slab",edgeX,edgeZ,.52,1.15,.13,.42,wood);
+      fixture("decor-bench","slab",edgeX-.42,edgeZ,.27,.12,.45,.32,teak);
+      fixture("decor-bench","slab",edgeX+.42,edgeZ,.27,.12,.45,.32,teak);
+      fixture("decor-bench","slab",edgeX,edgeZ-.17,.83,1.15,.48,.10,wood);
+    }
+    if (h.custom_garden === "pots") for (const t of [-1,1]) {
+      const px=t*Math.max(1.1,Math.min(w*.42,halfW-.55)), pz=d*.5+.45;
+      fixture("decor-pot","slab",px,pz,.28,.38,.55,.38,"#a65b36");
+      fixture("decor-plant","orb",px,pz,.68,.52,.48,.52,"#467f38");
+    }
+    if (h.custom_decor === "lantern") {
+      const lx=-side*Math.min(w*.35,Math.max(.8,halfW-.6)),lz=d*.5+.12;
+      fixture("decor-lantern","slab",lx,lz,1.75,.28,.46,.23,"#71492a");
+      fixture("decor-lantern","orb",lx,lz,1.75,.18,.28,.18,"#ffce66");
     }
   }
 

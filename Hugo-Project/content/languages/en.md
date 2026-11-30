@@ -127,6 +127,8 @@ code: en
  "game.st.well": "Well",
  "game.stage": "Growing",
  "game.steep": "Too steep to build here",
+ "game.plough": "Plough",
+ "game.fertilize": "Fertilize",
  "menu.house": "House",
  "menu.character": "Character",
  "game.prevChar": "Previous character",

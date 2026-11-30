@@ -13,9 +13,8 @@ export function makeHousePreview(container, house, id, style) {
     t:{at:()=>({})},ground:()=>0, xyz:(x,y,z)=>[(x-house.centre[0])*ACRE,z,(y-house.centre[1])*ACRE],
     roomDetail:new Set(),
   };
-  const styled={...house,wall_color:style.wall||house.wall_color,roof_color:style.roof||house.roof_color};
-  // Preview receives an explicit temporary colour snapshot, never writes storage.
-  const homes=residents(state,[[house.centre[0],house.centre[1],id,0,0,styled]],{x:house.centre[0],y:house.centre[1]},1);
+  // Use the supplied snapshot rather than re-reading device storage.
+  const homes=residents(state,[[house.centre[0],house.centre[1],id,0,0,house]],{x:house.centre[0],y:house.centre[1]},1,{[id]:style});
   scene.add(homes);
   const box=new T.Box3().setFromObject(homes), centre=box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3());
   const camera=new T.PerspectiveCamera(35,width/height,.01,1000);

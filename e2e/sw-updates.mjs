@@ -36,7 +36,7 @@ try {
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(0, 0, 255)','first launch after deploy must use current CSS');
  // Wait until the new stylesheet has actually been stored, rather than
  // racing the SW's asynchronous cache.put against offline mode.
- await page.waitForFunction(async()=>{const c=await caches.open('atlas-v9');const r=await c.match('/lobby.css');return r && (await r.text()).includes('0, 0, 255');});
+ await page.waitForFunction(async()=>{const c=await caches.open('atlas-v10');const r=await c.match('/lobby.css');return r && (await r.text()).includes('0, 0, 255');});
  await page.setOfflineMode(true);
  await page.reload();
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(0, 0, 255)','offline launch keeps last successfully cached CSS');

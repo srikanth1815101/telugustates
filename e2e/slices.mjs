@@ -210,9 +210,18 @@ await step("fishing HUD: active cast and cancellation", async () => {
   });
   assert(cast.ok, "test cast failed");
   await page.waitForSelector('#fish-panel:not([hidden])', {timeout:10000});
+  const wallet=await page.evaluate(()=>window.atlasLife.economy.rupees());
+  await page.click('[data-fish-buy]');
+  await page.waitForFunction(()=>window.atlasLife.inventory.count('bait')===5,{timeout:10000}).catch(async err=>{console.log('bait diagnostic',await page.evaluate(()=>({count:window.atlasLife.inventory.count('bait'),wallet:window.atlasLife.economy.rupees(),button:document.querySelector('[data-fish-buy]').outerHTML,toast:document.querySelector('#gs-toast')?.textContent})));throw err});
+  assert(await page.evaluate(()=>window.atlasLife.economy.rupees())===wallet-20,'bait purchase must debit wallet');
+  await page.click('[data-fish-bait]');
+  await page.waitForFunction(()=>document.querySelector('[data-fish-bait]').getAttribute('aria-pressed')==='true',{timeout:10000});
   await page.click('[data-fish-exit]');
   assert(await page.evaluate(()=>window.atlasLife.fishing.phase)==='idle', 'cancel should reset fishing phase');
   assert(await page.$eval('#fish-panel',e=>e.hidden), 'cancel should hide fishing HUD');
+  const second=await page.evaluate(async()=>{const L=window.atlasLife,face=L._face;L._face=()=>({depth:2});try{return await L.fish()}finally{L._face=face}});
+  assert(second.ok && await page.evaluate(()=>window.atlasLife.inventory.count('bait'))===4, 'bait should be consumed by a successful cast');
+  await page.evaluate(()=>window.atlasLife.exitFishing());
 });
 
 // --- 3. vehicle slice -----------------------------------------------------

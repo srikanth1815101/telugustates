@@ -185,7 +185,7 @@ await step("WebGL2 available", async () => {
 });
 
 await step("3D world boots and streams a patch", async () => {
-  await page.goto(`${base}/?perf=1`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.goto(`${base}/?perf=1&ms=4000&settle=500`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForFunction(
     () => window.atlasWalk && window.atlasWalk.snapshot().ready,
     { timeout: 180_000, polling: 500 },
@@ -195,39 +195,18 @@ await step("3D world boots and streams a patch", async () => {
   if (!(s.drawCalls > 0)) throw new Error("no draw calls");
   if (!(s.triangles > 1000)) throw new Error("suspiciously few triangles");
   const frames0 = s.frames;
-  await new Promise((r) => setTimeout(r, 2000));
+  await page.waitForFunction(n=>window.atlasWalk.snapshot().frames>n,{timeout:45000,polling:250},frames0);
   const frames1 = await page.evaluate(() => window.atlasWalk.snapshot().frames);
-  if (frames1 <= frames0) throw new Error("frame counter not advancing");
   note(`frames advanced ${frames0} → ${frames1}`);
-  // Phase 1: the title screen must show over the live world, then dismiss.
-  const title0 = await page.evaluate(() => {
-    const el = document.getElementById("title-screen");
-    return { present: !!el, visible: !!el && !el.hidden };
-  });
-  if (!title0.present || !title0.visible)
-    throw new Error(`title screen missing: ${JSON.stringify(title0)}`);
-  await page.waitForFunction(
-    () => {
-      const p = document.getElementById("title-play");
-      return !!p && !p.disabled;
-    },
-    { timeout: 15_000, polling: 200 },
-  );
-  await page.evaluate(() => document.getElementById("title-play")?.click());
-  await new Promise((r) => setTimeout(r, 600));
-  const titleGone = await page.evaluate(() => {
-    const el = document.getElementById("title-screen");
-    const play = document.getElementById("title-play");
-    return {
-      gone: el?.hidden === true,
-      cls: el?.className ?? null,
-      disabled: play?.disabled ?? null,
-      hasUI: typeof window.__gameUI,
-    };
-  });
-  if (!titleGone.gone)
-    throw new Error(`title screen did not dismiss on Play: ${JSON.stringify(titleGone)}`);
-  note("title screen shows and dismisses");
+  // Deep-link boots can show the legacy title; dismiss it when present. The
+  // normal automatic lobby has separate coverage in test:lobby.
+  const title = await page.evaluate(()=>({hidden:document.getElementById('title-screen')?.hidden,ui:!!window.__gameUI}));
+  if (!title.ui || title.hidden === undefined) throw new Error(`game UI missing: ${JSON.stringify(title)}`);
+  if (!title.hidden) {
+    await page.waitForFunction(()=>!document.getElementById('title-play')?.disabled,{timeout:30000,polling:250});
+    await page.evaluate(()=>document.getElementById('title-play').click());
+    await page.waitForFunction(()=>document.getElementById('title-screen')?.hidden,{timeout:10000,polling:250});
+  }
   // The ?perf=1 harness moves the camera between spots (mode leaves
   // "ground" while travelling) — ground() only ticks in ground mode, so
   // wait for it before asserting on mesh reconciliation below.

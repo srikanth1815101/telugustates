@@ -38,6 +38,8 @@ const checks = [
   ["check-vehicle-fuel", false],
   ["check-slices", false],
   ["check-customization", false],
+  ["check-wardrobe", false],
+  ["check-house-customization", false],
   ["check-assets", true],
   ["check-budget", false],
 ];

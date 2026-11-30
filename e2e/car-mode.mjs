@@ -97,6 +97,12 @@ try {
  await page.screenshot({path:'docs/audit/21-drive-car-near-home.png'});
  await page.click('#farm-act');await page.waitForFunction(()=>window.atlasLife._drive,{timeout:30000});
  assert.equal(await page.evaluate(()=>window.__avatarSkins.visible),false,'avatar must be hidden while driving');
+ await page.click('.pocket-map-button');
+ await page.waitForSelector('#full-world-map:not([hidden])');
+ await page.waitForFunction(()=>document.querySelector('.map-guidance')?.textContent.includes('Vehicle ·'),{timeout:30000});
+ await page.click('.world-map-close');
+ assert.equal(await page.$eval('#full-world-map',e=>e.hidden),true);
+ assert.equal(await page.evaluate(()=>window.atlasLife._drive),true,'closing the map should not exit the vehicle');
  await new Promise(r=>setTimeout(r,2500));
  const cameraSamples=await page.evaluate(async()=>{const samples=[];for(let i=0;i<20;i++){await new Promise(requestAnimationFrame);const L=window.atlasLife,p=L._vehicle.rig.position(),c=window.atlasWalk.snapshot().camera;samples.push({x:c[0]-p.x,y:c[1]-p.y,z:c[2]-p.z,skin:window.__avatarSkins.visible});}return samples;});
  const yrange=Math.max(...cameraSamples.map(s=>s.y))-Math.min(...cameraSamples.map(s=>s.y));
@@ -110,12 +116,15 @@ try {
      return {name:el.id||el.dataset.pedal,w:r.width,h:r.height,ok:!!hit&&(hit===el||el.contains(hit)),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight};
    }));
    assert.ok(controls.length===6 && controls.every(x=>x.w>=44&&x.h>=44&&x.ok&&x.inside),`drive controls ${width}x${height} mirrored=${mirrored}: ${JSON.stringify(controls)}`);
+   const hudOverlaps=await page.evaluate(()=>{const a=document.querySelector('#hud-resources').getBoundingClientRect();return ['#farm-act','.pocket-map-button','#hud-fuel'].filter(sel=>{const b=document.querySelector(sel).getBoundingClientRect();return a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top})});
+   assert.deepEqual(hudOverlaps,[],`resource counters overlap driving controls at ${width}x${height}`);
    if(width===800 && !mirrored) await page.screenshot({path:'docs/audit/23-drive-car-landscape.png'});
  }
  await page.evaluate(()=>document.querySelector('#world').classList.remove('left-handed'));
  await page.setViewport({width:412,height:915,isMobile:true,hasTouch:true,deviceScaleFactor:1});
- for(const sel of ['.joystick','.world-top','.world-hud','#hud-day','#hud-rupees','#hotbar'])
+ for(const sel of ['.joystick','.world-top','.world-hud','#hud-day','#hotbar'])
    assert.equal(await page.$eval(sel,el=>getComputedStyle(el).display),'none',`${sel} clutters driving`);
+ for(const sel of ['#hud-rupees','#hud-food','#hud-water','#hud-gold']) assert.notEqual(await page.$eval(sel,el=>getComputedStyle(el).display),'none',`${sel} should remain visible while driving`);
  assert.notEqual(await page.$eval('.walk-corner',el=>getComputedStyle(el).display),'none','map should remain visible while driving');
  assert.equal(await page.evaluate(()=>window.atlasLife.vehicleFuel),0,'empty resident tank not restored');
  // Empty tank prevents propulsion. The vehicle may roll slightly while settling.

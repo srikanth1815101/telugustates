@@ -58,15 +58,16 @@ export function fieldHUD(host, deck, on, tr, api) {
   const corner = document.createElement("aside");
   corner.className = "walk-corner";
   corner.innerHTML =
-    '<button type="button" class="pocket-map-button" aria-label="Expand local map" aria-expanded="false"><canvas class="pocket-map" aria-hidden="true"></canvas></button><div class="pocket-map-details" hidden><strong>Local map</strong><span class="pocket-vehicle">No vehicle nearby</span><small>Arrow points toward your parked vehicle</small></div>';
+    '<button type="button" class="pocket-map-button" aria-label="Open world map" aria-expanded="false"><canvas class="pocket-map" aria-hidden="true"></canvas></button><div class="pocket-map-details" hidden><strong>Local map</strong><span class="pocket-vehicle">No vehicle nearby</span><small>Arrow points toward your parked vehicle</small></div>';
   const mapButton = corner.querySelector(".pocket-map-button");
   on(mapButton, "click", () => {
     const expanded = !corner.classList.contains("map-expanded");
     corner.classList.toggle("map-expanded", expanded);
     mapButton.setAttribute("aria-expanded", String(expanded));
     const te = document.documentElement.lang === "te";
-    mapButton.setAttribute("aria-label", expanded ? (te ? "స్థానిక పటాన్ని మూసివేయండి" : "Close local map") : (te ? "స్థానిక పటాన్ని విస్తరించండి" : "Expand local map"));
+    mapButton.setAttribute("aria-label", expanded ? (te ? "ప్రపంచ పటాన్ని మూసివేయండి" : "Close world map") : (te ? "ప్రపంచ పటాన్ని తెరవండి" : "Open world map"));
     corner.querySelector(".pocket-map-details").hidden = !expanded;
+    window.dispatchEvent(new CustomEvent("atlas:world-map", {detail:expanded}));
   });
   corner.append(chip);
   host.append(corner);

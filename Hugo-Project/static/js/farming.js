@@ -46,6 +46,9 @@ export function createFarming(opts = {}) {
   const plots = new Map();
   let nextId = 1;
   let harvests = 0;
+  let nextTilledId = 1;
+  const tilled = new Map();
+  const fertilized = new Set();
   const emit = opts.onEvent ?? (() => {});
 
   const stageOf = (eid) => {
@@ -58,15 +61,41 @@ export function createFarming(opts = {}) {
   return {
     ecs,
     CROPS,
+    /** Prepare soil; optionally plant on it later. Terrain is validated by caller.
+     * @param {number} x @param {number} z */
+    plough(x, z) {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return {ok:false, why:"invalid"};
+      if (tilled.size + plots.size >= maxPlots) return {ok:false, why:"plot-cap"};
+      if (this.actionAt(x,z).id != null || this.tilledAt(x,z)) return {ok:false, why:"plot-overlap"};
+      const id=nextTilledId++; tilled.set(id,{id,x,z}); emit("plough",{id,x,z});
+      return {ok:true,id};
+    },
+    /** @param {number} x @param {number} z */
+    tilledAt(x,z) { return [...tilled.values()].find(p=>Math.hypot(p.x-x,p.z-z)<1.2*distanceScale) || null; },
+    prepared() { return [...tilled.values()].map(p=>({...p})); },
+    /** Once per crop: a modest growth and harvest bonus. @param {number} id */
+    fertilize(id) {
+      const eid=plots.get(id); if (eid==null) return {ok:false,why:"no-plot"};
+      if (fertilized.has(id)) return {ok:false,why:"already-fertilized"};
+      const def=CROPS[/** @type {keyof typeof CROPS} */ (Crop.type[eid])];
+      if (Crop.stage[eid]>=def.stages) return {ok:false,why:"ready"};
+      fertilized.add(id); Crop.sown[eid]+=def.stageSeconds*scale*.3;
+      emit("fertilize",{id}); return {ok:true};
+    },
     /** Sow a plot. Caller validates terrain; we validate kind/space. */
     sow(x, z, kind) {
       if (!CROPS[kind]) return { ok: false, why: "unknown-crop" };
-      if (plots.size >= maxPlots) return { ok: false, why: "plot-cap" };
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return {ok:false,why:"invalid"};
+      const bed = this.tilledAt(x,z);
+      if (plots.size + tilled.size >= maxPlots && !bed) return { ok: false, why: "plot-cap" };
+      // Validate the final bed centre, not the nearby touch point.
+      if (bed) { x=bed.x; z=bed.z; }
       for (const [, eid] of plots)
         if (
           Math.hypot(Transform.x[eid] - x, Transform.z[eid] - z) < 1.2 * distanceScale
         )
           return { ok: false, why: "plot-overlap" };
+      if (bed) tilled.delete(bed.id);
       const eid = ecs.spawn(Transform, Crop);
       Transform.x[eid] = x;
       Transform.z[eid] = z;
@@ -118,7 +147,8 @@ export function createFarming(opts = {}) {
       const def = CROPS[kind];
       if (Crop.stage[eid] < def.stages)
         return { ok: false, why: "not-ready", stage: Crop.stage[eid] };
-      const qty = yieldFor(kind, id, ++harvests);
+      const qty = yieldFor(kind, id, ++harvests) + (fertilized.has(id) ? 2 : 0);
+      fertilized.delete(id);
       ecs.kill(eid);
       plots.delete(id);
       emit("harvest", { id, kind, qty });
@@ -157,29 +187,40 @@ export function createFarming(opts = {}) {
           wet: Crop.water[eid] > 0.5,
           sown: Crop.sown[eid],
           water: Crop.water[eid],
+          fertilized: fertilized.has(id),
         });
       return out;
     },
     serialise() {
-      return { nextId, harvests, plots: this.all() };
+      return { nextId, harvests, plots: this.all(), nextTilledId, tilled: this.prepared() };
     },
     restore(data) {
       if (!data || typeof data !== "object") return this;
       for (const [, eid] of [...plots]) ecs.kill(eid);
-      plots.clear();
-      nextId = Number.isFinite(data.nextId) ? data.nextId : 1;
-      harvests = Number.isFinite(data.harvests) ? data.harvests : 0;
+      plots.clear(); tilled.clear(); fertilized.clear();
+      nextTilledId = Number.isSafeInteger(data.nextTilledId) && data.nextTilledId > 0 ? data.nextTilledId : 1;
+      if (Array.isArray(data.tilled)) for (const p of data.tilled.slice(0,maxPlots)) {
+        if (!p || !Number.isSafeInteger(p.id) || p.id<1 || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+        if (tilled.has(p.id) || this.tilledAt(p.x,p.z)) continue;
+        tilled.set(p.id,{id:p.id,x:p.x,z:p.z}); nextTilledId=Math.max(nextTilledId,p.id+1);
+      }
+      nextId = Number.isSafeInteger(data.nextId) && data.nextId > 0 ? data.nextId : 1;
+      harvests = Number.isSafeInteger(data.harvests) && data.harvests >= 0 ? data.harvests : 0;
       if (Array.isArray(data.plots))
         for (const p of data.plots) {
-          if (!p || !CROPS[p.kind]) continue;
+          if (plots.size + tilled.size >= maxPlots) break;
+          if (!p || !CROPS[p.kind] || !Number.isSafeInteger(p.id) || p.id<1 || plots.has(p.id) || !Number.isFinite(p.x) || !Number.isFinite(p.z) || this.tilledAt(p.x,p.z)) continue;
+          if ([...plots.values()].some(eid=>Math.hypot(Transform.x[eid]-p.x,Transform.z[eid]-p.z)<1.2*distanceScale)) continue;
           const eid = ecs.spawn(Transform, Crop);
           Transform.x[eid] = p.x;
           Transform.z[eid] = p.z;
           Crop.type[eid] = p.kind;
-          Crop.sown[eid] = p.sown ?? ((p.stage ?? 0) * CROPS[/** @type {keyof typeof CROPS} */ (p.kind)].stageSeconds * scale);
-          Crop.stage[eid] = p.stage ?? 0;
-          Crop.water[eid] = p.water ?? (p.wet ? 1 : 0);
+          const stage=Number.isFinite(p.stage)?Math.max(0,Math.min(CROPS[/** @type {keyof typeof CROPS} */ (p.kind)].stages,p.stage)):0;
+          Crop.sown[eid] = Number.isFinite(p.sown) && p.sown>=0 ? p.sown : stage*CROPS[/** @type {keyof typeof CROPS} */ (p.kind)].stageSeconds*scale;
+          Crop.stage[eid] = stage;
+          Crop.water[eid] = Number.isFinite(p.water) && p.water>=0 ? p.water : (p.wet ? 1 : 0);
           plots.set(p.id, eid);
+          if (p.fertilized === true) fertilized.add(p.id);
           if (p.id >= nextId) nextId = p.id + 1;
         }
       return this;

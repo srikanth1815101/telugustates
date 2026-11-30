@@ -76,6 +76,8 @@ try {
  await page.evaluate(()=>window.__gameUI.openScreen('inventory'));
  assert.ok(await page.$eval('.gs-slot',e=>e.textContent.includes('paddy') && e.textContent.includes('3')),'inventory must show saved item names and counts');
  await page.click('#gs-close');
+ await page.evaluate(()=>{window.atlasLife.inventory.add('water',2);window.atlasLife.inventory.add('gold',4)});
+ await page.waitForFunction(()=>document.querySelector('#hud-food b')?.textContent==='3' && document.querySelector('#hud-water b')?.textContent==='2' && document.querySelector('#hud-gold b')?.textContent==='4',{timeout:10000});
  console.log('PASS unbound player does not see farm controls');
  await page.evaluate(()=>window.__gameUI.openScreen('market'));
  await page.waitForSelector('.gs-o-txt b');
@@ -125,10 +127,20 @@ try {
  await page.click('[data-avatar-group=female]');
  assert.ok(await page.$('[data-avatar="char_f_worker"]'),'female filter missing worker preset');
  assert.equal(await page.$('[data-avatar="char_m_casual"]'),null,'female filter includes male preset');
+ await page.click('[data-avatar="char_f_casual"]');
+ await page.waitForFunction(()=>window.__avatarSkins?.id==='char_f_casual' && !!document.querySelector('.character-portrait canvas'),{timeout:60000});
+ await page.click('[data-wardrobe-part="top"][data-wardrobe-id="char_f_punk"]');
+ await page.waitForFunction(()=>{let item;window.__avatarSkins.appearanceRoot?.traverse(o=>{if(o.userData?.wardrobePart==='top')item=o});return item?.userData.wardrobeSource==='char_f_punk' && item.visible},{timeout:60000});
  await page.click('[data-avatar-group=male]');
  await page.click('[data-avatar="char_m_casual"]');
  await page.waitForFunction(()=>window.atlasLife.getAvatar().skin==='char_m_casual' && document.querySelector('[data-avatar="char_m_casual"]').getAttribute('aria-pressed')==='true',{timeout:60000});
  await page.waitForSelector('.character-portrait canvas',{timeout:60000});
+ await page.click('[data-wardrobe-part="top"][data-wardrobe-id="char_m_hoodie"]');
+ await page.waitForFunction(()=>window.atlasLife.getWardrobe()?.top==='char_m_hoodie' && !!document.querySelector('.character-portrait canvas'),{timeout:60000});
+ assert.ok(await page.evaluate(()=>{let item;window.__avatarSkins.appearanceRoot.traverse(o=>{if(o.userData?.wardrobePart==='top')item=o});return item?.userData.wardrobeSource==='char_m_hoodie' && item.visible}), 'selected top must appear on the live actor');
+ await page.click('[data-wardrobe-part="hair"][data-wardrobe-id="char_m_beach"]');
+ await page.waitForFunction(()=>window.atlasLife.getWardrobe()?.hair==='char_m_beach' && !!document.querySelector('.character-portrait canvas'),{timeout:60000});
+ assert.ok(await page.evaluate(()=>!!window.__avatarSkins.appearanceRoot.getObjectByName('Wardrobe_Hair')),'selected hair must be attached to the active skeleton');
  await page.click('[data-appearance-part="hair"][data-appearance-colour="#9b3328"]');
  await page.waitForFunction(()=>window.atlasLife.getAppearance().hair==='#9b3328');
  assert.ok(await page.evaluate(()=>{let ok=false;window.__avatarSkins.appearanceRoot.traverse(o=>{const m=Array.isArray(o.material)?o.material:[o.material];if(m.some(x=>x?.name==='Hair'&&x.color.getHexString()==='9b3328'))ok=true});return ok}),'hair choice must change the actual character material');
@@ -154,6 +166,12 @@ try {
  await savedPage.click('[data-house-part="roof"][data-house-colour="#6e94a7"]');
  await savedPage.waitForFunction(()=>window.atlasLife.getHomeStyle()?.roof==='#6e94a7');
  assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.roof),'#6e94a7','house colour must affect the world');
+ await savedPage.click('[data-house-part="shape"][data-house-colour="flat"]');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.shape),'flat','roof shape must affect the world');
+ await savedPage.click('[data-house-part="garden"][data-house-colour="pots"]');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.garden),'pots');
+ await savedPage.click('[data-house-part="furniture"][data-house-colour="bench"]');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.furniture),'bench');
  await savedPage.click('[data-house-part="wall"][data-house-colour="#bed7d1"]');
  assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeVisual()?.wall),'#bed7d1');
  await savedPage.click('[data-house-done]');
@@ -166,13 +184,58 @@ try {
  await new Promise(r=>setTimeout(r,2500));
  const bookmark=await savedPage.evaluate(()=>JSON.parse(localStorage.getItem('atlas-nature-position-v1')));
  assert.ok(bookmark?.active && Math.hypot(bookmark.x-expected[0],bookmark.y-expected[1])<.04,'walking position should be saved');
+ await savedPage.evaluate(()=>window.__gameUI.openScreen('garage'));
+ await savedPage.click('[data-vehicle="car_a02_002"]');
+ await savedPage.waitForSelector('[data-buy-vehicle]');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.vehicleStatus('car_a02_002').state),'available');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.vehicleStatus('tractor_a03_001').state),'locked');
+ const failures=await savedPage.evaluate(async()=>{
+   const L=window.atlasLife,balance=L.economy.rupees();
+   L.economy.spend(balance,'test');
+   const funds=await L.buyVehicle('car_a02_002');
+   L.economy.credit(balance,'test-restore');
+   const locked=await L.buyVehicle('tractor_a03_001');
+   const original=L.persist; L.persist=async()=>{throw new Error('simulated storage error')};
+   let buy,upgrade;try{buy=await L.buyVehicle('car_a02_002');upgrade=await L.upgradeVehicle()}finally{L.persist=original}
+   return {funds,locked,buy,upgrade,balance:L.economy.rupees(),state:L.vehicleStatus('car_a02_002').state,level:L.getVehicleStyle().level};
+ });
+ assert.equal(failures.funds.why,'funds');assert.equal(failures.locked.why,'locked');
+ assert.equal(failures.buy.why,'storage');assert.equal(failures.upgrade.why,'storage');
+ assert.equal(failures.balance,500);assert.equal(failures.state,'available');assert.equal(failures.level,0);
+ const beforeBuy=await savedPage.evaluate(()=>window.atlasLife.economy.rupees());
+ await savedPage.click('[data-buy-vehicle]');
+ await savedPage.waitForFunction(()=>window.atlasLife.vehicleStatus('car_a02_002').state==='owned',{timeout:30000});
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.economy.rupees()),beforeBuy-300);
+ await savedPage.click('#gs-close');
+ const savedLife=await savedPage.evaluate(async()=>{
+   const L=window.atlasLife; L.inventory.add('paddy',7); L.economy.credit(123,'test-save');
+   await L.persist(); return {rupees:L.economy.rupees(),paddy:L.inventory.count('paddy')};
+ });
  await savedPage.reload({waitUntil:'domcontentloaded',timeout:60000});
  await savedPage.waitForSelector('#game-lobby:not(.booting):not([hidden])',{timeout:180000});
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.vehicleStatus('car_a02_002').state),'owned','vehicle ownership must restore on startup');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.economy.rupees()),savedLife.rupees,'wallet must restore on startup');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.inventory.count('paddy')),savedLife.paddy,'inventory must restore on startup');
  assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeStyle()?.roof),'#6e94a7','house paint should persist across reload');
+ assert.equal(await savedPage.evaluate(()=>window.atlasLife.getHomeStyle()?.shape),'flat','roof shape should persist across reload');
  const restored=await savedPage.evaluate(()=>window.atlasWalk.snapshot());
  assert.ok(Math.hypot(restored.x-bookmark.x,restored.y-bookmark.y)*63.615<5,'preload should restore last position');
  await ctx.close();
  console.log('PASS automatic lobby restores resident home and last position');
+ // Older players may have a locally selected vehicle but no life save. The
+ // migration must preserve that car, without granting future test selections.
+ const migrationContext=await browser.createBrowserContext(), migrationPage=await migrationContext.newPage();
+ await migrationPage.evaluateOnNewDocument(()=>{if(!localStorage.getItem('atlas-selected-vehicle-v1')) localStorage.setItem('atlas-selected-vehicle-v1','truck_a01_001');localStorage.setItem('atlas-tutorial-seen','1')});
+ await migrationPage.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
+ await migrationPage.waitForSelector('#game-lobby:not(.booting):not([hidden])',{timeout:180000});
+ assert.equal(await migrationPage.evaluate(()=>window.atlasLife.vehicleStatus('truck_a01_001').state),'owned','legacy car should migrate without a previous life slot');
+ await migrationPage.evaluate(()=>window.atlasLife.selectVehicle('truck_a02_001'));
+ await migrationPage.reload({waitUntil:'domcontentloaded',timeout:60000});
+ await migrationPage.waitForSelector('#game-lobby:not(.booting):not([hidden])',{timeout:180000});
+ assert.equal(await migrationPage.evaluate(()=>window.atlasLife.vehicleStatus('truck_a01_001').state),'owned');
+ assert.equal(await migrationPage.evaluate(()=>window.atlasLife.vehicleStatus('truck_a02_001').state),'available','test selections must not become owned on reload');
+ await migrationContext.close();
+ console.log('PASS legacy car migration and unowned selection reload');
  // If a script request fails, retain the illustrated screen and a usable
  // reload action instead of leaving an infinite spinner.
  const failedPage=await browser.newPage();

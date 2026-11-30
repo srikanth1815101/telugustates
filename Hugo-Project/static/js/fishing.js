@@ -55,15 +55,15 @@ export function createFishing(opts = {}) {
       return phase;
     },
     /** Start a cast. `depth` in metres — the world's water test. */
-    cast(depth) {
+    cast(depth, useBait = false) {
       if (phase === "waiting" || phase === "bite")
         return { ok: false, why: "already-casting" };
       if (!(depth >= 0.5)) return { ok: false, why: "shallow" };
       phase = "waiting";
-      wait = minWait + rng() * (maxWait - minWait);
+      wait = (minWait + rng() * (maxWait - minWait)) * (useBait ? 0.6 : 1);
       timer = 0;
       casts++;
-      emit("cast", { casts });
+      emit("cast", { casts, bait: !!useBait });
       return { ok: true };
     },
     /** Cancel an active line without consuming or awarding a catch. */

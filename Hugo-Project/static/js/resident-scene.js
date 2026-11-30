@@ -61,7 +61,7 @@ export function preparePads(s, rows) {
     }
   }
 }
-export function residents(s, rows, p, tier) {
+export function residents(s, rows, p, tier, houseStyles = readHouseStyles()) {
   const group = new T.Group(),
     bins = new Map(),
     walls = [],
@@ -69,7 +69,6 @@ export function residents(s, rows, p, tier) {
     col = new T.Color(),
     me = o.matrix.elements;
   let drawn = 0;
-  const houseStyles = readHouseStyles();
   const put = (
     kind,
     shape,
@@ -107,7 +106,7 @@ export function residents(s, rows, p, tier) {
     drawn++;
     const styledHouse = withHouseStyle(u, h, houseStyles);
     makeHouse(s, styledHouse, u, d, tier, put);
-    (group.userData.homeStyles ??= new Map()).set(u, {roof:styledHouse.roof_color,wall:styledHouse.wall_color});
+    (group.userData.homeStyles ??= new Map()).set(u, {roof:styledHouse.roof_color,wall:styledHouse.wall_color,shape:styledHouse.custom_roof_shape,fence:styledHouse.custom_fence,furniture:styledHouse.custom_furniture,garden:styledHouse.custom_garden,decor:styledHouse.custom_decor});
     if (d < 185) walls.push(...compoundWallSegments(s, h));
     if (d < (tier ? 310 : 155)) {
       const leaf = doorLeaf(s, h, u);

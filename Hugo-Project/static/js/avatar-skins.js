@@ -8,6 +8,7 @@
 // @ts-check
 import { loadGameModel, loadRealisticMale } from "./game-models.js";
 import { applyAppearance, readAppearance } from "./avatar-appearance.js";
+import { prepareWardrobe, applyWardrobe } from "./avatar-wardrobe.js";
 
 // Imported characters face +Z. The walk motor's heading faces -Z at yaw 0.
 /** @param {number} yaw */
@@ -51,6 +52,8 @@ export function createAvatarSkins(scene, T, renderer) {
       if (!g || version !== requestVersion) return false;
     }
     if (version !== requestVersion) return false;
+    const wardrobe = g ? await prepareWardrobe(want) : null;
+    if (version !== requestVersion) return false;
     if (root) {
       scene.remove(root);
       mixer?.stopAllAction();
@@ -72,6 +75,7 @@ export function createAvatarSkins(scene, T, renderer) {
     idle?.reset().fadeIn(0.12).play();
     locomotion = IDLE;
     root = g;
+    applyWardrobe(g, wardrobe);
     applyAppearance(g, readAppearance());
     // A newly loaded skin has no current world transform yet. Keep it hidden
     // until update() applies both the transform and the driving/room state.
@@ -132,6 +136,14 @@ export function createAvatarSkins(scene, T, renderer) {
     update,
     playAction,
     updateAppearance() { applyAppearance(root, readAppearance()); },
+    async updateWardrobe() {
+      const version = ++requestVersion, selected = current, actor = root;
+      const wardrobe = await prepareWardrobe(selected);
+      if (version !== requestVersion || actor !== root || !actor) return false;
+      applyWardrobe(actor, wardrobe);
+      applyAppearance(actor, readAppearance());
+      return true;
+    },
     get appearanceRoot() { return root; },
     hide() { if (root) root.visible = false; },
     get active() {

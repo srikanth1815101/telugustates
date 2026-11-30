@@ -1,6 +1,7 @@
 import { vehicleCanTravel } from "./vehicle-contacts.js";
 import { syncVehicleRocks } from "./vehicle-rocks.js";
 import { VEHICLES, DEFAULT_VEHICLE } from "./vehicle-catalog.js";
+import { createVehicleOwnership } from "./vehicle-ownership.js";
 import { readVehicleStyle, writeVehicleStyle, applyVehiclePaint, UPGRADE_COSTS } from "./vehicle-customization.js";
 import { makeSteeringPivot, prepareWheelSuspension, animateCarWheels } from "./car-wheels.js";
 import { laneSoil } from "./lane-soil.js";
@@ -22,6 +23,7 @@ import { dev } from "./edition.js";
 import { Tread } from "./tread.js";
 import { yards, wayside, restStone } from "./timber-yard.js";
 import { PocketMap } from "./pocket-map.js";
+import { createWorldMap } from "./world-map.js";
 import { writePosition } from "./position-book.js";
 import { loadPrefs, savePrefs } from "./field-prefs.js";
 import { SimClock } from "./sim-clock.js";
@@ -58,6 +60,7 @@ import { loadPeople } from "./art-library.js";
 import { traveller } from "./traveller.js";
 import { createAvatarSkins } from "./avatar-skins.js";
 import { readAppearance, writeAppearance } from "./avatar-appearance.js";
+import { readWardrobe, writeWardrobe, wardrobeGender } from "./avatar-wardrobe.js";
 import { readHouseStyle, writeHouseStyle } from "./house-customization.js";
 import { createVehicleFuel } from "./vehicle-fuel.js";
 import { WalkMotor } from "./walk-motor.js";
@@ -108,7 +111,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   let lifeRef = null,
     farmBtn = null,
     farmAct = null,
-    farmCropIx = 0;
+    farmCrop = "ragi";
   function toast(t) {
     const n = q("#room-notice");
     if (n) n.textContent = t;
@@ -263,6 +266,10 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   let farmSlotId = "";
   let farmSaveQueue = Promise.resolve();
   let farmSaveElapsed = 0;
+  // Shared life state uses a single ordered write queue so an older snapshot
+  // cannot finish after and overwrite a newer purchase or harvest.
+  let lifeSaveQueue = Promise.resolve();
+  let garagePurchaseBusy = false;
   // Farm slots follow the device-local resident selection, not an account.
   // Serialize writes so a slow earlier write cannot overwrite a later one.
   function persistFarm() {
@@ -298,6 +305,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     Math.floor(mx) === boundResident.c[0] && Math.floor(my) === boundResident.c[1];
   let farmMode = false;
   let fishingMode = false;
+  let useFishingBait = false;
   const pref = matchMedia("(prefers-reduced-motion:reduce)"),
     gov = new Governor(deviceTier(renderer)),
     tiles = new Tiles(a),
@@ -795,6 +803,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     dirty = true;
   }
   const pocket = new PocketMap(q(".pocket-map"));
+  const fullWorldMap = createWorldMap(host,a);
+  on(window, "atlas:world-map", (e) => { if (e.detail) neutral(); });
   language();
   on(window, "languagechange-atlas", language);
   function expand() {
@@ -2384,7 +2394,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
 
       // The locally selected resident gets one car near their house. It is
       // created only when the player approaches, to avoid distant physics work.
-      if (boundResident?.court?.gate && !lifeRef._vehicle && !lifeRef._carLoading && !lifeRef._testingSpawn &&
+      if (boundResident?.court?.gate && lifeRef.vehicleStatus(selectedVehicle).state === "owned" && !lifeRef._vehicle && !lifeRef._carLoading && !lifeRef._testingSpawn &&
           Math.hypot(motor.x - boundResident.court.gate[0], motor.y - boundResident.court.gate[1]) * U < 100 &&
           performance.now() > (lifeRef._carRetryAt || 0)) {
         const owner = lifeRef;
@@ -2770,7 +2780,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       // --- fishing: advance the cast FSM every frame ---
       lifeRef.fishing?.tick(h);
       if (lifeRef._drive && fishingMode) lifeRef.exitFishing();
-      window.__gameUI?.setFishContext?.(fishingMode, lifeRef.fishing?.phase, lifeRef.fishing?.lastCatch());
+      window.__gameUI?.setFishContext?.(fishingMode, lifeRef.fishing?.phase, lifeRef.fishing?.lastCatch(), lifeRef.inventory?.count("bait") || 0, useFishingBait);
       // bobber + line visuals ride along with the cast state
       {
         const vz = lifeRef._viz;
@@ -2857,6 +2867,10 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           const [sx, sy, sz] = S.worldXYZ(pl.x, pl.z, S.ground(pl.x, pl.z));
           return { key: String(pl.id), kind: pl.kind, stage: pl.stage, x: sx, y: sy, z: sz };
         });
+        for (const bed of lifeRef.farming.prepared()) {
+          const [sx,sy,sz]=S.worldXYZ(bed.x,bed.z,S.ground(bed.x,bed.z));
+          plotList.push({key:`tilled:${bed.id}`,kind:"tilled",stage:0,x:sx,y:sy,z:sz});
+        }
         lifeRef._meshes.syncPlots(plotList);
       }
       if (farmBtn) {
@@ -2907,8 +2921,11 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         } else if (!key && farmMode && farmHere && lifeRef.farming) {
           let act = lifeRef.farming.actionAt(motor.x, motor.y);
           const equipped = window.__gameUI?.tool || "seeds";
-          if (equipped === "water" || equipped === "sickle") {
-            const wanted = equipped === "water" ? "water" : "harvest";
+          if (equipped === "hoe") {
+            disabled = act.id != null || !!lifeRef.farming.tilledAt(motor.x,motor.y);
+            act = {mode:"plough"};
+          } else if (equipped === "water" || equipped === "sickle" || equipped === "fertilizer") {
+            const wanted = equipped === "water" ? "water" : equipped === "sickle" ? "harvest" : "fertilize";
             if (act.id != null) act = { ...act, mode: wanted };
             else { act = { mode: wanted }; disabled = true; }
           } else if (equipped === "rod") {
@@ -2921,7 +2938,11 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
           if (!key) mode = { kind: "farm", act };
           if (!key) uiMode = act.mode;
           if (!key) key =
-            act.mode === "sow"
+            act.mode === "plough"
+              ? "game.plough"
+              : act.mode === "fertilize"
+                ? "game.fertilize"
+                : act.mode === "sow"
               ? "game.sow"
               : act.mode === "water"
                 ? "game.water"
@@ -3452,6 +3473,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         ? (() => { const p = lifeRef._vehicle.rig.position(); return lifeRef._unscene(p.x, p.z); })()
         : null;
       pocket.draw(L, P.x, P.y, P.yaw, P.r, parked);
+      fullWorldMap.update(P.x,P.y,parked);
       const vehicleReadout = q(".pocket-vehicle");
       if (vehicleReadout && !q(".pocket-map-details")?.hidden) {
         if (parked) {
@@ -4272,6 +4294,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   on(window, "keydown", (e) => {
     if (
       overlay ||
+      host.classList.contains("world-map-open") ||
       document.querySelector("dialog[open]") ||
       e.target.matches("input,select,textarea")
     )
@@ -4931,6 +4954,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       // physics world and remove its clone, not the cached geometry/material.
       globalThis.atlasLife?.clearVehicle?.();
       globalThis.atlasLife?._meshes?.dispose();
+      fullWorldMap.dispose();
       lifeRef = null;
       delete globalThis.atlasLife;
     },
@@ -4959,6 +4983,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
   farmBtn.hidden = true;
   q(".pace-panel")?.append(farmBtn);
   const farmCrops = ["ragi", "paddy", "chilli", "cotton", "vegetable"];
+  try { const stored=localStorage.getItem("atlas-farm-crop-v1"); if (farmCrops.includes(stored)) farmCrop=stored; } catch {}
   farmBtn.addEventListener("click", async () => {
     const L = atlasLife;
     if (!farmAct || !L._face) return;
@@ -4991,7 +5016,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
               ? "Need deeper water"
               : r.why === "too-early"
                 ? "Too early — it got away"
-                : "…",
+                : r.why === "no-bait" ? "No bait — buy more or switch it off" : "…",
         );
         if (r.ok && farmAct.op === "reel") await L.persist();
         return;
@@ -5004,19 +5029,22 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
         const plot = L.farming.all().find((p) => p.id === act.id);
         if (!plot || !inBoundAcre(plot.x, plot.z)) return;
       }
-      if (act.mode === "sow") {
+      if (act.mode === "sow" || act.mode === "plough") {
         const face = L._face(at.x, at.y);
         if ((face.depth ?? 0) > 0.35) return toast("Too wet to sow here");
         const g = L._grade(at.x, at.y);
         if (Math.hypot(g[0], g[1]) > 0.84)
           return toast("Too steep to sow here");
-        const kind = farmCrops[farmCropIx++ % farmCrops.length];
-        const r = L.farming.sow(at.x, at.y, kind);
+        const kind = farmCrop;
+        const r = act.mode === "plough" ? L.farming.plough(at.x,at.y) : L.farming.sow(at.x, at.y, kind);
         if (!r.ok)
           return toast(
             r.why === "plot-overlap" ? "Too close to another plot" : "Cannot sow here",
           );
-        toast(`Sowed ${kind}`);
+        toast(act.mode === "plough" ? "Soil prepared" : `Sowed ${kind}`);
+      } else if (act.mode === "fertilize") {
+        const r=L.farming.fertilize(act.id);
+        toast(r.ok ? "Fertilized the crop" : "Cannot fertilize this crop");
       } else if (act.mode === "water") {
         toast(L.farming.water(act.id).ok ? "Watered the plot" : "Still wet");
       } else if (act.mode === "harvest") {
@@ -5077,6 +5105,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     },
     get canFarm() { const at = this._motor?.(); return !!at && !this._drive && inBoundAcre(at.x, at.y); },
     get farmMode() { return farmMode; },
+    get farmCrop() { return farmCrop; },
+    setFarmCrop(kind) { if (!farmCrops.includes(kind)) return false; farmCrop=kind; try {localStorage.setItem("atlas-farm-crop-v1",kind);} catch {} return true; },
     setFarmMode(flag) { farmMode = !!flag && this.canFarm; return farmMode; },
     ready() {
       if (!this._p)
@@ -5121,6 +5151,27 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
             onEvent: ev,
           });
           this._save = save;
+          const saved = await save.loadSlot("default");
+          this.vehicleOwnership = createVehicleOwnership(saved?.data?.ownedVehicles, selectedVehicle);
+          if (saved?.data) {
+            this.inventory.restore(saved.data.inventory);
+            if (saved.data.quests) this.quests.restore(saved.data.quests);
+            this.economy.restore(saved.data.economy);
+            this.fishing.restore(saved.data.fishing);
+            this.building.restore(saved.data.building);
+          }
+          if (!Array.isArray(saved?.data?.ownedVehicles)) {
+            // Record migration before the UI permits selecting an unowned car.
+            // This also preserves a legacy selection when no life slot existed.
+            const initial = {
+              ...(saved?.data || {}),
+              inventory:this.inventory.serialise(), quests:this.quests.serialise(),
+              economy:this.economy.serialise(), fishing:this.fishing.serialise(),
+              building:this.building.serialise(), ownedVehicles:this.vehicleOwnership.serialise(),
+            };
+            try { await save.saveSlot("default", initial); }
+            catch (error) { console.warn("[garage] Could not save ownership migration", error); }
+          }
           lifeRef = this;
           return this;
         })();
@@ -5167,6 +5218,12 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       }
       return this.setSkin(id);
     },
+    getWardrobe() { return readWardrobe(wardrobeGender(avatarSkins?.id)); },
+    async setWardrobe(part, id) {
+      const value = writeWardrobe(wardrobeGender(avatarSkins?.id), part, id);
+      if (!value) return false;
+      return avatarSkins.updateWardrobe();
+    },
     getAppearance() { return readAppearance(); },
     setAppearance(part, colour) {
       const result = writeAppearance(part, colour);
@@ -5189,9 +5246,30 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const s = await this.ready();
       const at = s._motor?.() ?? { x: 0, y: 0 };
       const face = s._face?.(at.x, at.y) ?? { depth: 0 };
-      const r = s.fishing.cast(face.depth ?? 0);
-      if (r.ok) { fishingMode = true; s._vizCast?.(); }
+      if (useFishingBait && !s.inventory.has("bait")) return {ok:false,why:"no-bait"};
+      const r = s.fishing.cast(face.depth ?? 0, useFishingBait);
+      if (r.ok) {
+        if (useFishingBait) {
+          s.inventory.remove("bait",1);
+          try { await s.persist(); } catch (error) {
+            s.inventory.add("bait",1); s.fishing.cancel();
+            console.warn("[fishing] Could not save bait use",error);
+            return {ok:false,why:"storage"};
+          }
+        }
+        fishingMode = true; s._vizCast?.();
+      }
       return r;
+    },
+    setFishingBait(enabled) { useFishingBait = !!enabled; return useFishingBait; },
+    async buyFishingBait() {
+      const s=await this.ready();
+      if (s.inventory.count("bait")>994) return {ok:false,why:"full"};
+      if (!s.economy.spend(20,"fishing-bait").ok) return {ok:false,why:"funds"};
+      const added=s.inventory.add("bait",5);
+      if (added!==5) { if (added) s.inventory.remove("bait",added); s.economy.credit(20,"bait-refund"); return {ok:false,why:"full"}; }
+      try { await s.persist(); } catch { s.inventory.remove("bait",5); s.economy.credit(20,"bait-refund"); return {ok:false,why:"storage"}; }
+      return {ok:true};
     },
     exitFishing() {
       fishingMode = false;
@@ -5231,6 +5309,27 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       v.phys.world.free();
     },
     get selectedVehicle() { return selectedVehicle; },
+    vehicleStatus(id) { return this.vehicleOwnership?.status(id) || {state:"unknown",price:0,required:0}; },
+    async buyVehicle(id) {
+      await this.ready();
+      if (garagePurchaseBusy) return {ok:false, why:"busy"};
+      const status=this.vehicleStatus(id);
+      if (status.state !== "available") return {ok:false, why:status.state};
+      garagePurchaseBusy=true;
+      try {
+        if (!this.economy.spend(status.price, "vehicle-purchase").ok) return {ok:false, why:"funds"};
+        this.vehicleOwnership.add(id);
+        try { await this.persist(); }
+        catch (error) {
+          this.vehicleOwnership.remove(id); this.economy.credit(status.price, "vehicle-purchase-refund");
+          console.warn("[garage] Could not save purchase", error); return {ok:false, why:"storage"};
+        }
+        if (boundResident && selectedVehicle===id && !this._vehicle) {
+          try { await this.spawnVehicle(); } catch (error) { console.warn("[garage] parking", error); }
+        }
+        return {ok:true, price:status.price};
+      } finally { garagePurchaseBusy=false; }
+    },
     getVehicleStyle() { return readVehicleStyle(selectedVehicle); },
     setVehiclePaint(paint) {
       const style = writeVehicleStyle(selectedVehicle, {paint});
@@ -5239,15 +5338,26 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     },
     async upgradeVehicle() {
       await this.ready();
-      const current = readVehicleStyle(selectedVehicle);
+      if (garagePurchaseBusy) return {ok:false, why:"busy"};
+      const id=selectedVehicle;
+      const current = readVehicleStyle(id);
       const cost = UPGRADE_COSTS[current.level];
       if (!cost) return {ok:false, why:"max"};
-      if (!this.economy.spend(cost, "vehicle-upgrade").ok) return {ok:false, why:"funds"};
-      const next = writeVehicleStyle(selectedVehicle, {level:current.level+1});
-      if (!next) { this.economy.credit(cost, "vehicle-upgrade-refund"); return {ok:false, why:"storage"}; }
-      if (this._vehicle?.id === selectedVehicle) this._vehicle.rig.setPowerLevel(next.level);
-      await this.persist();
-      return {ok:true, level:next.level, cost};
+      garagePurchaseBusy=true;
+      try {
+        if (!this.economy.spend(cost, "vehicle-upgrade").ok) return {ok:false, why:"funds"};
+        const next = writeVehicleStyle(id, {level:current.level+1});
+        if (!next) { this.economy.credit(cost, "vehicle-upgrade-refund"); return {ok:false, why:"storage"}; }
+        try { await this.persist(); }
+        catch (error) {
+          writeVehicleStyle(id,{level:current.level});
+          this.economy.credit(cost, "vehicle-upgrade-refund");
+          console.warn("[garage] Could not save upgrade",error);
+          return {ok:false, why:"storage"};
+        }
+        if (this._vehicle?.id === id) this._vehicle.rig.setPowerLevel(next.level);
+        return {ok:true, level:next.level, cost};
+      } finally { garagePurchaseBusy=false; }
     },
     async selectVehicle(id) {
       if (!VEHICLES.some(v => v.id === id) || this._drive) return false;
@@ -5259,7 +5369,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       // result) before creating the newly selected vehicle.
       if (this._carLoading) await this._carLoading;
       if (selectedVehicle !== id) return false;
-      if (boundResident) await this.spawnVehicle();
+      if (boundResident && this.vehicleStatus(id).state === "owned") await this.spawnVehicle();
       return true;
     },
     /** Start a temporary, free test drive, even before selecting a resident. */
@@ -5284,6 +5394,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       const s = await this.ready();
       const owner = boundResident, serial = boundSerial, selectionSerial = vehicleSerial, vehicleId = selectedVehicle;
       const at = s._motor?.();
+      if (!forTest && this.vehicleStatus(vehicleId).state !== "owned") return null;
       const resident = forTest && at ? {u:"test",court:{gate:[at.x,at.y],a:at.yaw+Math.PI}} : owner;
       if (!resident?.court?.gate || !s._scene || !s._scene3d) return null;
       if (this._vehicle) return this._vehicle;
@@ -5451,14 +5562,20 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     /** Persist life state to IndexedDB (slot "default"). */
     async persist() {
       const s = await this.ready();
-      return s._save.saveSlot("default", {
+      const snapshot = {
         inventory: s.inventory.serialise(),
         quests: s.quests.serialise(),
         economy: s.economy.serialise(),
+        ownedVehicles: s.vehicleOwnership.serialise(),
         fishing: s.fishing.serialise(),
         building: s.building.serialise(),
         ...(s.livestock ? { livestock: s.livestock.serialise() } : {}),
-      });
+      };
+      // Snapshot now rather than when a queued write starts.
+      const frozen = structuredClone(snapshot);
+      const write = lifeSaveQueue.catch(() => {}).then(() => s._save.saveSlot("default", frozen));
+      lifeSaveQueue = write;
+      return write;
     },
     /** Restore the saved slot; false when none exists. */
     async restore() {
@@ -5468,6 +5585,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
       s.inventory.restore(rec.data.inventory);
       s.quests.restore(rec.data.quests);
       s.economy.restore(rec.data.economy);
+      s.vehicleOwnership = createVehicleOwnership(rec.data.ownedVehicles, selectedVehicle);
       s.fishing.restore(rec.data.fishing);
       s.building.restore(rec.data.building);
       if (s.livestock) s.livestock.restore(rec.data.livestock);
@@ -5485,6 +5603,7 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
     async import(json) {
       const s = await this.ready();
       const serial = boundSerial;
+      await lifeSaveQueue.catch(() => {});
       const rec = await s._save.importSlot(json, "default");
       if (!rec) return null;
       await this.restore();
@@ -5496,7 +5615,8 @@ export async function expedition(host, a, tr, paper, fail, boundaries) {
             Array.isArray(farm.state?.plots)) {
           const plots = farm.state.plots.filter(p => p && Number.isSafeInteger(p.id) && p.id > 0 &&
             Number.isFinite(p.x) && Number.isFinite(p.z) && inBoundAcre(p.x, p.z));
-          s.farming.restore({ ...farm.state, plots });
+          const tilled = Array.isArray(farm.state.tilled) ? farm.state.tilled.filter(p=>p && Number.isSafeInteger(p.id) && p.id>0 && Number.isFinite(p.x) && Number.isFinite(p.z) && inBoundAcre(p.x,p.z)) : [];
+          s.farming.restore({ ...farm.state, plots, tilled });
           await persistFarm();
         }
       } catch { /* The shared slot import was already validated independently. */ }
