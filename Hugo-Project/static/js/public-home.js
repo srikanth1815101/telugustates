@@ -220,8 +220,72 @@ function paint() {
       p.innerHTML = lang === "te" ? p.dataset.te : p.dataset.en;
     }
   }
+  paintLedgerLatest(fmt);
   renderDistrictBoard();
   document.dispatchEvent(new Event("living:home-painted"));
+}
+
+/* The hero prints only the newest transaction, and it is server-rendered, so
+   an installed app would keep showing the batch that shipped in its APK. The
+   treasury numbers already repaint from the live catalog; do the same here so
+   "latest" actually means latest. The full history is unaffected — the dialog
+   always reads the catalog directly. */
+function paintLedgerLatest(fmt) {
+  const host = $("#ledger-latest");
+  if (!host) return;
+  const rows = a.ledger || [];
+  const e = rows[0];
+  if (!e) return;
+
+  const num = (n) => fmt.format(Math.abs(n));
+  const signed = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + num(n);
+  const ico = (name) =>
+    `<svg class="ico" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  const chip = (name, n) =>
+    n
+      ? `<span class="ledger-chip"><i class="ledger-ico">${ico(name)}</i><b>${num(n)}</b></span>`
+      : "";
+  const delta = (name, n) =>
+    n === 0 || n === undefined || n === null
+      ? ""
+      : `<span class="ledger-delta ${n < 0 ? "neg" : "pos"}"><i class="ledger-ico">${ico(name)}</i><b>${signed(n)}</b></span>`;
+
+  // Build nodes rather than one HTML string: only numbers we format ourselves
+  // are interpolated, and the note stays text so it can never inject markup.
+  const what = document.createElement("div");
+  what.className = "ledger-what";
+  const badge = document.createElement("span");
+  badge.className = "ledger-badge";
+  badge.textContent = msg("home.ledgerLatest");
+  const date = document.createElement("b");
+  date.className = "ledger-date";
+  date.textContent = e.date;
+  if (e.time) {
+    const time = document.createElement("span");
+    time.className = "ledger-time";
+    time.textContent = `${e.time} IST`;
+    date.append(time);
+  }
+  const note = document.createElement("small");
+  note.className = "ledger-note";
+  note.textContent = e.note || "";
+  if (e.houses_added) {
+    const houses = document.createElement("span");
+    houses.textContent = `${num(e.houses_added)} ${msg("home.ledgerHouses")} · `;
+    note.prepend(houses);
+  }
+  what.append(badge, date, note);
+
+  const deltas = document.createElement("div");
+  deltas.className = "ledger-deltas";
+  deltas.innerHTML =
+    chip("like", e.likes) + chip("comment", e.comments) + chip("share", e.shares);
+
+  const net = document.createElement("div");
+  net.className = "ledger-net";
+  net.innerHTML = delta("food", e.food) + delta("currency", e.currency) + delta("gold", e.gold);
+
+  host.replaceChildren(what, deltas, net);
 }
 let activeDialogTab = "";
 function dialogDocs() {
