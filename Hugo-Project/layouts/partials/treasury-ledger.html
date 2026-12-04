@@ -26,7 +26,7 @@
   {{- $likes := int (or (index . "likes") 0) -}}
   {{- $comments := int (or (index . "comments") 0) -}}
   {{- $shares := int (or (index . "shares") 0) -}}
-  <div class="ledger-latest">
+  <div class="ledger-latest" id="ledger-latest">
     <div class="ledger-what">
       <span class="ledger-badge" data-msg="home.ledgerLatest">LATEST</span>
       <b class="ledger-date">{{ index . "date" }}{{ with index . "time" }}<span class="ledger-time">{{ . }} IST</span>{{ end }}</b>

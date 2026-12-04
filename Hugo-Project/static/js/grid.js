@@ -87,6 +87,9 @@ export async function get(p) {
       ...a,
       home: c.home,
       resources: c.resources,
+      // The hero shows only the newest batch; it must come from the live catalog
+      // too, otherwise installed apps keep printing whatever shipped in the APK.
+      ledger: c.ledger || [],
       recordStats: c.recordStats,
       total: c.active.length,
       plots: Object.keys(c.plots),

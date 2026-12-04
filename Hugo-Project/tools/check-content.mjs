@@ -92,6 +92,17 @@ try {
   // grow with every batch. A regression that inlines them all would otherwise
   // pass silently, because the markup would still be valid.
   {
+    // The dialog and the hero repaint both read their rows out of catalog.json,
+    // because that is the only file the Android app live-syncs. A separate
+    // ledger.json would be frozen into whichever APK the reader installed, so
+    // new transactions would never reach them without an update.
+    const catalog = JSON.parse(
+      await fs.readFile(path.join(tmp, "catalog.json"), "utf8"),
+    );
+    assert(
+      Array.isArray(catalog.ledger),
+      "catalog.json must carry the ledger so installed apps receive it",
+    );
     // Count the inline rows rather than matching date strings: two batches can
     // share a date, so looking for text would be ambiguous. Exactly one batch
     // may be printed in the hero, and it must be the newest.
@@ -112,16 +123,17 @@ try {
       /id=["']?ledger-all-btn["'\s>]/.test(homeHtml),
       "The collapsed ledger needs a button to open the full history",
     );
-    // The dialog reads its rows out of catalog.json, because that is the only
-    // file the Android app live-syncs. A separate ledger.json would be frozen
-    // into whichever APK the reader installed, so new transactions would never
-    // reach them without an update — assert the rows travel with the catalog.
-    const catalog = JSON.parse(
-      await fs.readFile(path.join(tmp, "catalog.json"), "utf8"),
+    // The hero row is server-rendered, so an installed app would keep showing
+    // whichever batch shipped in its APK unless the client repaints it from the
+    // live catalog. It needs a stable id to find, and the catalog has to carry
+    // the rows for it to paint.
+    assert(
+      /id=["']?ledger-latest["'\s>]/.test(homeHtml),
+      "The hero's newest batch needs id=ledger-latest so it can be repainted",
     );
     assert(
-      Array.isArray(catalog.ledger),
-      "catalog.json must carry the ledger so installed apps receive it",
+      Array.isArray(catalog.ledger) && catalog.ledger.length > 0,
+      "catalog.json must carry ledger rows for the hero to repaint from",
     );
     assert.equal(
       catalog.ledger.length,
