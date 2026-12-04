@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "KNCS"
+house_name: "KNCS"
 type: house
 state: Telangana
 district: Mancherial

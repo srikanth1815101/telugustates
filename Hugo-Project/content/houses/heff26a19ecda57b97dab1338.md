@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Gaming"
+house_name: "Gaming"
 type: house
 state: Telangana
 district: Adilabad

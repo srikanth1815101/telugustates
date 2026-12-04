@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Smart Looks"
+house_name: "Smart Looks"
 type: house
 state: Telangana
 district: Yadadri Bhuvanagiri

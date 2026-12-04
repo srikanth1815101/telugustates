@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Best Edits"
+house_name: "Best Edits"
 type: house
 state: Telangana
 district: Mulugu

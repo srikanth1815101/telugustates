@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Own Shine"
+house_name: "Own Shine"
 type: house
 state: Telangana
 district: Khammam

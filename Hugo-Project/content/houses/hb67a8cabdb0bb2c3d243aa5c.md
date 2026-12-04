@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Repala"
+house_name: "Repala"
 type: house
 state: Telangana
 district: Karimnagar

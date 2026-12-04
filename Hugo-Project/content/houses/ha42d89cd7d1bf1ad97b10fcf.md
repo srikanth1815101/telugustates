@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Pater Paker"
+house_name: "Pater Paker"
 type: house
 state: Telangana
 district: Sangareddy
