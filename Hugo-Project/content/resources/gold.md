@@ -1,6 +1,6 @@
 ---
 title: Gold
 resource: gold
-balance: 599
+balance: 934
 ---
 Recorded virtual balance. Changing a house does not mint this resource.
