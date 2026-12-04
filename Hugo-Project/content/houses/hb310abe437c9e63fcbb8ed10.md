@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Rcb Khoil"
+house_name: "Rcb Khoil"
 type: house
 state: Telangana
 district: Bhadradri Kothagudem

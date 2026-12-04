@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Hyderabad Properties"
+house_name: "Hyderabad Properties"
 type: house
 state: Telangana
 district: Hyderabad

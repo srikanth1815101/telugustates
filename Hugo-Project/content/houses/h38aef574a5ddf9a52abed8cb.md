@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Mrs Attitude"
+house_name: "Mrs Attitude"
 type: house
 state: Telangana
 district: Siddipet

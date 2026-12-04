@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Iron Man"
+house_name: "Iron Man"
 type: house
 state: Telangana
 district: Mahabubnagar

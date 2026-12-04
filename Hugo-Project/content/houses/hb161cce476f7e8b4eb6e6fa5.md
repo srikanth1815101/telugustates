@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Butterfly"
+house_name: "Butterfly"
 type: house
 state: Andhra Pradesh
 district: Sri Sathya Sai

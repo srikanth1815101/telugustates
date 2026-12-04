@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Dark Poiner"
+house_name: "Dark Poiner"
 type: house
 state: Telangana
 district: Narayanpet

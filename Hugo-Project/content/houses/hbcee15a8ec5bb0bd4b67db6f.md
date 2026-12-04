@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Life Failure"
+house_name: "Life Failure"
 type: house
 state: Telangana
 district: Nirmal

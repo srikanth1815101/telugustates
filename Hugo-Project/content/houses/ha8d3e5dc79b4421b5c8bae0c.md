@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "Rut"
+house_name: "Rut"
 type: house
 state: Telangana
 district: Nizamabad

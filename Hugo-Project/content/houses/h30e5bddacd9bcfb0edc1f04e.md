@@ -1,6 +1,6 @@
 ---
-title: "Friend"
-house_name: "Friend"
+title: "RXL"
+house_name: "RXL"
 type: house
 state: Andhra Pradesh
 district: Parvathipuram Manyam
